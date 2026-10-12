@@ -1,4 +1,4 @@
-// Tool: search the WEF Future of Jobs Report 2025 knowledge base (Multi-Query + HyDE + RRF by default).
+// Tool: search the WEF Future of Jobs Report 2025 knowledge base (Multi-Query + RRF by default).
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { config, getRagQueryMode } from "@/lib/config";
@@ -40,7 +40,7 @@ type Retrieve = (query: string, filter?: MetadataFilter) => Promise<Document<Chu
 
 const defaultRetrieve: Retrieve = async (query, filter) => {
   if (getRagQueryMode() === "single") return (await similaritySearch(query, 5, filter)).map((r) => r.document);
-  const { results } = await multiQueryRetrieve(query, { topK: 5, perQuery: 10, hyde: config.useHyde, filter });
+  const { results } = await multiQueryRetrieve(query, { topK: 5, perQuery: 10, style: config.queryStyle, hyde: config.useHyde, filter });
   return results.map((r) => r.document);
 };
 

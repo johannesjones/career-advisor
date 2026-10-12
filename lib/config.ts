@@ -5,8 +5,9 @@ export const config = {
   embeddingModel: "openai/text-embedding-3-small",
   chroma: { host: "localhost", port: 8000 },
   collectionName: "wef_future_of_jobs_2025",
-  // Multi-Query adds a HyDE passage to the fusion (decided in Phase 2a, see IMPLEMENTATION_PLAN.md).
-  useHyde: true,
+  // Multi-Query defaults (decided in Phase 2a, see IMPLEMENTATION_PLAN.md): paraphrase prompt, no HyDE.
+  queryStyle: "paraphrase",
+  useHyde: false,
 } as const;
 
 export type RagQueryMode = "multi" | "single";
