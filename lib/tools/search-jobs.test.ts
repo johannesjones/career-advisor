@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { searchJobs } from "@/lib/tools/search-jobs";
+
+// Real v6 response recorded on 2026-10-12 (facets removed to keep the file small).
+const fixture = readFileSync("lib/tools/fixtures/jobsuche-v6-pflegefachkraft-muenchen.json", "utf8");
+
+const fakeFetch = (status: number, body: string, seen?: { url?: string; headers?: HeadersInit }) =>
+  (async (url: string | URL | Request, init?: RequestInit) => {
+    if (seen) {
+      seen.url = String(url);
+      seen.headers = init?.headers;
+    }
+    return new Response(body, { status, headers: { "Content-Type": "application/json" } });
+  }) as typeof fetch;
+
+test("search_jobs maps the recorded v6 response to jobs with detail links", async () => {
+  const seen: { url?: string; headers?: HeadersInit } = {};
+  const result = await searchJobs({ what: "Pflegefachkraft", where: "München", radiusKm: 10, maxResults: 3 }, fakeFetch(200, fixture, seen));
+
+  const url = new URL(seen.url!);
+  assert.equal(url.pathname, "/jobboerse/jobsuche-service/pc/v6/jobs");
+  assert.equal(url.searchParams.get("was"), "Pflegefachkraft");
+  assert.equal(url.searchParams.get("wo"), "München");
+  assert.equal(url.searchParams.get("umkreis"), "10");
+  assert.equal(url.searchParams.get("size"), "3");
+  assert.deepEqual(seen.headers, { "X-API-Key": "jobboerse-jobsuche", Accept: "application/json" });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.data!.totalFound, 431);
+  assert.equal(result.data!.jobs.length, 3);
+  assert.deepEqual(result.data!.jobs[0], {
+    title: "Pflegefachkraft (m/w/d)",
+    employer: "Klinik Josephinum gAG",
+    location: "80539 München, BAYERN",
+    publishedAt: "2026-10-07",
+    refnr: "14225-445699bce2439f01-S",
+    url: "https://www.arbeitsagentur.de/jobsuche/jobdetail/14225-445699bce2439f01-S",
+  });
+  assert.match(result.caveats![0], /Germany only/);
+});
+
+test("search_jobs rejects maxResults above 10 and returns an empty list with a caveat", async () => {
+  await assert.rejects(searchJobs({ what: "x".repeat(5), where: "Berlin", maxResults: 50 }, fakeFetch(200, "{}")));
+  // recorded shape of an empty result
+  const empty = JSON.stringify({ maxErgebnisse: 0, page: 1, size: 3, woOutput: { bereinigterOrt: "München", suchmodus: "UMKREISSUCHE" } });
+  const result = await searchJobs({ what: "xyzqwertynonsense", where: "München" }, fakeFetch(200, empty));
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.data!.jobs, []);
+  assert.match(result.caveats!.at(-1)!, /No open positions found/);
+});
+
+test("search_jobs reports an unknown location", async () => {
+  // recorded response for wo=Xyzqwertystadt
+  const invalid = JSON.stringify({ maxErgebnisse: 0, page: 1, size: 3, woOutput: { suchmodus: "UNGUELTIG" } });
+  const result = await searchJobs({ what: "Pflege", where: "Xyzqwertystadt" }, fakeFetch(200, invalid));
+  assert.equal(result.ok, false);
+  assert.match(result.error!, /not recognised/);
+});
+
+test("search_jobs turns HTTP errors and timeouts into ok: false", async () => {
+  for (const [status, pattern] of [
+    [403, /API key may have changed/],
+    [429, /rate limit/],
+    [503, /unavailable/],
+    [400, /HTTP 400/],
+  ] as const) {
+    const result = await searchJobs({ what: "Koch", where: "Berlin" }, fakeFetch(status, "forbidden"));
+    assert.equal(result.ok, false);
+    assert.match(result.error!, pattern);
+  }
+  const timeout = (async () => {
+    throw new DOMException("The operation timed out.", "TimeoutError");
+  }) as typeof fetch;
+  const result = await searchJobs({ what: "Koch", where: "Berlin" }, timeout);
+  assert.equal(result.ok, false);
+  assert.match(result.error!, /did not answer within 10 s/);
+});

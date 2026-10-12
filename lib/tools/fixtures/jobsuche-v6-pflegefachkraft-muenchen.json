@@ -1,0 +1,146 @@
+{
+  "ergebnisliste": [
+    {
+      "stellenangebotsart": "ARBEIT",
+      "stellenangebotsTitel": "Pflegefachkraft (m/w/d)",
+      "quereinstiegGeeignet": false,
+      "arbeitszeitSchichtNachtWochenende": false,
+      "arbeitszeitTeilzeitAbend": false,
+      "arbeitszeitTeilzeitNachmittag": false,
+      "arbeitszeitTeilzeitVormittag": false,
+      "arbeitszeitTeilzeitFlexibel": false,
+      "arbeitszeitVollzeit": true,
+      "eintrittszeitraum": {
+        "von": "2026-10-12"
+      },
+      "verguetungsangabe": "JAHRESGEHALT",
+      "artDerVerguetung": "FESTGEHALT",
+      "festgehalt": 46035.39,
+      "vertragsdauer": "KEINE_ANGABE",
+      "istGeringfuegigeBeschaeftigung": false,
+      "stellenlokationen": [
+        {
+          "adresse": {
+            "strasse": "Schönfeldstraße",
+            "hausnummer": "16",
+            "plz": "80539",
+            "ort": "München",
+            "region": "BAYERN",
+            "land": "DEUTSCHLAND"
+          },
+          "breite": 48.145644,
+          "laenge": 11.581353
+        }
+      ],
+      "homeofficemoeglich": false,
+      "veroeffentlichungszeitraum": {
+        "von": "2026-10-07"
+      },
+      "datumErsteVeroeffentlichung": "2026-10-07",
+      "aenderungsdatum": "2026-10-12T07:51:14.223",
+      "externeURL": "https://www.jobvector.de/job/445699bce2439f01/?utm_source=arbeitsagentur&utm_medium=partner&utm_campaign=tmcfdae_job_jid264187&utm_content=b2c&utm_term=tmf8eca_uic283c308",
+      "hauptberuf": "Krankenschwester/-pfleger",
+      "firma": "Klinik Josephinum gAG",
+      "referenznummer": "14225-445699bce2439f01-S",
+      "entfernung": 1,
+      "alleBerufe": [
+        "Krankenschwester/-pfleger"
+      ]
+    },
+    {
+      "stellenangebotsart": "ARBEIT",
+      "stellenangebotsTitel": "Pflegefachkraft (m/w/d)",
+      "quereinstiegGeeignet": false,
+      "arbeitszeitSchichtNachtWochenende": false,
+      "arbeitszeitTeilzeitAbend": false,
+      "arbeitszeitTeilzeitNachmittag": false,
+      "arbeitszeitTeilzeitVormittag": true,
+      "arbeitszeitTeilzeitFlexibel": false,
+      "arbeitszeitVollzeit": true,
+      "eintrittszeitraum": {
+        "von": "2026-09-22"
+      },
+      "verguetungsangabe": "KEINE_ANGABEN",
+      "vertragsdauer": "KEINE_ANGABE",
+      "istGeringfuegigeBeschaeftigung": false,
+      "stellenlokationen": [
+        {
+          "adresse": {
+            "ort": "München",
+            "region": "BAYERN",
+            "land": "DEUTSCHLAND"
+          },
+          "breite": 48.1521044,
+          "laenge": 11.5502024
+        }
+      ],
+      "homeofficemoeglich": false,
+      "veroeffentlichungszeitraum": {
+        "von": "2026-09-22"
+      },
+      "datumErsteVeroeffentlichung": "2026-09-22",
+      "aenderungsdatum": "2026-09-22T11:21:54.974",
+      "externeURL": "https://jobboard.onapply.de/listing/329180?source=arbeitsagentur",
+      "hauptberuf": "Altenpfleger/in",
+      "firma": "Tertianum Premium Residences",
+      "referenznummer": "13884-329180-S",
+      "entfernung": 2,
+      "alleBerufe": [
+        "Altenpfleger/in"
+      ]
+    },
+    {
+      "stellenangebotsart": "ARBEIT",
+      "stellenangebotsTitel": "Pflegefachkraft (m/w/d)",
+      "arbeitszeitVollzeit": true,
+      "eintrittszeitraum": {
+        "von": "2026-10-05"
+      },
+      "verguetungsangabe": "STUNDENLOHN",
+      "artDerVerguetung": "GEHALTSSPANNE",
+      "gehaltsspanneVon": 27,
+      "gehaltsspanneBis": 30,
+      "vertragsdauer": "UNBEFRISTET",
+      "stellenlokationen": [
+        {
+          "adresse": {
+            "plz": "80331",
+            "ort": "München",
+            "region": "BAYERN",
+            "land": "DEUTSCHLAND"
+          },
+          "breite": 48.135582739,
+          "laenge": 11.573975803
+        }
+      ],
+      "veroeffentlichungszeitraum": {
+        "von": "2026-10-05"
+      },
+      "datumErsteVeroeffentlichung": "2026-09-04",
+      "aenderungsdatum": "2026-10-05T11:05:33.563",
+      "hauptberuf": "Altenpfleger/in",
+      "alternativBeruf1": "Gesundheits- und Krankenpfleger/in",
+      "firma": "muk PERSONAL GmbH",
+      "arbeitgeberKundennummerHash": "n9UNqTwe7Gyj1noOQ9Oh0trIR7R_HAWGMwIqAWA24IU=",
+      "referenznummer": "10001-1003655167-S",
+      "entfernung": 1,
+      "alleBerufe": [
+        "Altenpfleger/in",
+        "Gesundheits- und Krankenpfleger/in"
+      ]
+    }
+  ],
+  "maxErgebnisse": 431,
+  "page": 1,
+  "size": 3,
+  "woOutput": {
+    "bereinigterOrt": "München",
+    "suchmodus": "UMKREISSUCHE",
+    "koordinaten": [
+      {
+        "lat": 48.1476759,
+        "lon": 11.5695622
+      }
+    ]
+  }
+}
