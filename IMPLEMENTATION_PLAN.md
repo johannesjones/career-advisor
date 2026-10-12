@@ -82,7 +82,7 @@ The only topic not covered by any lesson is query translation (see section 3).
 
 ### Phase 1 results
 
-- **Knowledge base:** WEF Future of Jobs Report 2025, PDF pages 4–221, loaded with `unpdf` (per-page text), split per page with `RecursiveCharacterTextSplitter` (1000 / 200), each chunk prefixed with a short context header (report, page, section, economy profile). **887 chunks** in the Chroma collection `wef_future_of_jobs_2025`; collection count matches, and re-running the ingestion without `--reset` creates no duplicates (deterministic ids + upsert).
+- **Knowledge base:** WEF Future of Jobs Report 2025, PDF pages 4–221, loaded with `unpdf` (per-page text), split per page with `RecursiveCharacterTextSplitter` (1000 / 200), each chunk prefixed with a short context header (report, page, section, economy profile). **895 chunks** (887 before Fix A) in the Chroma collection `wef_future_of_jobs_2025`; collection count matches, and re-running the ingestion without `--reset` creates no duplicates (deterministic ids + upsert).
 - **Metadata:** `source`, `report`, `year`, `page`, `section`, `subsection` (from the table of contents), `profile` (55 economy profiles). Filterable in `similaritySearch`.
 - **Retrieval evaluation** (`npm run eval:retrieval`, 10 questions in `data/eval/retrieval_questions.json`, ground truth from the PDF text, page level, k = 5, averages over 9 answerable questions):
 
@@ -91,10 +91,13 @@ The only topic not covered by any lesson is query translation (see section 3).
   | Baseline, original ground truth | 68% | 51% | 100% | 0.76 |
   | Baseline, corrected q04 (p6 added, see note in the JSON) | 70% | 53% | 100% | 0.83 |
   | Fix A: profile values rewritten as "label: value (global x)" (895 chunks) | 70% | 53% | 100% | 0.83 |
+  | Fix A + Fix B: numeric-only lines dropped on non-profile pages (893 chunks) | 74% | 56% | 100% | 0.83 |
 
   Weakest in the baseline: chart questions and broad skills questions (q03 recall 33%, q04 40%). The unanswerable question retrieves only weakly related chunks (top-1 distance 0.66 vs. 0.25–0.44 for answerable ones).
-- **Chart and table noise (decision):** kept as is for now (accepted chunking trade-off, no tuning before review). Known effect: chart text competes with the running text, and in profile tables the value precedes its label, which made the first RAG chain report the wrong Germany churn figure. Fix options are listed for review and not yet applied.
-- **First RAG chain:** `lib/rag/chain.ts` (context-only prompt, retrieved text delimited as data, fixed "I don't know" answer, sources with report, section and page); CLI `npm run ask`.
+- **Fix A, profile pages (kept):** on all 110 economy-profile pages the value line ("21% Global 22%") precedes its label; ingestion now rewrites each pair into one line ("Labour-market churn: 21% (global 22%)"). 770 lines rewritten, 550 non-matching lines (column headers) left unchanged and counted. Retrieval metrics unchanged (the right page was already found), but the RAG answer for Germany churn changed from the wrong 34% vs. 39% to the correct 21% vs. 22%.
+- **Fix B, chart noise (measured, reverted):** dropping numeric-only lines (616 lines) raised average recall@5 to 74% and precision@5 to 56% (q04 and q09 improved), but it deleted all values of Figure 3.4: q05 fell from rank 4 to 5 and the answer became a wrong "88%" instead of 87. Decision: reverted; chart text stays as is. A better fix would keep chart values attached to their labels instead of deleting them.
+- **RAG chain:** `lib/rag/chain.ts` uses structured output (`answerable`, `answer`, `citedSources`) instead of string matching. Not answerable: fixed "I don't know" sentence and no sources. Answerable: only the cited sources are returned, and the prompt requires citing every supporting document. Retrieved text is delimited as data. CLI: `npm run ask`.
+- **Known weaknesses:** broad questions still pull in chart and label chunks (q03 recall 33%, q02 first hit at rank 4); chart values only survive as separate number and label lists, so chart answers depend on the model aligning them by position; the unanswerable question still retrieves loosely related profile chunks (no distance threshold yet); the ground truth has 9 answerable questions and was written by us, so the numbers are indicative only. Query translation (Phase 2) targets the first point.
 
 ## 6. Risks
 
