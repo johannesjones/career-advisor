@@ -13,3 +13,13 @@ The source files themselves are not committed (`data/raw/` is gitignored). Downl
 - Access date is the date the file was added to this project (file timestamp).
 - SHA-256 of the file used for ingestion: `f25987c0dee6eba2d832f80924b0e926a4705605cbd6a5c5f10323897da31271` (290 pages).
 - Ingested pages: 4–221 (preface to the end of the economy profiles). Skipped: pages 1–3 (cover, copyright, contents) and 222–290 (contributors, collaborators, partner lists).
+
+## Derived data (committed)
+
+| File | Derived from | Used by |
+| --- | --- | --- |
+| `data/skills/wef_skills_2025.json` | Future of Jobs Report 2025: Table A2 (Global Skills Taxonomy, p101), Figure 3.3 (core skills in 2025, p35), Figure 3.4 (skills on the rise 2025–2030, p37) and the text on pp. 5, 35–38 | `analyze_resume` tool |
+
+- Hand-extracted from the PDF text on 2026-10-12: the 26 skills with family and cluster, core-skill share in 2025, net increase 2025–2030, whether the text names the skill as rising or as most stable (p37), and short statements from the report with page numbers. No labels or judgements of our own are added.
+- Figure values were aligned with their labels by position, cross-checked against figures quoted in the text, and all 26 rows were checked by hand against the rendered Figures 3.3 and 3.4 and the lists on p37.
+- These are a small set of facts and figures from the report with page citations, not a copy of the report; the licence note above applies to the report itself.

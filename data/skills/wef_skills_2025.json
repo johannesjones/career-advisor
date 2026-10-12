@@ -1,0 +1,638 @@
+{
+  "source": {
+    "report": "Future of Jobs Report 2025",
+    "publisher": "World Economic Forum",
+    "year": 2025,
+    "pages": {
+      "taxonomy": 101,
+      "coreSkills": 35,
+      "skillsOnTheRise": 37,
+      "text": [
+        5,
+        35,
+        36,
+        37,
+        38
+      ]
+    },
+    "note": "Hand-extracted from the report text (Table A2, Figures 3.3 and 3.4 and the surrounding text). Only values and statements from the report are stored; no labels of our own. Figure values were aligned with labels by position and cross-checked against figures quoted in the text (e.g. analytical thinking 69%, resilience 67%, curiosity 50%, environmental stewardship 20%, AI and big data net increase 87)."
+  },
+  "fields": {
+    "family, cluster": "Global Skills Taxonomy level 1 and 2 (Table A2, p101)",
+    "coreShare2025": "share of employers (%) who consider the skill a core skill for their workforce in 2025 (Figure 3.3, p35)",
+    "inTop10Core": "among the top 10 core skills in 2025 (Figure 3.3 and text, p35)",
+    "netIncrease2025_2030": "share of employers expecting increasing use minus share expecting decreasing use, 2025-2030 (Figure 3.4, p37)",
+    "onTheRise": "one of the ten skills named as rising in importance in the text (p37)",
+    "namedMostStable": "named among the most stable skills in the text (p37)"
+  },
+  "skills": [
+    {
+      "name": "AI and big data",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Technology skills",
+      "coreShare2025": 45,
+      "inTop10Core": false,
+      "netIncrease2025_2030": 87,
+      "onTheRise": true,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 87 (share of employers expecting increasing use minus share expecting decreasing use), rank 1 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 45% of employers consider it a core skill for their workforce in 2025, rank 11 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Fastest-growing skill 2025-2030, followed by networks and cybersecurity and technological literacy.",
+          "page": 37
+        },
+        {
+          "text": "One of the three skills with the largest rise as a core skill since the 2023 edition (+17 percentage points).",
+          "page": 36
+        },
+        {
+          "text": "Over 90% of respondents in the top 10 industries expect this skill to increase in use.",
+          "page": 38
+        }
+      ]
+    },
+    {
+      "name": "Networks and cybersecurity",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Technology skills",
+      "coreShare2025": 25,
+      "inTop10Core": false,
+      "netIncrease2025_2030": 70,
+      "onTheRise": true,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 70 (share of employers expecting increasing use minus share expecting decreasing use), rank 2 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 25% of employers consider it a core skill for their workforce in 2025, rank 17 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Second fastest-growing skill 2025-2030.",
+          "page": 37
+        }
+      ]
+    },
+    {
+      "name": "Technological literacy",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Technology skills",
+      "coreShare2025": 51,
+      "inTop10Core": true,
+      "netIncrease2025_2030": 68,
+      "onTheRise": true,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 68 (share of employers expecting increasing use minus share expecting decreasing use), rank 3 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 51% of employers consider it a core skill for their workforce in 2025, rank 6 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Third fastest-growing skill 2025-2030.",
+          "page": 37
+        }
+      ]
+    },
+    {
+      "name": "Creative thinking",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Cognitive skills",
+      "coreShare2025": 57,
+      "inTop10Core": true,
+      "netIncrease2025_2030": 66,
+      "onTheRise": true,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 66 (share of employers expecting increasing use minus share expecting decreasing use), rank 4 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 57% of employers consider it a core skill for their workforce in 2025, rank 4 of 26.",
+          "page": 35
+        }
+      ]
+    },
+    {
+      "name": "Resilience, flexibility and agility",
+      "family": "Attitudes",
+      "cluster": "Self-efficacy",
+      "coreShare2025": 67,
+      "inTop10Core": true,
+      "netIncrease2025_2030": 66,
+      "onTheRise": true,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 66 (share of employers expecting increasing use minus share expecting decreasing use), rank 5 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 67% of employers consider it a core skill for their workforce in 2025, rank 2 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Second most important core skill; +17 percentage points as a core skill since the 2023 edition.",
+          "page": 36
+        }
+      ]
+    },
+    {
+      "name": "Curiosity and lifelong learning",
+      "family": "Attitudes",
+      "cluster": "Self-efficacy",
+      "coreShare2025": 50,
+      "inTop10Core": true,
+      "netIncrease2025_2030": 61,
+      "onTheRise": true,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 61 (share of employers expecting increasing use minus share expecting decreasing use), rank 6 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 50% of employers consider it a core skill for their workforce in 2025, rank 8 of 26.",
+          "page": 35
+        }
+      ]
+    },
+    {
+      "name": "Leadership and social influence",
+      "family": "Attitudes",
+      "cluster": "Working with others",
+      "coreShare2025": 61,
+      "inTop10Core": true,
+      "netIncrease2025_2030": 58,
+      "onTheRise": true,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 58 (share of employers expecting increasing use minus share expecting decreasing use), rank 7 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 61% of employers consider it a core skill for their workforce in 2025, rank 3 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Largest increase as a core skill since the 2023 edition (+22 percentage points).",
+          "page": 36
+        }
+      ]
+    },
+    {
+      "name": "Talent management",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Management skills",
+      "coreShare2025": 47,
+      "inTop10Core": true,
+      "netIncrease2025_2030": 58,
+      "onTheRise": true,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 58 (share of employers expecting increasing use minus share expecting decreasing use), rank 8 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 47% of employers consider it a core skill for their workforce in 2025, rank 9 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Marked increase in relevance as a core skill compared to the 2023 edition.",
+          "page": 36
+        }
+      ]
+    },
+    {
+      "name": "Analytical thinking",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Cognitive skills",
+      "coreShare2025": 69,
+      "inTop10Core": true,
+      "netIncrease2025_2030": 55,
+      "onTheRise": true,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 55 (share of employers expecting increasing use minus share expecting decreasing use), rank 9 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 69% of employers consider it a core skill for their workforce in 2025, rank 1 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Top core skill for employers: seven out of 10 companies consider it essential.",
+          "page": 35
+        }
+      ]
+    },
+    {
+      "name": "Environmental stewardship",
+      "family": "Attitudes",
+      "cluster": "Ethics",
+      "coreShare2025": 20,
+      "inTop10Core": false,
+      "netIncrease2025_2030": 53,
+      "onTheRise": true,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 53 (share of employers expecting increasing use minus share expecting decreasing use), rank 10 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 20% of employers consider it a core skill for their workforce in 2025, rank 22 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Entered the report's top 10 fastest-growing skills for the first time.",
+          "page": 5
+        },
+        {
+          "text": "Among the skills with the largest net increase compared to previous editions.",
+          "page": 38
+        }
+      ]
+    },
+    {
+      "name": "Systems thinking",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Cognitive skills",
+      "coreShare2025": 42,
+      "inTop10Core": false,
+      "netIncrease2025_2030": 51,
+      "onTheRise": false,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 51 (share of employers expecting increasing use minus share expecting decreasing use), rank 11 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 42% of employers consider it a core skill for their workforce in 2025, rank 12 of 26.",
+          "page": 35
+        }
+      ]
+    },
+    {
+      "name": "Motivation and self-awareness",
+      "family": "Attitudes",
+      "cluster": "Self-efficacy",
+      "coreShare2025": 52,
+      "inTop10Core": true,
+      "netIncrease2025_2030": 47,
+      "onTheRise": false,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 47 (share of employers expecting increasing use minus share expecting decreasing use), rank 12 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 52% of employers consider it a core skill for their workforce in 2025, rank 5 of 26.",
+          "page": 35
+        }
+      ]
+    },
+    {
+      "name": "Empathy and active listening",
+      "family": "Attitudes",
+      "cluster": "Working with others",
+      "coreShare2025": 50,
+      "inTop10Core": true,
+      "netIncrease2025_2030": 46,
+      "onTheRise": false,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 46 (share of employers expecting increasing use minus share expecting decreasing use), rank 13 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 50% of employers consider it a core skill for their workforce in 2025, rank 7 of 26.",
+          "page": 35
+        }
+      ]
+    },
+    {
+      "name": "Design and user experience",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Technology skills",
+      "coreShare2025": 25,
+      "inTop10Core": false,
+      "netIncrease2025_2030": 45,
+      "onTheRise": false,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 45 (share of employers expecting increasing use minus share expecting decreasing use), rank 14 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 25% of employers consider it a core skill for their workforce in 2025, rank 18 of 26.",
+          "page": 35
+        }
+      ]
+    },
+    {
+      "name": "Service orientation and customer service",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Engagement skills",
+      "coreShare2025": 47,
+      "inTop10Core": true,
+      "netIncrease2025_2030": 41,
+      "onTheRise": false,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 41 (share of employers expecting increasing use minus share expecting decreasing use), rank 15 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 47% of employers consider it a core skill for their workforce in 2025, rank 10 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Marked increase in relevance as a core skill compared to the 2023 edition.",
+          "page": 36
+        }
+      ]
+    },
+    {
+      "name": "Teaching and mentoring",
+      "family": "Attitudes",
+      "cluster": "Working with others",
+      "coreShare2025": 26,
+      "inTop10Core": false,
+      "netIncrease2025_2030": 30,
+      "onTheRise": false,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 30 (share of employers expecting increasing use minus share expecting decreasing use), rank 16 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 26% of employers consider it a core skill for their workforce in 2025, rank 16 of 26.",
+          "page": 35
+        }
+      ]
+    },
+    {
+      "name": "Programming",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Technology skills",
+      "coreShare2025": 17,
+      "inTop10Core": false,
+      "netIncrease2025_2030": 27,
+      "onTheRise": false,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 27 (share of employers expecting increasing use minus share expecting decreasing use), rank 17 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 17% of employers consider it a core skill for their workforce in 2025, rank 23 of 26.",
+          "page": 35
+        }
+      ]
+    },
+    {
+      "name": "Marketing and media",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Engagement skills",
+      "coreShare2025": 21,
+      "inTop10Core": false,
+      "netIncrease2025_2030": 25,
+      "onTheRise": false,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 25 (share of employers expecting increasing use minus share expecting decreasing use), rank 18 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 21% of employers consider it a core skill for their workforce in 2025, rank 20 of 26.",
+          "page": 35
+        }
+      ]
+    },
+    {
+      "name": "Resource management and operations",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Management skills",
+      "coreShare2025": 41,
+      "inTop10Core": false,
+      "netIncrease2025_2030": 24,
+      "onTheRise": false,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 24 (share of employers expecting increasing use minus share expecting decreasing use), rank 19 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 41% of employers consider it a core skill for their workforce in 2025, rank 13 of 26.",
+          "page": 35
+        }
+      ]
+    },
+    {
+      "name": "Quality control",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Management skills",
+      "coreShare2025": 35,
+      "inTop10Core": false,
+      "netIncrease2025_2030": 20,
+      "onTheRise": false,
+      "namedMostStable": true,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 20 (share of employers expecting increasing use minus share expecting decreasing use), rank 20 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 35% of employers consider it a core skill for their workforce in 2025, rank 15 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Among the most stable skills.",
+          "page": 37
+        },
+        {
+          "text": "Decreased in importance as a core skill compared to the 2023 edition.",
+          "page": 36
+        }
+      ]
+    },
+    {
+      "name": "Global citizenship",
+      "family": "Attitudes",
+      "cluster": "Ethics",
+      "coreShare2025": 13,
+      "inTop10Core": false,
+      "netIncrease2025_2030": 19,
+      "onTheRise": false,
+      "namedMostStable": true,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 19 (share of employers expecting increasing use minus share expecting decreasing use), rank 21 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 13% of employers consider it a core skill for their workforce in 2025, rank 25 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Among the most stable skills.",
+          "page": 37
+        }
+      ]
+    },
+    {
+      "name": "Multi-lingualism",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Cognitive skills",
+      "coreShare2025": 23,
+      "inTop10Core": false,
+      "netIncrease2025_2030": 16,
+      "onTheRise": false,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 16 (share of employers expecting increasing use minus share expecting decreasing use), rank 22 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 23% of employers consider it a core skill for their workforce in 2025, rank 19 of 26.",
+          "page": 35
+        }
+      ]
+    },
+    {
+      "name": "Sensory-processing abilities",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Physical abilities",
+      "coreShare2025": 6,
+      "inTop10Core": false,
+      "netIncrease2025_2030": 13,
+      "onTheRise": false,
+      "namedMostStable": true,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 13 (share of employers expecting increasing use minus share expecting decreasing use), rank 23 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 6% of employers consider it a core skill for their workforce in 2025, rank 26 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Among the most stable skills.",
+          "page": 37
+        }
+      ]
+    },
+    {
+      "name": "Dependability and attention to detail",
+      "family": "Attitudes",
+      "cluster": "Self-efficacy",
+      "coreShare2025": 37,
+      "inTop10Core": false,
+      "netIncrease2025_2030": 12,
+      "onTheRise": false,
+      "namedMostStable": true,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of 12 (share of employers expecting increasing use minus share expecting decreasing use), rank 24 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 37% of employers consider it a core skill for their workforce in 2025, rank 14 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Among the most stable skills.",
+          "page": 37
+        },
+        {
+          "text": "Decreased in importance as a core skill compared to the 2023 edition.",
+          "page": 36
+        }
+      ]
+    },
+    {
+      "name": "Reading, writing and mathematics",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Cognitive skills",
+      "coreShare2025": 21,
+      "inTop10Core": false,
+      "netIncrease2025_2030": -4,
+      "onTheRise": false,
+      "namedMostStable": true,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of -4 (share of employers expecting increasing use minus share expecting decreasing use), rank 25 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 21% of employers consider it a core skill for their workforce in 2025, rank 21 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Among the most stable skills, but with a small net decline.",
+          "page": 37
+        },
+        {
+          "text": "Among the skills with the largest decline in projected future demand compared to previous editions.",
+          "page": 38
+        }
+      ]
+    },
+    {
+      "name": "Manual dexterity, endurance and precision",
+      "family": "Skills, knowledge and abilities",
+      "cluster": "Physical abilities",
+      "coreShare2025": 14,
+      "inTop10Core": false,
+      "netIncrease2025_2030": -24,
+      "onTheRise": false,
+      "namedMostStable": false,
+      "statements": [
+        {
+          "text": "Figure 3.4: net increase of -24 (share of employers expecting increasing use minus share expecting decreasing use), rank 26 of 26.",
+          "page": 37
+        },
+        {
+          "text": "Figure 3.3: 14% of employers consider it a core skill for their workforce in 2025, rank 24 of 26.",
+          "page": 35
+        },
+        {
+          "text": "Notable net decline: 24% of respondents foresee a decrease in its importance; first time with a net negative outlook.",
+          "page": 38
+        },
+        {
+          "text": "Among the skills with the largest decline in projected future demand compared to previous editions.",
+          "page": 38
+        }
+      ]
+    }
+  ]
+}
