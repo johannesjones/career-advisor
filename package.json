@@ -10,7 +10,8 @@
     "chroma": "chroma run --path ./data/chroma",
     "ingest": "tsx --env-file=.env.local scripts/ingest.ts",
     "eval:retrieval": "tsx --env-file=.env.local scripts/eval-retrieval.ts",
-    "ask": "tsx --env-file=.env.local scripts/ask.ts"
+    "ask": "tsx --env-file=.env.local scripts/ask.ts",
+    "test": "tsx --test \"lib/**/*.test.ts\""
   },
   "dependencies": {
     "@langchain/core": "^1.2.17",
