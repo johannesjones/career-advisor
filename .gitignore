@@ -43,3 +43,7 @@ next-env.d.ts
 
 # local vector store data
 /data/chroma/
+/data/raw/
+
+# course notebooks (kept outside the submission)
+/notebooks/

@@ -1,0 +1,118 @@
+[
+  {
+    "id": "q01",
+    "type": "running-text",
+    "question": "Which jobs are expected to grow fastest in percentage terms by 2030?",
+    "expectedPages": [
+      6,
+      19,
+      20
+    ],
+    "reference": "Technology roles lead: Big Data Specialists, FinTech Engineers, AI and Machine Learning Specialists, Software and Applications Developers; green roles such as Autonomous and Electric Vehicle Specialists and Environmental Engineers also feature."
+  },
+  {
+    "id": "q02",
+    "type": "running-text",
+    "question": "Which jobs will see the largest decline in absolute numbers by 2030?",
+    "expectedPages": [
+      6,
+      22,
+      23
+    ],
+    "reference": "Clerical and Secretarial Workers, including Cashiers and Ticket Clerks and Administrative Assistants and Executive Secretaries."
+  },
+  {
+    "id": "q03",
+    "type": "running-text",
+    "question": "What share of workers' core skills is expected to change by 2030, and how does that compare to earlier editions?",
+    "expectedPages": [
+      6,
+      32,
+      33
+    ],
+    "reference": "39% of core skills are expected to change (skill instability), down from 44% in 2023 and 57% in 2020."
+  },
+  {
+    "id": "q04",
+    "type": "running-text",
+    "question": "Which skills are expected to grow fastest in importance between 2025 and 2030?",
+    "expectedPages": [
+      5,
+      6,
+      37,
+      38,
+      43
+    ],
+    "reference": "AI and big data, networks and cybersecurity, and technological literacy are the top three fastest-growing skills.",
+    "note": "p6 added after the first eval run: the page contains 'AI and big data top the list of fastest-growing skills' (Key findings) and was missed in the original ground truth."
+  },
+  {
+    "id": "q05",
+    "type": "chart",
+    "question": "What net increase do employers report for AI and big data skills in the 'skills on the rise' chart?",
+    "expectedPages": [
+      37
+    ],
+    "reference": "Figure 3.4: net increase of 87 for AI and big data (followed by networks and cybersecurity 70, technological literacy 68).",
+    "note": "Numbers and labels appear as two separate lists in the chart text."
+  },
+  {
+    "id": "q06",
+    "type": "chart",
+    "question": "Which job roles are projected to add the most jobs in absolute numbers by 2030?",
+    "expectedPages": [
+      6,
+      22,
+      23
+    ],
+    "reference": "Figure 2.4: Farmworkers, Labourers and Other Agricultural Workers top the list (+35 million), followed by Light Truck or Delivery Services Drivers, Software and Applications Developers, Building Framers and Finishers, and Shop Salespersons."
+  },
+  {
+    "id": "q07",
+    "type": "country-profile",
+    "question": "What labour-market churn do employers expect in Germany over the next five years?",
+    "filter": {
+      "profile": "Germany"
+    },
+    "expectedPages": [
+      140
+    ],
+    "reference": "21% structural labour-market churn in Germany versus a global 22%.",
+    "note": "In the profile text the value precedes its label: '21% Global 22% / Labour-market churn'. The '34% Global 39%' after it belongs to skill disruption."
+  },
+  {
+    "id": "q08",
+    "type": "country-profile",
+    "question": "What share of employers in Germany plan to reskill and upskill their workforce to work alongside AI?",
+    "filter": {
+      "profile": "Germany"
+    },
+    "expectedPages": [
+      141
+    ],
+    "reference": "84% of German employers (global 77%) plan to reskill and upskill their workforce to better work alongside AI."
+  },
+  {
+    "id": "q09",
+    "type": "vocabulary-mismatch",
+    "question": "Will computers make secretaries and office admin staff redundant?",
+    "expectedPages": [
+      6,
+      19,
+      20,
+      21,
+      22,
+      23,
+      26
+    ],
+    "reference": "Clerical and secretarial roles (Administrative Assistants and Executive Secretaries, Legal Secretaries, Data Entry Clerks) are among the fastest and largest declining roles, driven by digital access and AI.",
+    "note": "7 expected pages, so recall@5 can reach at most 5/7."
+  },
+  {
+    "id": "q10",
+    "type": "unanswerable",
+    "question": "What is the average starting salary for a nurse in Munich?",
+    "expectedPages": [],
+    "reference": "Not answerable from the report: it contains no city-level salary data."
+  }
+]

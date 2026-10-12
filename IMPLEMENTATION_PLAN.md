@@ -30,10 +30,14 @@ flowchart LR
     E --> C
 ```
 
-- **Stack notes:** The JS client of ChromaDB works, to my knowledge, with a running Chroma server (local or Docker). Verify this early in Phase 1; otherwise fall back to a local vector store.
+- **Stack notes (verified in Phase 0):** the ChromaDB JS client always needs a running Chroma server; there is no embedded mode as in Python. The `chromadb` npm package ships a native server, so no Docker is needed: `npm run chroma` (= `chroma run --path ./data/chroma`). Run exactly one server process before ingesting. `@langchain/community` is deprecated and has no standalone Chroma successor, so we use our own small helper in `lib/rag/vectorstore.ts` on top of `chromadb` plus `OpenAIEmbeddings` from `@langchain/openai` pointed at OpenRouter.
 - **Agent and memory:** the agent is built with `createAgent` (LangChain v1). A checkpointer with `thread_id` keeps the conversation (start with `InMemorySaver`, `SqliteSaver` if needed). Every tool has exactly one purpose and a precise description, because the model chooses tools by description.
 - **Open design decision:** keep retrieval as a fixed step before the agent (as in the diagram), or expose it to the agent as its own tool so it decides when to look things up.
-- **Candidate tools** (to be refined together): `search_jobs` (API), `compare_salaries` (calculation), `analyze_resume` (data analysis). The mock tools in `tool_calling_eval` return fixed example data; the real ones must use data from the knowledge base or a real API.
+- **Tools (decided, implemented in Phase 2).** The mock tools in `tool_calling_eval` return fixed example data; ours use the knowledge base or a real API.
+  - `search_jobs`: Bundesagentur für Arbeit Jobsuche API. Unofficial; fixed `X-API-Key` header; job search endpoint under `/pc/v4/jobs`; filters `was` (what) and `wo` (where); Germany only; no rate limits or licence stated; the key may change. Verify the current behaviour with one real request before relying on it; use recorded fixtures in tests and handle errors (auth change, timeout, empty result).
+  - `compare_earnings` (replaces `compare_salaries`): Eurostat dataset `earn_ses22_14` (JSON-stat, gross hourly earnings in EUR, 2022, by ISCO major group and country; no key needed). Not role- or city-level, so answers must state this limitation. The tool-selection test set uses occupation group and country instead of role and city.
+  - `analyze_resume`: compares résumé skills against the skills lists in the WEF report; no external API.
+- **Knowledge base licence:** the WEF Future of Jobs Report 2025 page names no open licence, so the PDF stays out of git (`data/raw/` is gitignored). Only `data/SOURCES.md` and the ingestion script are committed.
 - **Security:** limit and validate input, clearly delimit document content as data in prompts, allow tools only from a fixed list, keep API keys in environment variables only (`.env.local`, plus `.env.example`).
 
 ## 3. Query translation
@@ -66,8 +70,8 @@ The only topic not covered by any lesson is query translation (see section 3).
 
 | Phase | Hours | Work packages | Result |
 | --- | --- | --- | --- |
-| 0 Preparation | 2 | set up Next.js and TypeScript environment in the cloned repo, choose optional tasks, review lesson 4, read the query-translation research | repo runs, decisions recorded |
-| 1 Knowledge base + RAG | 5 | collect and clean sources, loader, splitter, embeddings, ChromaDB, first RAG chain, retrieval spot checks (precision and recall as in the retrieval lab) | questions are answered with matching chunks |
+| 0 Preparation ✅ | 2 | set up Next.js and TypeScript environment in the cloned repo, choose optional tasks, review lesson 4, read the query-translation research | repo runs, decisions recorded |
+| 1 Knowledge base + RAG ✅ | 5 | collect and clean sources, loader, splitter, embeddings, ChromaDB, first RAG chain, retrieval spot checks (precision and recall as in the retrieval lab) | questions are answered with matching chunks |
 | 2 Advanced RAG + tools | 6 | query translation (Multi-Query with RRF), 3 tools, agent with conversation history, domain-specific prompts, tool-selection test set after `tool_calling_eval` (14 cases, including no-tool cases) adapted to our own tools | agent picks tools correctly, answers cite sources |
 | 3 UI + security | 4 | Next.js chat with streaming, show sources and tool results, progress indicator, input validation, error handling | **Gate: mandatory part works end to end (at about 17 h)** |
 | 4 Optional tasks | 6 | medium: protection against prompt injection, token and cost display. Hard: RAGAs evaluation as a small Python script (uv) over exported JSON outputs with the fields `user_input`, `retrieved_contexts`, `response`, `reference`; alternative: tools as MCP servers. Optional easy: source citations, history export | 2 medium + 1 hard task done |
@@ -75,6 +79,21 @@ The only topic not covered by any lesson is query translation (see section 3).
 
 - Optional tasks start only after the gate. If Phase 4 falls behind, reduce the RAGAs evaluation to the faithfulness metric.
 - Why these optional tasks: RAGAs is practised in lab 3 (a Python library, hence the JSON export from the TypeScript app), prompt-injection protection also satisfies the security criterion, and OpenRouter returns token counts with each response. Alternative from lesson 4: connect tools of a public remote MCP server (medium) or implement our tools as MCP servers (hard).
+
+### Phase 1 results
+
+- **Knowledge base:** WEF Future of Jobs Report 2025, PDF pages 4–221, loaded with `unpdf` (per-page text), split per page with `RecursiveCharacterTextSplitter` (1000 / 200), each chunk prefixed with a short context header (report, page, section, economy profile). **887 chunks** in the Chroma collection `wef_future_of_jobs_2025`; collection count matches, and re-running the ingestion without `--reset` creates no duplicates (deterministic ids + upsert).
+- **Metadata:** `source`, `report`, `year`, `page`, `section`, `subsection` (from the table of contents), `profile` (55 economy profiles). Filterable in `similaritySearch`.
+- **Retrieval evaluation** (`npm run eval:retrieval`, 10 questions in `data/eval/retrieval_questions.json`, ground truth from the PDF text, page level, k = 5, averages over 9 answerable questions):
+
+  | Run | recall@5 | precision@5 | hit rate | MRR |
+  | --- | --- | --- | --- | --- |
+  | Baseline, original ground truth | 68% | 51% | 100% | 0.76 |
+  | Baseline, corrected q04 (p6 added, see note in the JSON) | 70% | 53% | 100% | 0.83 |
+
+  Weakest in the baseline: chart questions and broad skills questions (q03 recall 33%, q04 40%). The unanswerable question retrieves only weakly related chunks (top-1 distance 0.66 vs. 0.25–0.44 for answerable ones).
+- **Chart and table noise (decision):** kept as is for now (accepted chunking trade-off, no tuning before review). Known effect: chart text competes with the running text, and in profile tables the value precedes its label, which made the first RAG chain report the wrong Germany churn figure. Fix options are listed for review and not yet applied.
+- **First RAG chain:** `lib/rag/chain.ts` (context-only prompt, retrieved text delimited as data, fixed "I don't know" answer, sources with report, section and page); CLI `npm run ask`.
 
 ## 6. Risks
 
@@ -89,7 +108,10 @@ The only topic not covered by any lesson is query translation (see section 3).
 
 ## 7. Open decisions
 
-- [x] Domain fixed (career advisor); knowledge sources still to be chosen
+- [x] Domain fixed (career advisor)
+- [x] Knowledge source: WEF Future of Jobs Report 2025 (PDF, not committed)
+- [x] Vector store: local Chroma server + own helper (see section 2)
+- [x] Tools: `search_jobs`, `compare_earnings`, `analyze_resume` (see section 2)
 - [x] Next.js as UI
 - [ ] Which optional tasks (proposal in section 5)
 - [ ] Review date and submission date
@@ -98,7 +120,7 @@ The only topic not covered by any lesson is query translation (see section 3).
 
 Submission is via the provided GitHub repo, then the project review is scheduled.
 
-- [ ] Knowledge base documented in the repo (sources, licence, ingestion script)
+- [x] Knowledge base documented in the repo (sources, licence, ingestion script)
 - [ ] Mandatory requirements and chosen optional tasks ticked off against `125.md`
 - [ ] README with setup, architecture, example dialogues and screenshots
 - [ ] Reflection: known weaknesses and concrete improvement ideas
@@ -107,7 +129,7 @@ Submission is via the provided GitHub repo, then the project review is scheduled
 
 ## 9. Next steps
 
-1. Choose the optional tasks.
-2. Set up Next.js in the cloned repo.
-3. Review lesson 4 and read the query-translation research.
-4. Start Phase 1.
+1. ~~Set up Next.js in the cloned repo.~~ Done in Phase 0.
+2. ~~Phase 1: ingest the WEF report, retrieval check, first simple RAG chain.~~ Done; decide on the proposed retrieval fixes.
+3. Before Phase 2: review lesson 4 and read the query-translation research.
+4. Choose the optional tasks (after the gate).
