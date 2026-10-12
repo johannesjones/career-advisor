@@ -13,13 +13,16 @@
     "ask": "tsx --env-file=.env.local scripts/ask.ts",
     "eval:resume": "tsx --env-file=.env.local scripts/eval-resume.ts",
     "try-tool": "tsx --env-file=.env.local scripts/try-tool.ts",
+    "chat": "tsx --env-file=.env.local scripts/chat.ts",
     "test": "tsx --test \"lib/**/*.test.ts\""
   },
   "dependencies": {
     "@langchain/core": "^1.2.17",
+    "@langchain/langgraph": "1.4.18",
     "@langchain/openai": "^1.6.2",
     "@langchain/textsplitters": "^1.0.2",
     "chromadb": "^3.5.0",
+    "langchain": "1.5.14",
     "next": "16.4.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",

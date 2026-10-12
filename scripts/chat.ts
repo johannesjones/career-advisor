@@ -1,0 +1,56 @@
+// Multi-turn CLI chat with the career advisor agent.
+//   npm run chroma          (second terminal; needed for search_knowledge_base)
+//   npm run chat [-- --thread my-thread]
+// Type "exit" to quit. Résumé text is never printed back; tool arguments show only its length.
+import { randomUUID } from "node:crypto";
+import { createInterface } from "node:readline";
+import { parseArgs } from "node:util";
+import { streamTurn } from "@/lib/agent/agent";
+
+async function main() {
+  const { values } = parseArgs({ options: { thread: { type: "string" } } });
+  const threadId = values.thread ?? randomUUID();
+  const rl = createInterface({ input: process.stdin, terminal: false });
+  console.log(`Career advisor (thread ${threadId}). Type "exit" to quit.\n`);
+  process.stdout.write("You: ");
+
+  // Async line iteration buffers input, so piped multi-line input works as well as typing.
+  for await (const line of rl) {
+    const input = line.trim();
+    if (!process.stdin.isTTY) console.log(input); // echo piped input so the transcript is readable
+    if (input === "exit") break;
+    if (!input) {
+      process.stdout.write("You: ");
+      continue;
+    }
+
+    process.stdout.write("\nAdvisor: ");
+    try {
+      for await (const event of streamTurn(threadId, input)) {
+        if (event.type === "tool_start") process.stdout.write(`\n  [tool] ${event.name} ${JSON.stringify(event.args)} ...`);
+        else if (event.type === "tool_end") process.stdout.write(`\n  [tool] ${event.call.name} ${event.call.ok ? "ok" : "ERROR"}: ${event.call.summary}\n\nAdvisor: `);
+        else if (event.type === "token") process.stdout.write(event.text);
+        else {
+          const { sources, usage } = event.result;
+          if (sources.length) {
+            console.log("\n\n  Sources:");
+            for (const s of sources) console.log(`   - ${s.title}${s.page ? `, p. ${s.page}` : ""}${s.url ? ` (${s.url})` : ""}`);
+          }
+          console.log(
+            `\n  Tokens: agent ${usage.agent.inputTokens} in / ${usage.agent.outputTokens} out; ` +
+              `incl. tools ${usage.total.inputTokens} in / ${usage.total.outputTokens} out; model calls ${usage.modelCalls}\n`,
+          );
+        }
+      }
+    } catch (error) {
+      console.log(`\n  Error: ${error instanceof Error ? error.message : error}\n`);
+    }
+    process.stdout.write("You: ");
+  }
+  rl.close();
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});
