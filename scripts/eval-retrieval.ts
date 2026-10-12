@@ -1,10 +1,23 @@
 // Page-level retrieval evaluation, following the retrieval-evaluation lab (recall@k / precision@k).
 //   npm run chroma            (exactly one server, collection already ingested)
-//   npm run eval:retrieval
+//   npm run eval:retrieval                                   (single-query baseline, Phase 1 questions)
+//   npm run eval:retrieval -- --mode multi                   (Multi-Query + RRF)
+//   npm run eval:retrieval -- --mode multi --set heldout     (held-out questions)
+//   add --verbose to print the generated queries and which query found each chunk
 import { readFile } from "node:fs/promises";
+import { parseArgs } from "node:util";
 import { similaritySearch, type MetadataFilter } from "@/lib/rag/vectorstore";
+import { multiQueryRetrieve } from "@/lib/rag/query-translation";
 
 const K = 5;
+const PER_QUERY = 10;
+const QUESTION_SETS = { main: "data/eval/retrieval_questions.json", heldout: "data/eval/retrieval_questions_heldout.json" };
+
+type Mode = "single" | "multi";
+
+// One retrieved chunk, independent of the mode. score = distance (single) or fused RRF score (multi).
+type Hit = { id: string; page: number; score: number; firstLine: string };
+type Retrieval = { hits: Hit[]; llmCalls: number; embeddingCalls: number; ms: number };
 
 type EvalQuestion = {
   id: string;
@@ -25,7 +38,10 @@ type Row = {
   precision: number;
   hit: boolean;
   firstHitRank: number | null;
-  distances: number[];
+  topScore: number;
+  llmCalls: number;
+  embeddingCalls: number;
+  ms: number;
 };
 
 // recall@k: share of expected pages that appear among the pages of the top-k chunks.
@@ -41,20 +57,57 @@ function precisionAtK(retrievedPages: number[], expected: number[], k = K): numb
 
 const pct = (x: number) => `${Math.round(x * 100)}%`.padStart(4);
 
+const firstLine = (text: string) => text.split("\n")[1]?.slice(0, 80) ?? "";
+
+// Call counts follow from the code path: single = 1 query embedding; multi = 1 chat call (generateQueries) + 1 embedding per query.
+async function retrieve(q: EvalQuestion, mode: Mode, verbose: boolean): Promise<Retrieval> {
+  const start = performance.now();
+  if (mode === "single") {
+    const results = await similaritySearch(q.question, K, q.filter);
+    const ms = performance.now() - start;
+    const hits = results.map((r) => ({ id: r.document.id!, page: r.document.metadata.page, score: r.distance, firstLine: firstLine(r.document.pageContent) }));
+    return { hits, llmCalls: 0, embeddingCalls: 1, ms };
+  }
+
+  const { queries, results } = await multiQueryRetrieve(q.question, { topK: K, perQuery: PER_QUERY, filter: q.filter });
+  const ms = performance.now() - start;
+  if (verbose) {
+    console.log(`\n${q.id} "${q.question}"`);
+    queries.forEach((query, i) => console.log(`  Q${i}${i === 0 ? " (original)" : ""}: ${query}`));
+    results.forEach((r, i) => {
+      // "new" = not in the original question's top-5, i.e. single-query retrieval would have missed it
+      const original = r.matches.find((m) => m.query === 0);
+      const isNew = !original || original.rank > K;
+      const found = r.matches.map((m) => `Q${m.query}#${m.rank}`).join(" ");
+      console.log(
+        `  ${i + 1}. p${String(r.document.metadata.page).padEnd(3)} rrf=${r.score.toFixed(4)} ${isNew ? "NEW" : "   "} [${found}] ${r.document.id}  ${firstLine(r.document.pageContent)}`,
+      );
+    });
+  }
+  const hits = results.map((r) => ({ id: r.document.id!, page: r.document.metadata.page, score: r.score, firstLine: firstLine(r.document.pageContent) }));
+  return { hits, llmCalls: 1, embeddingCalls: queries.length, ms };
+}
+
 async function main() {
-  const questions: EvalQuestion[] = JSON.parse(await readFile("data/eval/retrieval_questions.json", "utf8"));
+  const { values } = parseArgs({
+    options: { mode: { type: "string", default: "single" }, set: { type: "string", default: "main" }, verbose: { type: "boolean", default: false } },
+  });
+  const mode = values.mode as Mode;
+  if (mode !== "single" && mode !== "multi") throw new Error(`--mode must be single or multi, got "${values.mode}"`);
+  const file = QUESTION_SETS[values.set as keyof typeof QUESTION_SETS];
+  if (!file) throw new Error(`--set must be one of ${Object.keys(QUESTION_SETS).join(", ")}, got "${values.set}"`);
+
+  const questions: EvalQuestion[] = JSON.parse(await readFile(file, "utf8"));
+  console.log(`mode: ${mode}, set: ${values.set} (${file}), k = ${K}${mode === "multi" ? `, ${PER_QUERY} chunks per query, RRF k = 60` : ""}`);
   const rows: Row[] = [];
 
   for (const q of questions) {
-    const results = await similaritySearch(q.question, K, q.filter);
-    const pages = results.map((r) => r.document.metadata.page);
-    const distances = results.map((r) => r.distance);
+    const { hits, llmCalls, embeddingCalls, ms } = await retrieve(q, mode, values.verbose);
+    const pages = hits.map((h) => h.page);
 
     if (q.expectedPages.length === 0) {
-      console.log(`\n${q.id} [${q.type}] "${q.question}" -> no ground truth, top-${K}:`);
-      results.forEach((r, i) =>
-        console.log(`  ${i + 1}. p${r.document.metadata.page} d=${r.distance.toFixed(3)} ${r.document.pageContent.split("\n")[1]?.slice(0, 90) ?? ""}`),
-      );
+      console.log(`\n${q.id} [${q.type}] "${q.question}" -> no ground truth, top-${K} (${mode === "single" ? "distance" : "RRF score"}):`);
+      hits.forEach((h, i) => console.log(`  ${i + 1}. p${h.page} ${mode === "single" ? "d" : "rrf"}=${h.score.toFixed(mode === "single" ? 3 : 4)} ${h.firstLine}`));
       continue;
     }
 
@@ -68,14 +121,20 @@ async function main() {
       precision: precisionAtK(pages, q.expectedPages),
       hit: firstHit !== -1,
       firstHitRank: firstHit === -1 ? null : firstHit + 1,
-      distances,
+      topScore: hits[0]?.score ?? Number.NaN,
+      llmCalls,
+      embeddingCalls,
+      ms,
     });
   }
 
-  console.log(`\n${"id".padEnd(4)} ${"type".padEnd(20)} ${"top-5 pages".padEnd(24)} ${"expected".padEnd(24)} R@5  P@5  hit 1st  dist(top1)`);
+  const scoreLabel = mode === "single" ? "dist(top1)" : "rrf(top1)";
+  console.log(
+    `\n${"id".padEnd(4)} ${"type".padEnd(20)} ${"top-5 pages".padEnd(24)} ${"expected".padEnd(24)} R@5  P@5  hit 1st  ${scoreLabel}  LLM emb    ms`,
+  );
   for (const r of rows) {
     console.log(
-      `${r.id.padEnd(4)} ${r.type.padEnd(20)} ${r.pages.join(",").padEnd(24)} ${r.expected.join(",").padEnd(24)} ${pct(r.recall)} ${pct(r.precision)} ${r.hit ? "yes" : "no "} ${String(r.firstHitRank ?? "-").padStart(3)}  ${r.distances[0].toFixed(3)}`,
+      `${r.id.padEnd(4)} ${r.type.padEnd(20)} ${r.pages.join(",").padEnd(24)} ${r.expected.join(",").padEnd(24)} ${pct(r.recall)} ${pct(r.precision)} ${r.hit ? "yes" : "no "} ${String(r.firstHitRank ?? "-").padStart(3)}  ${r.topScore.toFixed(mode === "single" ? 3 : 4).padStart(scoreLabel.length)}  ${String(r.llmCalls).padStart(3)} ${String(r.embeddingCalls).padStart(3)} ${Math.round(r.ms).toString().padStart(5)}`,
     );
   }
 
@@ -85,6 +144,10 @@ async function main() {
     `\nAverages over ${rows.length} answerable questions: recall@${K} ${pct(avg((r) => r.recall))}, precision@${K} ${pct(avg((r) => r.precision))}, ` +
       `hit rate ${pct(avg((r) => (r.hit ? 1 : 0)))}, mean first-hit rank ${(hitRanks.reduce((a, b) => a + b, 0) / hitRanks.length).toFixed(2)} (hits only), ` +
       `MRR ${avg((r) => (r.firstHitRank ? 1 / r.firstHitRank : 0)).toFixed(2)}`,
+  );
+  console.log(
+    `Cost per question: ${avg((r) => r.llmCalls).toFixed(0)} LLM call(s), ${avg((r) => r.embeddingCalls).toFixed(0)} embedding call(s), ` +
+      `wall-clock mean ${Math.round(avg((r) => r.ms))} ms, max ${Math.round(Math.max(...rows.map((r) => r.ms)))} ms`,
   );
 }
 

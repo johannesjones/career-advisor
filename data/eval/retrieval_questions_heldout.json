@@ -1,0 +1,63 @@
+[
+  {
+    "id": "h01",
+    "type": "broad",
+    "question": "What's stopping companies from transforming their business?",
+    "expectedPages": [
+      6,
+      49,
+      50
+    ],
+    "reference": "Skills gaps in the labour market are the biggest barrier (63% of employers), followed by organizational culture and resistance to change (46%) and outdated or inflexible regulation (39%); lack of industry attractiveness 37%, firm attractiveness 27%.",
+    "note": "Written before any retrieval. p6 (Key findings: 63%), p49 (section 4.1 text and Figure 4.1), p50 (industry vs. firm attractiveness)."
+  },
+  {
+    "id": "h02",
+    "type": "broad",
+    "question": "How are companies changing their workforce plans because of AI?",
+    "expectedPages": [
+      6,
+      62,
+      63
+    ],
+    "reference": "77% plan to reskill and upskill staff to work alongside AI, 69% to hire people who design AI tools, 62% to hire people who work with AI, 49% to reorient the business towards AI opportunities, 47% to transition staff from AI-disrupted roles, 41% to downsize where AI can replicate work.",
+    "note": "Written before any retrieval. p6 (Key findings summary), p62-63 ('Workforce strategies in response to AI adoption' and Figure 4.14)."
+  },
+  {
+    "id": "h03",
+    "type": "broad",
+    "question": "What can businesses and governments do to find enough workers?",
+    "expectedPages": [
+      6,
+      52,
+      53,
+      54,
+      55
+    ],
+    "reference": "Business practices: supporting employee health and well-being (64%), effective reskilling and upskilling (63%), improving talent progression and promotion. Public policies: funding for reskilling and upskilling (55%) and provision of reskilling and upskilling (52%), then improving public education systems (47%).",
+    "note": "Written before any retrieval. Section 4.2 'Improving talent availability': p52-53 business practices (Figure 4.5), p54-55 public policies (Figure 4.6), p6 Key findings. 5 expected pages, so recall@5 needs every chunk on a different expected page."
+  },
+  {
+    "id": "h04",
+    "type": "country-profile",
+    "question": "Which macrotrend do employers in Japan most often expect to transform their business?",
+    "filter": {
+      "profile": "Japan"
+    },
+    "expectedPages": [
+      158
+    ],
+    "reference": "Ageing and declining working-age populations: 69% of employers in Japan (global 40%), ahead of broadening digital access (68%).",
+    "note": "Written before any retrieval. Trend outlook block on the first Japan profile page."
+  },
+  {
+    "id": "h05",
+    "type": "chart",
+    "question": "What share of employers see organizational culture and resistance to change as a barrier to transformation?",
+    "expectedPages": [
+      49
+    ],
+    "reference": "46% (Figure 4.1, second-largest barrier after skills gaps at 63%).",
+    "note": "Written before any retrieval. The 46% appears in the p49 text and in Figure 4.1; p6 does not mention it."
+  }
+]

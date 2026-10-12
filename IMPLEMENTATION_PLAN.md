@@ -17,11 +17,14 @@ Requirements, optional tasks and grading criteria are defined in `125.md` (repo 
 ```mermaid
 flowchart LR
     UI[Next.js UI] --> V[Input validation]
-    V --> QT["Query translation<br/>Multi-Query + RRF"]
-    QT --> R[Retriever]
+    V --> A["Agent + LLM<br/>via OpenRouter"]
+    A <--> KB["Tool: search_knowledge_base"]
+    A <--> T["Domain tools<br/>search_jobs, compare_earnings, analyze_resume"]
+    subgraph KBT["inside search_knowledge_base"]
+        QT["Query translation<br/>Multi-Query + RRF"] --> R[Retriever]
+    end
+    KB --> QT
     R <--> C[(ChromaDB)]
-    R -->|context| A["Agent + LLM<br/>via OpenRouter"]
-    A <--> T["Tools (min. 3)<br/>domain-specific"]
     A -->|"answer + sources + tool results"| UI
     subgraph ING["Knowledge base (offline, once)"]
         S["Sources<br/>PDF, web, CSV"] --> L[Loader + Splitter]
@@ -32,7 +35,7 @@ flowchart LR
 
 - **Stack notes (verified in Phase 0):** the ChromaDB JS client always needs a running Chroma server; there is no embedded mode as in Python. The `chromadb` npm package ships a native server, so no Docker is needed: `npm run chroma` (= `chroma run --path ./data/chroma`). Run exactly one server process before ingesting. `@langchain/community` is deprecated and has no standalone Chroma successor, so we use our own small helper in `lib/rag/vectorstore.ts` on top of `chromadb` plus `OpenAIEmbeddings` from `@langchain/openai` pointed at OpenRouter.
 - **Agent and memory:** the agent is built with `createAgent` (LangChain v1). A checkpointer with `thread_id` keeps the conversation (start with `InMemorySaver`, `SqliteSaver` if needed). Every tool has exactly one purpose and a precise description, because the model chooses tools by description.
-- **Open design decision:** keep retrieval as a fixed step before the agent (as in the diagram), or expose it to the agent as its own tool so it decides when to look things up.
+- **Retrieval as a tool (decided in Phase 2):** retrieval is not a fixed step before the agent but the agent tool `search_knowledge_base`, so the agent can skip retrieval for greetings and follow-ups that need no lookup. Query translation (Multi-Query + RRF) runs inside that tool. Until the agent exists, query translation is a plain library function in `lib/rag/query-translation.ts`.
 - **Tools (decided, implemented in Phase 2).** The mock tools in `tool_calling_eval` return fixed example data; ours use the knowledge base or a real API.
   - `search_jobs`: Bundesagentur für Arbeit Jobsuche API. Unofficial; fixed `X-API-Key` header; job search endpoint under `/pc/v4/jobs`; filters `was` (what) and `wo` (where); Germany only; no rate limits or licence stated; the key may change. Verify the current behaviour with one real request before relying on it; use recorded fixtures in tests and handle errors (auth change, timeout, empty result).
   - `compare_earnings` (replaces `compare_salaries`): Eurostat dataset `earn_ses22_14` (JSON-stat, gross hourly earnings in EUR, 2022, by ISCO major group and country; no key needed). Not role- or city-level, so answers must state this limitation. The tool-selection test set uses occupation group and country instead of role and city.
@@ -99,6 +102,21 @@ The only topic not covered by any lesson is query translation (see section 3).
 - **RAG chain:** `lib/rag/chain.ts` uses structured output (`answerable`, `answer`, `citedSources`) instead of string matching. Not answerable: fixed "I don't know" sentence and no sources. Answerable: only the cited sources are returned, and the prompt requires citing every supporting document. Retrieved text is delimited as data. CLI: `npm run ask`.
 - **Known weaknesses:** broad questions still pull in chart and label chunks (q03 recall 33%, q02 first hit at rank 4); chart values only survive as separate number and label lists, so chart answers depend on the model aligning them by position; the unanswerable question still retrieves loosely related profile chunks (no distance threshold yet); the ground truth has 9 answerable questions and was written by us, so the numbers are indicative only. Query translation (Phase 2) targets the first point.
 
+### Phase 2a results: query translation
+
+- **Implementation:** `lib/rag/query-translation.ts`. `generateQueries(question, n = 3)` asks the chat model for n alternative phrasings via structured output (zod schema); the prompt requires named entities (countries, years, report names) to stay unchanged, and the original question is always query 0, so there are n + 1 queries. `rrf(rankedLists, k = 60)` is a pure function, score(d) = Σ 1 / (k + rank), rank from 1, identity = chunk id, ties keep first-seen order. `multiQueryRetrieve(question, { topK = 5, perQuery = 10, filter })` retrieves 10 chunks per query in parallel with the same metadata filter, fuses with RRF and returns the top 5 with fused score and which query found each chunk at which rank. Single-query `similaritySearch` stays available as the baseline.
+- **Tests:** `npm test` runs `lib/**/*.test.ts` with Node's built-in test runner via `tsx` (hand-computed RRF example with three lists, a document in several lists and a tie). vitest was planned but could not be added cleanly: npm 10.9 crashes while resolving its peers, and npm 11 or `--legacy-peer-deps` would remove 26 unrelated packages from the lockfile (including `openai`); vitest 5 also needs `@types/node` ≥ 22.
+- **Evaluation:** `npm run eval:retrieval -- --mode single|multi --set main|heldout [--verbose]`. 5 held-out questions (`data/eval/retrieval_questions_heldout.json`, 3 broad, 1 country profile, 1 chart) were written from the PDF text before any retrieval. Page level, k = 5. Multi-Query was run twice; the held-out numbers were identical, the main-set MRR was 0.85 in run 1 and 0.83 in run 2 because the generated queries differ slightly between runs.
+
+  | Set | Mode | recall@5 | precision@5 | hit rate | MRR | LLM calls / question | embedding calls / question | mean latency |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Phase 1 questions (9) | single | 70% | 53% | 100% | 0.83 | 0 | 1 | ~0.5 s |
+  | Phase 1 questions (9) | multi | 70% | 51% | 100% | 0.83–0.85 | 1 | 4 | ~2.2–2.6 s |
+  | Held-out (5) | single | 75% | 68% | 100% | 0.87 | 0 | 1 | ~0.5 s |
+  | Held-out (5) | multi | 75% | 76% | 100% | 1.00 | 1 | 4 | ~2.1–2.6 s |
+
+- **What improved and what did not:** Multi-Query did not raise recall on either set. On the Phase 1 questions it is a wash (precision −2 points, q01 lost one p19 chunk to a second p22 chunk). On the held-out set it helped only h03 ("What can businesses and governments do to find enough workers?"): the first relevant chunk moved from rank 3 to 1 and precision rose from 40% to 80%, because the rephrasings "attract and retain sufficient labor" and "adequate supply of workers" pulled two more chunks from p53–54 above the off-topic p72–73 chunks. The targeted weakness is not fixed: q03 stays at 33% recall (the Key findings sentence on p6 and p32 never reach the top 5; the only new chunk is a regional table on p80), and q02 now finds p6 but loses p22 or p23 depending on the run, so recall stays 67% (first hit at rank 3 or 4). The main reason is that the generated queries are close paraphrases of the original (and often append "according to the Future of Jobs Report 2025", which every chunk already matches), so the four ranked lists overlap heavily and RRF mostly reorders the same candidates. Cost: one extra chat call and three extra embeddings per question, about 4–5× the latency of single-query retrieval. No tuning was done after seeing these results.
+
 ## 6. Risks
 
 | Risk | Consequence | Countermeasure |
@@ -135,5 +153,6 @@ Submission is via the provided GitHub repo, then the project review is scheduled
 
 1. ~~Set up Next.js in the cloned repo.~~ Done in Phase 0.
 2. ~~Phase 1: ingest the WEF report, retrieval check, first simple RAG chain.~~ Done; decide on the proposed retrieval fixes.
-3. Before Phase 2: review lesson 4 and read the query-translation research.
-4. Choose the optional tasks (after the gate).
+3. ~~Before Phase 2: review lesson 4 and read the query-translation research.~~ Phase 2a (Multi-Query + RRF) done; decide whether to keep it as the default inside `search_knowledge_base`.
+4. Phase 2b: `search_knowledge_base` and the domain tools, agent with memory, tool-selection test set.
+5. Choose the optional tasks (after the gate).
