@@ -23,7 +23,10 @@ export const searchKnowledgeBaseSchema = z.object({
   economy: z
     .enum(ECONOMIES)
     .optional()
-    .describe("only for questions about one economy's profile (e.g. Germany); leave empty for global or industry questions"),
+    .describe(
+      "set this whenever the question is about one of these countries (e.g. 'in Germany', 'employers in Japan'): the search then uses that country's economy profile. " +
+        "Leave it empty for global or industry questions.",
+    ),
 });
 
 export type KnowledgeChunk = {

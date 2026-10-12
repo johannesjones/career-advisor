@@ -45,7 +45,10 @@ export const compareEarningsSchema = z.object({
     .array(z.enum(COUNTRIES))
     .min(1)
     .max(5)
-    .describe("1-5 Eurostat country codes, e.g. DE, FR, ES; EL is Greece, EU27_2020 is the EU average"),
+    .describe(
+      "1-5 Eurostat country codes, e.g. DE, FR, ES; EL is Greece, EU27_2020 is the EU average. Put ALL countries the user asks about into this one list " +
+        "(one call, not one call per country), and only those countries.",
+    ),
 });
 
 type JsonStat = {

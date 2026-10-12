@@ -12,6 +12,7 @@
     "eval:retrieval": "tsx --env-file=.env.local scripts/eval-retrieval.ts",
     "ask": "tsx --env-file=.env.local scripts/ask.ts",
     "eval:resume": "tsx --env-file=.env.local scripts/eval-resume.ts",
+    "eval:tools": "tsx --env-file=.env.local scripts/eval-tools.ts",
     "try-tool": "tsx --env-file=.env.local scripts/try-tool.ts",
     "chat": "tsx --env-file=.env.local scripts/chat.ts",
     "test": "tsx --test \"lib/**/*.test.ts\""

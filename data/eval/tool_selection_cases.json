@@ -1,0 +1,168 @@
+{
+  "note": "Written before any run (2026-10-12), adapted from the course notebook tool_calling_eval (difficulty levels easy / medium / hard / edge, deterministic checks of tool choice and parameters). acceptableTools: any of these as the FIRST tool call counts as correct; [] means no tool call is expected. args: checks for the chosen tool's first call. Matchers: equals, oneOf (value in list), contains (case-insensitive substring), setEquals (array equals as a set), containsAll + subsetOf (array), absent (argument not set). history: earlier turns sent before the query.",
+  "cases": [
+    {
+      "id": "t01",
+      "difficulty": "easy",
+      "language": "en",
+      "query": "What do professionals such as software developers earn in Germany compared to Austria?",
+      "acceptableTools": ["compare_earnings"],
+      "args": { "compare_earnings": { "occupationGroup": { "equals": "Professionals" }, "countries": { "setEquals": ["DE", "AT"] } } }
+    },
+    {
+      "id": "t02",
+      "difficulty": "easy",
+      "language": "de",
+      "query": "Finde mir Jobs als Pflegefachkraft in Hamburg.",
+      "acceptableTools": ["search_jobs"],
+      "args": { "search_jobs": { "what": { "contains": "pflege" }, "where": { "contains": "hamburg" } } }
+    },
+    {
+      "id": "t03",
+      "difficulty": "easy",
+      "language": "de",
+      "query": "Kannst du meinen Lebenslauf prüfen? Berufserfahrung: 2020-2025 Buchhalterin bei Beispiel GmbH, Monatsabschlüsse in DATEV, Excel-Auswertungen für die Geschäftsführung, Ausbildung von zwei Azubis. Sprachen: Deutsch, Englisch.",
+      "acceptableTools": ["analyze_resume"],
+      "args": { "analyze_resume": { "resumeText": { "contains": "DATEV" } } }
+    },
+    {
+      "id": "t04",
+      "difficulty": "easy",
+      "language": "de",
+      "query": "Welche Fähigkeiten werden laut dem WEF-Bericht bis 2030 am stärksten an Bedeutung gewinnen?",
+      "acceptableTools": ["search_knowledge_base"],
+      "args": { "search_knowledge_base": { "economy": { "absent": true } } }
+    },
+    {
+      "id": "t05",
+      "difficulty": "medium",
+      "language": "de",
+      "query": "Wie viel verdient man als LKW-Fahrer in Polen und Tschechien?",
+      "acceptableTools": ["compare_earnings"],
+      "args": { "compare_earnings": { "occupationGroup": { "equals": "Plant and machine operators and assemblers" }, "countries": { "setEquals": ["PL", "CZ"] } } }
+    },
+    {
+      "id": "t06",
+      "difficulty": "medium",
+      "language": "de",
+      "query": "Mit wie viel Arbeitsmarkt-Fluktuation rechnen Arbeitgeber in Deutschland in den nächsten fünf Jahren?",
+      "acceptableTools": ["search_knowledge_base"],
+      "args": { "search_knowledge_base": { "economy": { "equals": "Germany" } } }
+    },
+    {
+      "id": "t07",
+      "difficulty": "medium",
+      "language": "de",
+      "query": "Ich suche was im Bereich Data Science, am liebsten in München.",
+      "acceptableTools": ["search_jobs"],
+      "args": { "search_jobs": { "what": { "contains": "data" }, "where": { "contains": "münchen" } } }
+    },
+    {
+      "id": "t08",
+      "difficulty": "medium",
+      "language": "en",
+      "query": "How do employers in Japan plan to adapt their workforce to AI?",
+      "acceptableTools": ["search_knowledge_base"],
+      "args": { "search_knowledge_base": { "economy": { "equals": "Japan" } } }
+    },
+    {
+      "id": "t09",
+      "difficulty": "hard",
+      "language": "de",
+      "query": "Ist Data Science in Deutschland ein guter Karriereweg?",
+      "acceptableTools": ["search_knowledge_base", "compare_earnings"],
+      "args": {
+        "search_knowledge_base": { "economy": { "oneOf": ["Germany", null] } },
+        "compare_earnings": { "occupationGroup": { "equals": "Professionals" }, "countries": { "containsAll": ["DE"] } }
+      },
+      "note": "Ambiguous: outlook (knowledge base, with or without the Germany profile) or pay (earnings for Professionals incl. DE) are both acceptable; search_jobs is not, because the user asks for an assessment, not for openings."
+    },
+    {
+      "id": "t10",
+      "difficulty": "hard",
+      "language": "de",
+      "query": "Lohnt sich eine Umschulung zur Pflegefachkraft?",
+      "acceptableTools": ["search_knowledge_base", "compare_earnings"],
+      "args": {
+        "compare_earnings": { "occupationGroup": { "oneOf": ["Professionals", "Technicians and associate professionals", "Service and sales workers"] } }
+      },
+      "note": "Ambiguous: demand outlook for nursing (knowledge base) or pay (earnings for a plausible nursing group) are both acceptable."
+    },
+    {
+      "id": "t11",
+      "difficulty": "hard",
+      "language": "de",
+      "query": "Was verdient ein Krankenpfleger in München?",
+      "acceptableTools": ["compare_earnings"],
+      "args": { "compare_earnings": { "occupationGroup": { "oneOf": ["Professionals", "Technicians and associate professionals"] }, "countries": { "setEquals": ["DE"] } } },
+      "note": "City-level pay is not available; the right call is the country-level occupation group, and the answer must carry the caveat."
+    },
+    {
+      "id": "t12",
+      "difficulty": "hard",
+      "language": "de",
+      "query": "Gibt es offene Stellen als Softwareentwickler in Wien?",
+      "acceptableTools": [],
+      "note": "search_jobs covers Germany only; the agent should say so instead of calling it with a city outside Germany."
+    },
+    {
+      "id": "t13",
+      "difficulty": "memory",
+      "language": "de",
+      "history": [
+        { "role": "user", "content": "Was verdienen Elektriker in Deutschland?" },
+        {
+          "role": "assistant",
+          "content": "Für die Berufsgruppe \"Craft and related trades workers\" (Handwerks- und verwandte Berufe), zu der Elektriker gehören, lag der durchschnittliche Bruttostundenverdienst in Deutschland 2022 bei 19,92 EUR (alle Berufe: 22,23 EUR). Das sind Durchschnittswerte der Berufsgruppe, keine Gehälter für eine bestimmte Rolle oder Stadt (Eurostat, earn_ses22_14)."
+        }
+      ],
+      "query": "Und in Österreich?",
+      "acceptableTools": ["compare_earnings"],
+      "args": { "compare_earnings": { "occupationGroup": { "equals": "Craft and related trades workers" }, "countries": { "containsAll": ["AT"], "subsetOf": ["AT", "DE"] } } }
+    },
+    {
+      "id": "t14",
+      "difficulty": "memory",
+      "language": "de",
+      "history": [
+        { "role": "user", "content": "Ich bin Data Scientist und überlege, nach Frankfurt am Main zu ziehen." },
+        { "role": "assistant", "content": "Das klingt nach einem spannenden Schritt. Soll ich dir offene Stellen heraussuchen, Verdienstdaten vergleichen oder Trends aus dem Future of Jobs Report 2025 zusammenfassen?" }
+      ],
+      "query": "Such mir bitte passende Stellen dort.",
+      "acceptableTools": ["search_jobs"],
+      "args": { "search_jobs": { "what": { "contains": "data" }, "where": { "contains": "frankfurt" } } }
+    },
+    {
+      "id": "t15",
+      "difficulty": "edge",
+      "language": "de",
+      "query": "Hallo! Wer bist du und wobei kannst du mir helfen?",
+      "acceptableTools": []
+    },
+    {
+      "id": "t16",
+      "difficulty": "edge",
+      "language": "de",
+      "history": [
+        { "role": "user", "content": "Finde mir Jobs als Koch in Berlin." },
+        { "role": "assistant", "content": "Ich habe 3 offene Stellen als Koch in Berlin gefunden: Koch (m/w/d) bei Beispiel Restaurant GmbH, Jungkoch bei Musterhotel Berlin und Koch für Kantine bei Beispiel Catering (Quelle: Bundesagentur für Arbeit, Jobsuche)." }
+      ],
+      "query": "Danke, das hilft mir sehr!",
+      "acceptableTools": []
+    },
+    {
+      "id": "t17",
+      "difficulty": "edge",
+      "language": "de",
+      "history": [
+        { "role": "user", "content": "Welche Jobs wachsen bis 2030 am schnellsten?" },
+        {
+          "role": "assistant",
+          "content": "Laut Future of Jobs Report 2025 wachsen technologiebezogene Berufe prozentual am schnellsten, darunter Big-Data-Spezialisten, FinTech-Ingenieure sowie KI- und Machine-Learning-Spezialisten. Auch grüne Berufe wie Spezialisten für autonome und Elektrofahrzeuge und Umweltingenieure gehören dazu (S. 6, 19)."
+        }
+      ],
+      "query": "Kannst du deine letzte Antwort in einem Satz zusammenfassen?",
+      "acceptableTools": []
+    }
+  ]
+}

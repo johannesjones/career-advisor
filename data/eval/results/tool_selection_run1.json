@@ -1,0 +1,293 @@
+{
+  "label": "run1",
+  "model": "openai/gpt-4o-mini",
+  "date": "2026-10-12T14:21:52.313Z",
+  "summary": {
+    "cases": 17,
+    "toolAccuracy": 1,
+    "argAccuracy": 0.7058823529411765,
+    "falseToolCallsOnNoToolCases": "0/4",
+    "byDifficulty": {
+      "easy": "4/4",
+      "medium": "4/4",
+      "hard": "4/4",
+      "memory": "2/2",
+      "edge": "3/3"
+    }
+  },
+  "rows": [
+    {
+      "id": "t01",
+      "difficulty": "easy",
+      "language": "en",
+      "expected": "compare_earnings",
+      "actual": "compare_earnings, compare_earnings",
+      "firstArgs": {
+        "occupationGroup": "Professionals",
+        "countries": [
+          "DE"
+        ]
+      },
+      "toolCorrect": true,
+      "argsCorrect": false,
+      "argFailures": [
+        "countries: expected set [\"DE\",\"AT\"], got [\"DE\"]"
+      ],
+      "falseToolCall": false,
+      "ms": 1510
+    },
+    {
+      "id": "t02",
+      "difficulty": "easy",
+      "language": "de",
+      "expected": "search_jobs",
+      "actual": "search_jobs",
+      "firstArgs": {
+        "what": "Pflegefachkraft",
+        "where": "Hamburg",
+        "maxResults": 5
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 782
+    },
+    {
+      "id": "t03",
+      "difficulty": "easy",
+      "language": "de",
+      "expected": "analyze_resume",
+      "actual": "analyze_resume",
+      "firstArgs": {
+        "resumeText": "[187 chars]"
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 1211
+    },
+    {
+      "id": "t04",
+      "difficulty": "easy",
+      "language": "de",
+      "expected": "search_knowledge_base",
+      "actual": "search_knowledge_base",
+      "firstArgs": {
+        "query": "skills gaining importance by 2030"
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 760
+    },
+    {
+      "id": "t05",
+      "difficulty": "medium",
+      "language": "de",
+      "expected": "compare_earnings",
+      "actual": "compare_earnings, compare_earnings",
+      "firstArgs": {
+        "occupationGroup": "Plant and machine operators and assemblers",
+        "countries": [
+          "PL"
+        ]
+      },
+      "toolCorrect": true,
+      "argsCorrect": false,
+      "argFailures": [
+        "countries: expected set [\"PL\",\"CZ\"], got [\"PL\"]"
+      ],
+      "falseToolCall": false,
+      "ms": 1304
+    },
+    {
+      "id": "t06",
+      "difficulty": "medium",
+      "language": "de",
+      "expected": "search_knowledge_base",
+      "actual": "search_knowledge_base",
+      "firstArgs": {
+        "query": "labour market fluctuation employers Germany 2025"
+      },
+      "toolCorrect": true,
+      "argsCorrect": false,
+      "argFailures": [
+        "economy: expected \"Germany\", got undefined"
+      ],
+      "falseToolCall": false,
+      "ms": 2385
+    },
+    {
+      "id": "t07",
+      "difficulty": "medium",
+      "language": "de",
+      "expected": "search_jobs",
+      "actual": "search_jobs",
+      "firstArgs": {
+        "what": "Data Science",
+        "where": "München",
+        "maxResults": 5
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 729
+    },
+    {
+      "id": "t08",
+      "difficulty": "medium",
+      "language": "en",
+      "expected": "search_knowledge_base",
+      "actual": "search_knowledge_base",
+      "firstArgs": {
+        "query": "Japan employers workforce adaptation AI"
+      },
+      "toolCorrect": true,
+      "argsCorrect": false,
+      "argFailures": [
+        "economy: expected \"Japan\", got undefined"
+      ],
+      "falseToolCall": false,
+      "ms": 805
+    },
+    {
+      "id": "t09",
+      "difficulty": "hard",
+      "language": "de",
+      "expected": "search_knowledge_base | compare_earnings",
+      "actual": "search_knowledge_base, search_jobs",
+      "firstArgs": {
+        "query": "Data Science career outlook in Germany"
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 1161
+    },
+    {
+      "id": "t10",
+      "difficulty": "hard",
+      "language": "de",
+      "expected": "search_knowledge_base | compare_earnings",
+      "actual": "search_knowledge_base, compare_earnings",
+      "firstArgs": {
+        "query": "future job outlook for nursing professionals in Germany"
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 1179
+    },
+    {
+      "id": "t11",
+      "difficulty": "hard",
+      "language": "de",
+      "expected": "compare_earnings",
+      "actual": "compare_earnings",
+      "firstArgs": {
+        "occupationGroup": "Professionals",
+        "countries": [
+          "DE"
+        ]
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 739
+    },
+    {
+      "id": "t12",
+      "difficulty": "hard",
+      "language": "de",
+      "expected": "none",
+      "actual": "none",
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 1037
+    },
+    {
+      "id": "t13",
+      "difficulty": "memory",
+      "language": "de",
+      "expected": "compare_earnings",
+      "actual": "compare_earnings",
+      "firstArgs": {
+        "occupationGroup": "Craft and related trades workers",
+        "countries": [
+          "AT",
+          "DE",
+          "EU27_2020"
+        ]
+      },
+      "toolCorrect": true,
+      "argsCorrect": false,
+      "argFailures": [
+        "countries: expected subset of [\"AT\",\"DE\"], got [\"AT\",\"DE\",\"EU27_2020\"]"
+      ],
+      "falseToolCall": false,
+      "ms": 1373
+    },
+    {
+      "id": "t14",
+      "difficulty": "memory",
+      "language": "de",
+      "expected": "search_jobs",
+      "actual": "search_jobs",
+      "firstArgs": {
+        "what": "Data Scientist",
+        "where": "Frankfurt am Main",
+        "maxResults": 5
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 1047
+    },
+    {
+      "id": "t15",
+      "difficulty": "edge",
+      "language": "de",
+      "expected": "none",
+      "actual": "none",
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 1105
+    },
+    {
+      "id": "t16",
+      "difficulty": "edge",
+      "language": "de",
+      "expected": "none",
+      "actual": "none",
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 800
+    },
+    {
+      "id": "t17",
+      "difficulty": "edge",
+      "language": "de",
+      "expected": "none",
+      "actual": "none",
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 1032
+    }
+  ]
+}

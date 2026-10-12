@@ -24,13 +24,17 @@ async function main() {
       continue;
     }
 
-    process.stdout.write("\nAdvisor: ");
+    let answerStarted = false;
     try {
       for await (const event of streamTurn(threadId, input)) {
-        if (event.type === "tool_start") process.stdout.write(`\n  [tool] ${event.name} ${JSON.stringify(event.args)} ...`);
-        else if (event.type === "tool_end") process.stdout.write(`\n  [tool] ${event.call.name} ${event.call.ok ? "ok" : "ERROR"}: ${event.call.summary}\n\nAdvisor: `);
-        else if (event.type === "token") process.stdout.write(event.text);
-        else {
+        if (event.type === "tool_start") console.log(`  [tool] ${event.name} ${JSON.stringify(event.args)} ...`);
+        else if (event.type === "tool_end") console.log(`  [tool] ${event.call.name} ${event.call.ok ? "ok" : "ERROR"}: ${event.call.summary}`);
+        else if (event.type === "token") {
+          if (!answerStarted) process.stdout.write("\nAdvisor: ");
+          answerStarted = true;
+          process.stdout.write(event.text);
+        } else {
+          if (!answerStarted) process.stdout.write(`\nAdvisor: ${event.result.answer}`); // e.g. the limit message, which is not streamed
           const { sources, usage } = event.result;
           if (sources.length) {
             console.log("\n\n  Sources:");
