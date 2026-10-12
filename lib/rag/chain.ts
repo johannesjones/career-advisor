@@ -42,7 +42,7 @@ Rules:
 ]);
 
 // Remove anything that looks like our delimiter tags so retrieved text cannot close the data block.
-function sanitize(text: string): string {
+export function sanitize(text: string): string {
   return text.replace(/<\/?\s*(context|document)[^>]*>/gi, "");
 }
 
