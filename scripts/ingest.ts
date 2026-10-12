@@ -51,6 +51,45 @@ function profileForPage(text: string): string | undefined {
   return text.match(/(?:Economy|Industry|Region) Profile\n([^\n]+)/)?.[1].trim();
 }
 
+// On profile pages a value line ("21% Global 22%") comes BEFORE its label ("Labour-market churn"),
+// verified on all 110 profile pages. Rewrite each pair into one explicit line:
+// "Labour-market churn: 21% (global 22%)". Lines that do not match are left unchanged and counted.
+const PROFILE_VALUE = /^(-?\d+%?) Global (-?\d+%?)$/;
+const PROFILE_TITLES = new Set(["Labour-market churn", "Skill disruption", "Organizations with DEI priorities", "AI exposure"]);
+const PROFILE_BLOCK_END = /^(Human-machine frontier|AI Strategy|Trend outlook)$|Profile/;
+const MAX_LABEL_LINES = 3;
+
+function restructureProfileValues(raw: string): { text: string; rewritten: number; unchanged: number } {
+  const lines = raw.split("\n").map((l) => l.trim());
+  const out: string[] = [];
+  let rewritten = 0;
+  let unchanged = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const match = lines[i].match(PROFILE_VALUE);
+    if (!match) {
+      if (lines[i].includes("Global")) unchanged++; // column headers such as "Economy Global"
+      out.push(lines[i]);
+      continue;
+    }
+    const label: string[] = [];
+    for (let j = i + 1; j < lines.length && label.length < MAX_LABEL_LINES; j++) {
+      if (PROFILE_VALUE.test(lines[j]) || PROFILE_BLOCK_END.test(lines[j])) break;
+      label.push(lines[j]);
+      if (PROFILE_TITLES.has(lines[j])) break; // the subtitle line after a title stays as is
+    }
+    if (label.length === 0) {
+      unchanged++;
+      out.push(lines[i]);
+      continue;
+    }
+    out.push(`${label.join(" ")}: ${match[1]} (global ${match[2]})`);
+    rewritten++;
+    i += label.length;
+  }
+  return { text: out.join("\n"), rewritten, unchanged };
+}
+
 function cleanPageText(text: string): string {
   return text
     .replace(/Future of Jobs Report 2025\s*January 2025(Future of Jobs Report 2025)?/g, "") // glued running header
@@ -79,7 +118,9 @@ function assertSingleChromaServer(): void {
   }
 }
 
-async function loadChunks(): Promise<{ docs: Document<ChunkMetadata>[]; ids: string[]; pages: number }> {
+type IngestStats = { profileValuesRewritten: number; profileLinesUnchanged: number };
+
+async function loadChunks(): Promise<{ docs: Document<ChunkMetadata>[]; ids: string[]; pages: number; stats: IngestStats }> {
   const pdf = await getDocumentProxy(new Uint8Array(await readFile(PDF_PATH)));
   const { text: pageTexts } = await extractText(pdf, { mergePages: false });
   const splitter = new RecursiveCharacterTextSplitter({ chunkSize: CHUNK_SIZE, chunkOverlap: CHUNK_OVERLAP });
@@ -87,12 +128,20 @@ async function loadChunks(): Promise<{ docs: Document<ChunkMetadata>[]; ids: str
 
   const docs: Document<ChunkMetadata>[] = [];
   const ids: string[] = [];
+  const stats: IngestStats = { profileValuesRewritten: 0, profileLinesUnchanged: 0 };
   for (let page = FIRST_PAGE; page <= Math.min(LAST_PAGE, pageTexts.length); page++) {
     const raw = pageTexts[page - 1];
-    const text = cleanPageText(raw);
+    const profile = profileForPage(raw);
+    let pageText = raw;
+    if (profile) {
+      const restructured = restructureProfileValues(raw);
+      pageText = restructured.text;
+      stats.profileValuesRewritten += restructured.rewritten;
+      stats.profileLinesUnchanged += restructured.unchanged;
+    }
+    const text = cleanPageText(pageText);
     if (text.length < 50) continue;
     const sec = sectionForPage(page);
-    const profile = profileForPage(raw);
     const metadata: ChunkMetadata = { source, report: REPORT, year: YEAR, page, section: sec?.section, subsection: sec?.subsection, profile };
     // Short context header so chunks without the economy/section name in their text still match such queries.
     const header = `[${REPORT}, p. ${page} | ${sec?.subsection ?? sec?.section ?? ""}${profile ? ` | Profile: ${profile}` : ""}]`;
@@ -103,19 +152,22 @@ async function loadChunks(): Promise<{ docs: Document<ChunkMetadata>[]; ids: str
       ids.push(`wef-fojr-2025-p${page}-c${i}`);
     });
   }
-  return { docs, ids, pages: pageTexts.length };
+  return { docs, ids, pages: pageTexts.length, stats };
 }
 
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const reset = process.argv.includes("--reset");
 
-  const { docs, ids, pages } = await loadChunks();
+  const { docs, ids, pages, stats } = await loadChunks();
   const lengths = docs.map((d) => d.pageContent.length);
   const profiles = new Set(docs.map((d) => d.metadata.profile).filter(Boolean));
   console.log(`PDF pages: ${pages}, ingested pages: ${FIRST_PAGE}-${LAST_PAGE}, chunks: ${docs.length}`);
   console.log(`chunk length: min ${Math.min(...lengths)}, avg ${Math.round(lengths.reduce((a, b) => a + b, 0) / lengths.length)}, max ${Math.max(...lengths)}`);
   console.log(`profiles detected: ${profiles.size}`);
+  console.log(
+    `profile value lines rewritten: ${stats.profileValuesRewritten}, profile lines with "Global" left unchanged (no match): ${stats.profileLinesUnchanged}`,
+  );
 
   if (dryRun) {
     const samplePages = [6, 33, 140];

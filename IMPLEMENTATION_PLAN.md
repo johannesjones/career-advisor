@@ -90,6 +90,7 @@ The only topic not covered by any lesson is query translation (see section 3).
   | --- | --- | --- | --- | --- |
   | Baseline, original ground truth | 68% | 51% | 100% | 0.76 |
   | Baseline, corrected q04 (p6 added, see note in the JSON) | 70% | 53% | 100% | 0.83 |
+  | Fix A: profile values rewritten as "label: value (global x)" (895 chunks) | 70% | 53% | 100% | 0.83 |
 
   Weakest in the baseline: chart questions and broad skills questions (q03 recall 33%, q04 40%). The unanswerable question retrieves only weakly related chunks (top-1 distance 0.66 vs. 0.25–0.44 for answerable ones).
 - **Chart and table noise (decision):** kept as is for now (accepted chunking trade-off, no tuning before review). Known effect: chart text competes with the running text, and in profile tables the value precedes its label, which made the first RAG chain report the wrong Germany churn figure. Fix options are listed for review and not yet applied.
