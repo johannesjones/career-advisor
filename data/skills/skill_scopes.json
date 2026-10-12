@@ -1,0 +1,31 @@
+{
+  "note": "Scope descriptions written by us (2026-10-12), NOT taken from the report: the report's Table A2 (p101) lists only skill names, and the full WEF Global Skills Taxonomy is published separately online. Used only to help the résumé extraction decide which skill a résumé line belongs to.",
+  "scopes": {
+    "AI and big data": "building, training or applying machine-learning/AI models, or working with large datasets and data platforms",
+    "Networks and cybersecurity": "computer networks, IT security, protecting systems and data, handling security findings or incidents",
+    "Technological literacy": "competent use of digital tools and software at work, e.g. office software, spreadsheets, databases, ERP/SAP, electronic records, cloud services",
+    "Creative thinking": "generating new ideas, designing original solutions, redesigning products or processes",
+    "Resilience, flexibility and agility": "coping with pressure, shift work, changing priorities or setbacks; adapting quickly",
+    "Curiosity and lifelong learning": "continued learning after formal education: further training, courses, certifications, self-directed learning",
+    "Leadership and social influence": "leading people or projects, taking responsibility for a team, influencing and motivating others",
+    "Talent management": "recruiting, onboarding, developing or retaining staff; managing people's careers and performance",
+    "Analytical thinking": "analysing data or problems, building reports or dashboards, drawing conclusions from evidence",
+    "Environmental stewardship": "environmental protection, sustainability, reducing emissions or waste",
+    "Systems thinking": "understanding how parts of a complex system interact, e.g. architecture, end-to-end processes",
+    "Motivation and self-awareness": "self-motivation, initiative, reflecting on own strengths and goals",
+    "Empathy and active listening": "understanding and responding to other people's feelings and needs, listening, reassuring, explaining clearly",
+    "Design and user experience": "designing interfaces, products or services for users, UX/UI work, prototyping",
+    "Service orientation and customer service": "serving customers, clients or patients, handling requests and complaints",
+    "Teaching and mentoring": "training, coaching, mentoring or supervising learners and colleagues",
+    "Programming": "writing software code in a programming or query language",
+    "Marketing and media": "marketing, communications, social media, advertising, content creation",
+    "Resource management and operations": "planning and running operations, scheduling, logistics, budgets, allocating people, vehicles or materials",
+    "Quality control": "checking that products, services or processes meet standards: inspections, audits, testing, reviews",
+    "Global citizenship": "awareness of global issues and cultures, working across countries",
+    "Multi-lingualism": "speaking or working in more than one language",
+    "Sensory-processing abilities": "work that relies on precise seeing, hearing, touch or other senses, e.g. inspecting, monitoring by observation",
+    "Dependability and attention to detail": "reliable, careful and accurate work; precise documentation; safety records",
+    "Reading, writing and mathematics": "basic literacy and numeracy as a work skill: reading, writing texts, calculating",
+    "Manual dexterity, endurance and precision": "physical or manual work: operating machines or vehicles, handling goods, hands-on care or craft tasks"
+  }
+}

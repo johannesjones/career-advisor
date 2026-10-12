@@ -151,6 +151,14 @@ The only topic not covered by any lesson is query translation (see section 3).
 - **Tests:** `npm test`, 21 tests with Node's test runner, no network: recorded Jobsuche v6 and Eurostat responses, a fictional résumé with a recorded extraction, injected retrievers. `npm run try-tool -- <name> '<json args>'` calls a tool by hand.
 - **Real calls (2026-10-12):** `search_knowledge_base` (Germany churn) returned p140-141 incl. "Labour-market churn: 21% (global 22%)", 3.5 s; `search_jobs` (Data Scientist, Berlin, 20 km) 23 jobs found, 0.2 s; `compare_earnings` (Professionals; DE, AT, CH, EU27) 32.37 / 27.40 / 56.88 / 24.40 EUR, 0.3 s; `analyze_resume` (fictional logistics coordinator) 2.6 s.
 - **Known weakness:** the résumé extraction with gpt-4o-mini is conservative. For the fictional résumé it found 4 skills (analytical thinking, customer service, teaching and mentoring, multi-lingualism) but missed clear evidence for technological literacy (Excel, SQL, SAP), quality control (quality checks), resource management and operations (route planning) and manual dexterity (forklift operation).
+- **Résumé extraction fix (before 2c):** the free-list extraction missed technological literacy for a résumé with Excel, SQL and SAP. New approach: the prompt lists all 26 skills with a one-line scope (`data/skills/skill_scopes.json`, written by us because the report has no scope descriptions), the model decides present / not present for every skill with an exact quote, and code keeps only matches whose quote occurs in the résumé (normalised case, whitespace, quotes, dashes; dropped matches are counted and reported as a caveat). Evaluated once on 3 fictional résumés (logistics, nurse, junior developer) with expected and acceptable skills written before any run (`data/eval/resume_skill_cases.json`, `npm run eval:resume`):
+
+  | Method | recall | precision (expected or acceptable) | strict precision (expected only) | dropped quotes | latency |
+  | --- | --- | --- | --- | --- | --- |
+  | Legacy free list | 60% (50 / 43 / 86%) | 100% | 87% | – | ~2 s |
+  | Per-skill assessment + verified quote | 100% (100 / 100 / 100%) | 95% (92 / 92 / 100%) | 62% | 0 | ~5 s |
+
+  Kept the new approach: recall rises from 60% to 100% with a small precision loss (two false positives: empathy for "handled customer complaints" in the logistics résumé, reading, writing and mathematics in the nurse résumé). It also marks more "acceptable" borderline skills, hence the lower strict precision, and is about 2.5× slower. The legacy extraction stays as `legacyExtract` for the comparison only. No further tuning.
 
 ## 6. Risks
 

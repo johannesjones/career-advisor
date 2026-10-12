@@ -1,0 +1,134 @@
+{
+  "assessments": [
+    {
+      "skill": "AI and big data",
+      "present": false,
+      "evidence": ""
+    },
+    {
+      "skill": "Networks and cybersecurity",
+      "present": false,
+      "evidence": ""
+    },
+    {
+      "skill": "Technological literacy",
+      "present": true,
+      "evidence": "Built Excel dashboards and basic SQL queries"
+    },
+    {
+      "skill": "Creative thinking",
+      "present": false,
+      "evidence": ""
+    },
+    {
+      "skill": "Resilience, flexibility and agility",
+      "present": false,
+      "evidence": ""
+    },
+    {
+      "skill": "Curiosity and lifelong learning",
+      "present": false,
+      "evidence": ""
+    },
+    {
+      "skill": "Leadership and social influence",
+      "present": true,
+      "evidence": "Trained and mentored four new dispatchers"
+    },
+    {
+      "skill": "Talent management",
+      "present": true,
+      "evidence": "Trained and mentored four new dispatchers"
+    },
+    {
+      "skill": "Analytical thinking",
+      "present": true,
+      "evidence": "Built Excel dashboards and basic SQL queries"
+    },
+    {
+      "skill": "Environmental stewardship",
+      "present": false,
+      "evidence": ""
+    },
+    {
+      "skill": "Systems thinking",
+      "present": false,
+      "evidence": ""
+    },
+    {
+      "skill": "Motivation and self-awareness",
+      "present": false,
+      "evidence": ""
+    },
+    {
+      "skill": "Empathy and active listening",
+      "present": true,
+      "evidence": "Handled customer complaints by phone and email"
+    },
+    {
+      "skill": "Design and user experience",
+      "present": false,
+      "evidence": ""
+    },
+    {
+      "skill": "Service orientation and customer service",
+      "present": true,
+      "evidence": "Handled customer complaints by phone and email"
+    },
+    {
+      "skill": "Teaching and mentoring",
+      "present": true,
+      "evidence": "Trained and mentored four new dispatchers"
+    },
+    {
+      "skill": "Programming",
+      "present": false,
+      "evidence": ""
+    },
+    {
+      "skill": "Marketing and media",
+      "present": false,
+      "evidence": ""
+    },
+    {
+      "skill": "Resource management and operations",
+      "present": true,
+      "evidence": "Planned daily delivery routes for a fleet of 25 trucks"
+    },
+    {
+      "skill": "Quality control",
+      "present": true,
+      "evidence": "Weekly stock counts and quality checks on incoming goods"
+    },
+    {
+      "skill": "Global citizenship",
+      "present": false,
+      "evidence": ""
+    },
+    {
+      "skill": "Multi-lingualism",
+      "present": true,
+      "evidence": "German (native), English (B2)"
+    },
+    {
+      "skill": "Sensory-processing abilities",
+      "present": false,
+      "evidence": ""
+    },
+    {
+      "skill": "Dependability and attention to detail",
+      "present": true,
+      "evidence": "zero accidents in four years"
+    },
+    {
+      "skill": "Reading, writing and mathematics",
+      "present": true,
+      "evidence": "Excel, SQL basics, SAP EWM"
+    },
+    {
+      "skill": "Manual dexterity, endurance and precision",
+      "present": true,
+      "evidence": "forklift operation with zero accidents"
+    }
+  ]
+}

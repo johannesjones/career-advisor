@@ -1,0 +1,69 @@
+{
+  "note": "Written before running any extraction (2026-10-12). expected = skills the résumé clearly demonstrates; acceptable = defensible but not required (not counted as false positives, not needed for recall). Everything else counts as a false positive.",
+  "cases": [
+    {
+      "id": "r1-logistics",
+      "file": "lib/tools/fixtures/resume-fictional.txt",
+      "targetRole": "Supply Chain Analyst",
+      "expected": [
+        "Analytical thinking",
+        "Technological literacy",
+        "Resource management and operations",
+        "Quality control",
+        "Teaching and mentoring",
+        "Service orientation and customer service",
+        "Multi-lingualism",
+        "Manual dexterity, endurance and precision"
+      ],
+      "acceptable": [
+        "Programming",
+        "Dependability and attention to detail",
+        "Reading, writing and mathematics",
+        "Leadership and social influence",
+        "Talent management"
+      ]
+    },
+    {
+      "id": "r2-nurse",
+      "file": "lib/tools/fixtures/resume-fictional-nurse.txt",
+      "expected": [
+        "Empathy and active listening",
+        "Teaching and mentoring",
+        "Resilience, flexibility and agility",
+        "Quality control",
+        "Technological literacy",
+        "Curiosity and lifelong learning",
+        "Multi-lingualism"
+      ],
+      "acceptable": [
+        "Service orientation and customer service",
+        "Dependability and attention to detail",
+        "Leadership and social influence",
+        "Talent management",
+        "Manual dexterity, endurance and precision",
+        "Sensory-processing abilities"
+      ]
+    },
+    {
+      "id": "r3-developer",
+      "file": "lib/tools/fixtures/resume-fictional-developer.txt",
+      "expected": [
+        "Programming",
+        "Technological literacy",
+        "AI and big data",
+        "Networks and cybersecurity",
+        "Design and user experience",
+        "Curiosity and lifelong learning",
+        "Multi-lingualism"
+      ],
+      "acceptable": [
+        "Analytical thinking",
+        "Quality control",
+        "Systems thinking",
+        "Creative thinking",
+        "Empathy and active listening",
+        "Leadership and social influence"
+      ]
+    }
+  ]
+}
