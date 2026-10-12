@@ -1,0 +1,17 @@
+Alex Example (fictional) - Logistics Coordinator, Leipzig
+
+Experience
+2019-2025  Logistics Coordinator, Example Freight GmbH
+- Planned daily delivery routes for a fleet of 25 trucks and cut fuel costs by 8%
+- Built Excel dashboards and basic SQL queries to track on-time delivery
+- Trained and mentored four new dispatchers
+- Handled customer complaints by phone and email in German and English
+2015-2019  Warehouse Operative, Example Storage AG
+- Order picking and forklift operation with zero accidents in four years
+- Weekly stock counts and quality checks on incoming goods
+
+Education
+2015  Vocational training as Warehouse Logistics Specialist (IHK)
+
+Skills
+Excel, SQL basics, SAP EWM, forklift licence, German (native), English (B2)
