@@ -13,9 +13,9 @@ async function main() {
   if (!question.trim()) throw new Error('Usage: npm run ask -- "your question" [--profile Germany] [--k 5]');
 
   const filter = values.profile ? { profile: values.profile } : undefined;
-  const { answer, sources } = await answerQuestion(question, { k: values.k ? Number(values.k) : undefined, filter });
+  const { answerable, answer, sources } = await answerQuestion(question, { k: values.k ? Number(values.k) : undefined, filter });
 
-  console.log(`\nQ: ${question}${filter ? `  (filter: ${JSON.stringify(filter)})` : ""}\n\nA: ${answer}\n\nSources:`);
+  console.log(`\nQ: ${question}${filter ? `  (filter: ${JSON.stringify(filter)})` : ""}\n\nA (answerable: ${answerable}): ${answer}\n\nSources:${sources.length ? "" : " none"}`);
   for (const s of sources) {
     console.log(`  [${s.ref}] ${s.report}, ${s.subsection ?? s.section}${s.profile ? ` (${s.profile})` : ""}, p. ${s.page}  (distance ${s.distance.toFixed(3)})`);
   }
