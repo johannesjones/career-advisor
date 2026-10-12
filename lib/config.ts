@@ -5,7 +5,18 @@ export const config = {
   embeddingModel: "openai/text-embedding-3-small",
   chroma: { host: "localhost", port: 8000 },
   collectionName: "wef_future_of_jobs_2025",
+  // Multi-Query adds a HyDE passage to the fusion (decided in Phase 2a, see IMPLEMENTATION_PLAN.md).
+  useHyde: true,
 } as const;
+
+export type RagQueryMode = "multi" | "single";
+
+// RAG_QUERY_MODE=single switches search_knowledge_base back to plain similarity search (eval baseline and fallback).
+export function getRagQueryMode(): RagQueryMode {
+  const mode = process.env.RAG_QUERY_MODE ?? "multi";
+  if (mode !== "multi" && mode !== "single") throw new Error(`RAG_QUERY_MODE must be "multi" or "single", got "${mode}".`);
+  return mode;
+}
 
 export function requireEnv(name: string): string {
   const value = process.env[name];

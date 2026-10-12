@@ -117,6 +117,26 @@ The only topic not covered by any lesson is query translation (see section 3).
 
 - **What improved and what did not:** Multi-Query did not raise recall on either set. On the Phase 1 questions it is a wash (precision −2 points, q01 lost one p19 chunk to a second p22 chunk). On the held-out set it helped only h03 ("What can businesses and governments do to find enough workers?"): the first relevant chunk moved from rank 3 to 1 and precision rose from 40% to 80%, because the rephrasings "attract and retain sufficient labor" and "adequate supply of workers" pulled two more chunks from p53–54 above the off-topic p72–73 chunks. The targeted weakness is not fixed: q03 stays at 33% recall (the Key findings sentence on p6 and p32 never reach the top 5; the only new chunk is a regional table on p80), and q02 now finds p6 but loses p22 or p23 depending on the run, so recall stays 67% (first hit at rank 3 or 4). The main reason is that the generated queries are close paraphrases of the original (and often append "according to the Future of Jobs Report 2025", which every chunk already matches), so the four ranked lists overlap heavily and RRF mostly reorders the same candidates. Cost: one extra chat call and three extra embeddings per question, about 4–5× the latency of single-query retrieval. No tuning was done after seeing these results.
 
+### Phase 2a follow-up: angle prompt and HyDE (one experiment, then retrieval tuning stops)
+
+- **Change (one experiment, motivated by the diagnosis above, not by the numbers):** `generateQueries` now returns one query per angle via structured output (report vocabulary, a narrower sub-question, a broader step-back question) and must not mention the report name, year or "according to ...". New optional HyDE entry (`multiQueryRetrieve(..., { hyde: true })`, eval flag `--hyde`): the LLM writes a 3-4 sentence passage in the report's style, which is embedded as one more query in the same RRF fusion. Config switch: `RAG_QUERY_MODE=multi|single` (default `multi`), `config.useHyde`.
+- **Results** (each multi mode run twice; run 1 / run 2):
+
+  | Set | Mode | recall@5 | precision@5 | hit rate | MRR | LLM calls | embeddings | mean latency |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Phase 1 (9) | single | 70% | 53% | 100% | 0.83 | 0 | 1 | ~0.6 s |
+  | Phase 1 (9) | multi, old prompt (Phase 2a) | 70% / 70% | 51% / 51% | 100% / 100% | 0.85 / 0.83 | 1 | 4 | ~2.2–2.6 s |
+  | Phase 1 (9) | multi, angle prompt | 54% / 50% | 49% / 44% | 78% / 67% | 0.58 / 0.46 | 1 | 4 | ~2.8–2.9 s |
+  | Phase 1 (9) | multi + HyDE | 52% / 57% | 44% / 44% | 78% / 89% | 0.56 / 0.64 | 2 | 5 | ~3.0–3.1 s |
+  | Held-out (5) | single | 75% | 68% | 100% | 0.87 | 0 | 1 | ~0.6 s |
+  | Held-out (5) | multi, angle prompt | 75% / 75% | 68% / 68% | 100% / 100% | 1.00 / 1.00 | 1 | 4 | ~2.4–2.6 s |
+  | Held-out (5) | multi + HyDE | 79% / 79% | 68% / 72% | 100% / 100% | 1.00 / 1.00 | 2 | 5 | ~2.9–3.5 s |
+
+  Changed rows (recall / first-hit rank; single → angle prompt run 1, run 2 → HyDE run 1, run 2): q02 67%/4 → 33%/4, 0%/– → 0%/–, 33%/5; q03 33%/1 → 0%/–, 0%/– → 33%/3, 33%/3; q04 40%/1 → 60%/2, 60%/2 → 40%/2, 60%/1; q05 100%/4 → 0%/– in all four runs; q01 and q06 keep recall but the first hit drops to rank 2–4; h03 40%/3 → 40%/1, 40%/1 → 60%/1, 60%/1 (HyDE adds p6). h01, h04, h05, q08, q09 unchanged.
+- **q03:** p6 is now found with HyDE (rank 3 in both runs, via the HyDE passage and the step-back query); p32 is never found; p33, the original question's rank-1 chunk, is lost in every new run.
+- **Why the Phase 1 set got worse:** RRF rewards agreement between lists. With deliberately different angles (especially the step-back query), the alternatives no longer find the precise chunk the original question ranks first, so that chunk scores 1/61 against ~3/62 for chunks that three queries share. This is what drops q03 (p33) and q05 (p37, a chart chunk only the original query finds). HyDE partly compensates on q03 and q02.
+- **Decision (rule set beforehand: multi + HyDE only if it beats multi on held-out recall@5 or MRR in both runs):** HyDE beats multi on held-out recall@5 in both runs (79% vs. 75%), so the default for `search_knowledge_base` is **Multi-Query (angle prompt) + HyDE**. Cost: 2 chat calls and 5 embeddings per lookup, about 3–3.5 s. Caveat recorded honestly: on the Phase 1 questions this default is clearly worse than single-query retrieval and than the Phase 2a prompt (recall 52–57% vs. 70%, hit rate 78–89% vs. 100%). Retrieval tuning stops here because both question sets have now been seen; `RAG_QUERY_MODE=single` remains the fallback.
+
 ## 6. Risks
 
 | Risk | Consequence | Countermeasure |

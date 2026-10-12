@@ -2,6 +2,7 @@
 //   npm run chroma            (exactly one server, collection already ingested)
 //   npm run eval:retrieval                                   (single-query baseline, Phase 1 questions)
 //   npm run eval:retrieval -- --mode multi                   (Multi-Query + RRF)
+//   npm run eval:retrieval -- --mode multi --hyde            (Multi-Query + a HyDE passage in the same fusion)
 //   npm run eval:retrieval -- --mode multi --set heldout     (held-out questions)
 //   add --verbose to print the generated queries and which query found each chunk
 import { readFile } from "node:fs/promises";
@@ -59,8 +60,8 @@ const pct = (x: number) => `${Math.round(x * 100)}%`.padStart(4);
 
 const firstLine = (text: string) => text.split("\n")[1]?.slice(0, 80) ?? "";
 
-// Call counts follow from the code path: single = 1 query embedding; multi = 1 chat call (generateQueries) + 1 embedding per query.
-async function retrieve(q: EvalQuestion, mode: Mode, verbose: boolean): Promise<Retrieval> {
+// Call counts follow from the code path: single = 1 query embedding; multi = 1 chat call (+1 with HyDE) + 1 embedding per query.
+async function retrieve(q: EvalQuestion, mode: Mode, hyde: boolean, verbose: boolean): Promise<Retrieval> {
   const start = performance.now();
   if (mode === "single") {
     const results = await similaritySearch(q.question, K, q.filter);
@@ -69,11 +70,11 @@ async function retrieve(q: EvalQuestion, mode: Mode, verbose: boolean): Promise<
     return { hits, llmCalls: 0, embeddingCalls: 1, ms };
   }
 
-  const { queries, results } = await multiQueryRetrieve(q.question, { topK: K, perQuery: PER_QUERY, filter: q.filter });
+  const { queries, hydeIndex, llmCalls, results } = await multiQueryRetrieve(q.question, { topK: K, perQuery: PER_QUERY, hyde, filter: q.filter });
   const ms = performance.now() - start;
   if (verbose) {
     console.log(`\n${q.id} "${q.question}"`);
-    queries.forEach((query, i) => console.log(`  Q${i}${i === 0 ? " (original)" : ""}: ${query}`));
+    queries.forEach((query, i) => console.log(`  Q${i}${i === 0 ? " (original)" : i === hydeIndex ? " (HyDE)" : ""}: ${query}`));
     results.forEach((r, i) => {
       // "new" = not in the original question's top-5, i.e. single-query retrieval would have missed it
       const original = r.matches.find((m) => m.query === 0);
@@ -85,24 +86,25 @@ async function retrieve(q: EvalQuestion, mode: Mode, verbose: boolean): Promise<
     });
   }
   const hits = results.map((r) => ({ id: r.document.id!, page: r.document.metadata.page, score: r.score, firstLine: firstLine(r.document.pageContent) }));
-  return { hits, llmCalls: 1, embeddingCalls: queries.length, ms };
+  return { hits, llmCalls, embeddingCalls: queries.length, ms };
 }
 
 async function main() {
   const { values } = parseArgs({
-    options: { mode: { type: "string", default: "single" }, set: { type: "string", default: "main" }, verbose: { type: "boolean", default: false } },
+    options: { mode: { type: "string", default: "single" }, set: { type: "string", default: "main" }, verbose: { type: "boolean", default: false }, hyde: { type: "boolean", default: false } },
   });
   const mode = values.mode as Mode;
   if (mode !== "single" && mode !== "multi") throw new Error(`--mode must be single or multi, got "${values.mode}"`);
+  if (values.hyde && mode !== "multi") throw new Error("--hyde only works with --mode multi");
   const file = QUESTION_SETS[values.set as keyof typeof QUESTION_SETS];
   if (!file) throw new Error(`--set must be one of ${Object.keys(QUESTION_SETS).join(", ")}, got "${values.set}"`);
 
   const questions: EvalQuestion[] = JSON.parse(await readFile(file, "utf8"));
-  console.log(`mode: ${mode}, set: ${values.set} (${file}), k = ${K}${mode === "multi" ? `, ${PER_QUERY} chunks per query, RRF k = 60` : ""}`);
+  console.log(`mode: ${mode}${values.hyde ? " + HyDE" : ""}, set: ${values.set} (${file}), k = ${K}${mode === "multi" ? `, ${PER_QUERY} chunks per query, RRF k = 60` : ""}`);
   const rows: Row[] = [];
 
   for (const q of questions) {
-    const { hits, llmCalls, embeddingCalls, ms } = await retrieve(q, mode, values.verbose);
+    const { hits, llmCalls, embeddingCalls, ms } = await retrieve(q, mode, values.hyde, values.verbose);
     const pages = hits.map((h) => h.page);
 
     if (q.expectedPages.length === 0) {
