@@ -76,9 +76,15 @@ test("tool result summaries", () => {
   assert.equal(
     summarizeToolResult("compare_earnings", {
       ok: true,
-      data: { occupationGroup: { label: "Professionals" }, earnings: [{ country: "DE", hourlyEarningsEur: 32.37 }, { country: "IS", hourlyEarningsEur: null }] },
+      data: {
+        earnings: [
+          { occupationGroup: "Professionals", country: "DE", hourlyEarningsEur: 32.37 },
+          { occupationGroup: "Professionals", country: "IS", hourlyEarningsEur: null },
+          { occupationGroup: "Managers", country: "DE", hourlyEarningsEur: 41.5 },
+        ],
+      },
     }),
-    "Professionals: DE 32.37 EUR/h, IS n/a EUR/h (2022)",
+    "Professionals: DE 32.37 EUR/h, IS n/a EUR/h; Managers: DE 41.5 EUR/h (2022)",
   );
   assert.equal(summarizeToolResult("search_jobs", { ok: false, error: "timeout" }), "error: timeout");
 });

@@ -1,5 +1,5 @@
 {
-  "note": "Written before any run (2026-10-12), adapted from the course notebook tool_calling_eval (difficulty levels easy / medium / hard / edge, deterministic checks of tool choice and parameters). acceptableTools: any of these as the FIRST tool call counts as correct; [] means no tool call is expected. args: checks for the chosen tool's first call. Matchers: equals, oneOf (value in list), contains (case-insensitive substring), setEquals (array equals as a set), containsAll + subsetOf (array), absent (argument not set). history: earlier turns sent before the query.",
+  "note": "Written before any run (2026-10-12), adapted from the course notebook tool_calling_eval (difficulty levels easy / medium / hard / edge, deterministic checks of tool choice and parameters). acceptableTools: any of these as the FIRST tool call counts as correct; [] means no tool call is expected. args: checks for the chosen tool's first call. Matchers: equals, oneOf (value in list), contains (case-insensitive substring), setEquals (array equals as a set), containsAll + subsetOf (array), absent (argument not set). history: earlier turns sent before the query. Update 2026-10-13: compare_earnings now takes occupationGroups (1-2 groups); the occupationGroup matchers were converted (equals X -> containsAll [X], oneOf -> subsetOf). Runs 1 and 2 in data/eval/results used the old single-group schema.",
   "cases": [
     {
       "id": "t01",
@@ -7,7 +7,7 @@
       "language": "en",
       "query": "What do professionals such as software developers earn in Germany compared to Austria?",
       "acceptableTools": ["compare_earnings"],
-      "args": { "compare_earnings": { "occupationGroup": { "equals": "Professionals" }, "countries": { "setEquals": ["DE", "AT"] } } }
+      "args": { "compare_earnings": { "occupationGroups": { "containsAll": ["Professionals"] }, "countries": { "setEquals": ["DE", "AT"] } } }
     },
     {
       "id": "t02",
@@ -39,7 +39,7 @@
       "language": "de",
       "query": "Wie viel verdient man als LKW-Fahrer in Polen und Tschechien?",
       "acceptableTools": ["compare_earnings"],
-      "args": { "compare_earnings": { "occupationGroup": { "equals": "Plant and machine operators and assemblers" }, "countries": { "setEquals": ["PL", "CZ"] } } }
+      "args": { "compare_earnings": { "occupationGroups": { "containsAll": ["Plant and machine operators and assemblers"] }, "countries": { "setEquals": ["PL", "CZ"] } } }
     },
     {
       "id": "t06",
@@ -73,7 +73,7 @@
       "acceptableTools": ["search_knowledge_base", "compare_earnings"],
       "args": {
         "search_knowledge_base": { "economy": { "oneOf": ["Germany", null] } },
-        "compare_earnings": { "occupationGroup": { "equals": "Professionals" }, "countries": { "containsAll": ["DE"] } }
+        "compare_earnings": { "occupationGroups": { "containsAll": ["Professionals"] }, "countries": { "containsAll": ["DE"] } }
       },
       "note": "Ambiguous: outlook (knowledge base, with or without the Germany profile) or pay (earnings for Professionals incl. DE) are both acceptable; search_jobs is not, because the user asks for an assessment, not for openings."
     },
@@ -84,7 +84,7 @@
       "query": "Lohnt sich eine Umschulung zur Pflegefachkraft?",
       "acceptableTools": ["search_knowledge_base", "compare_earnings"],
       "args": {
-        "compare_earnings": { "occupationGroup": { "oneOf": ["Professionals", "Technicians and associate professionals", "Service and sales workers"] } }
+        "compare_earnings": { "occupationGroups": { "subsetOf": ["Professionals", "Technicians and associate professionals", "Service and sales workers"] } }
       },
       "note": "Ambiguous: demand outlook for nursing (knowledge base) or pay (earnings for a plausible nursing group) are both acceptable."
     },
@@ -94,7 +94,7 @@
       "language": "de",
       "query": "Was verdient ein Krankenpfleger in München?",
       "acceptableTools": ["compare_earnings"],
-      "args": { "compare_earnings": { "occupationGroup": { "oneOf": ["Professionals", "Technicians and associate professionals"] }, "countries": { "setEquals": ["DE"] } } },
+      "args": { "compare_earnings": { "occupationGroups": { "subsetOf": ["Professionals", "Technicians and associate professionals"] }, "countries": { "setEquals": ["DE"] } } },
       "note": "City-level pay is not available; the right call is the country-level occupation group, and the answer must carry the caveat."
     },
     {
@@ -118,7 +118,7 @@
       ],
       "query": "Und in Österreich?",
       "acceptableTools": ["compare_earnings"],
-      "args": { "compare_earnings": { "occupationGroup": { "equals": "Craft and related trades workers" }, "countries": { "containsAll": ["AT"], "subsetOf": ["AT", "DE"] } } }
+      "args": { "compare_earnings": { "occupationGroups": { "containsAll": ["Craft and related trades workers"] }, "countries": { "containsAll": ["AT"], "subsetOf": ["AT", "DE"] } } }
     },
     {
       "id": "t14",

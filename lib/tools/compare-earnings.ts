@@ -33,13 +33,17 @@ export const COUNTRIES = [
 ] as const;
 
 export const compareEarningsSchema = z.object({
-  occupationGroup: z
-    .enum(GROUP_LABELS)
+  occupationGroups: z
+    .array(z.enum(GROUP_LABELS))
+    .min(1)
+    .max(2)
     .describe(
-      "ISCO-08 major group for the job. Examples: software developer, registered nurse, teacher, engineer -> Professionals; " +
-        "lab or engineering technician, nursing associate -> Technicians and associate professionals; office clerk -> Clerical support workers; " +
-        "cook, shop salesperson, care worker -> Service and sales workers; electrician, mechanic -> Craft and related trades workers; " +
-        "truck driver, machine operator -> Plant and machine operators and assemblers; cleaner, labourer -> Elementary occupations.",
+      "1-2 ISCO-08 major groups for the job. If the group is unclear, pass both plausible groups in this one call. Examples: software developer, " +
+        "teacher, engineer, nurse with a university degree -> Professionals; vocationally trained nurse (e.g. German Pflegefachkraft), lab or " +
+        "engineering technician -> Technicians and associate professionals (for nurses, if unclear, pass both Professionals and Technicians and " +
+        "associate professionals); office clerk -> Clerical support workers; cook, shop salesperson, care worker -> Service and sales workers; " +
+        "electrician, mechanic -> Craft and related trades workers; truck driver, machine operator -> Plant and machine operators and assemblers; " +
+        "cleaner, labourer -> Elementary occupations.",
     ),
   countries: z
     .array(z.enum(COUNTRIES))
@@ -59,7 +63,25 @@ type JsonStat = {
   dimension: Record<string, { category: { index: Record<string, number>; label: Record<string, string> } }>;
 };
 
-export type CountryEarnings = { country: string; countryName: string; hourlyEarningsEur: number | null; allOccupationsEur: number | null };
+export type GroupCountryEarnings = {
+  occupationGroup: string;
+  iscoCode: string;
+  country: string;
+  countryName: string;
+  hourlyEarningsEur: number | null;
+  allOccupationsEur: number | null;
+  summary: string; // ready-made sentence that starts with the group, for the answer
+};
+
+const euro = (value: number | null) => (value === null ? "n/a" : `€${value.toFixed(2)}`);
+
+export function summarySentence(group: string, countryName: string, hourly: number | null, allOccupations: number | null): string {
+  if (hourly === null) return `ISCO group '${group}', ${countryName}, ${YEAR}: no published value (confidential or not available).`;
+  return (
+    `ISCO group '${group}', ${countryName}, ${YEAR}: mean gross hourly earnings ${euro(hourly)} (all occupations: ${euro(allOccupations)}). ` +
+    "This is a group average, not the pay for a specific job."
+  );
+}
 
 const SOURCE = {
   title: "Eurostat, Structure of Earnings Survey 2022: mean hourly earnings by occupation (earn_ses22_14)",
@@ -113,8 +135,8 @@ function getEarnings(fetchImpl: typeof fetch): Promise<JsonStat> {
 export async function compareEarnings(
   input: z.input<typeof compareEarningsSchema>,
   fetchImpl: typeof fetch = fetch,
-): Promise<ToolResult<{ year: number; unit: string; occupationGroup: { label: string; iscoCode: string }; earnings: CountryEarnings[] }>> {
-  const { occupationGroup, countries } = compareEarningsSchema.parse(input);
+): Promise<ToolResult<{ year: number; unit: string; occupationGroups: { label: string; iscoCode: string }[]; earnings: GroupCountryEarnings[] }>> {
+  const { occupationGroups, countries } = compareEarningsSchema.parse(input);
   let data: JsonStat;
   try {
     data = await getEarnings(fetchImpl);
@@ -123,20 +145,30 @@ export async function compareEarnings(
     return fail(timedOut ? `Eurostat did not answer within ${TIMEOUT_MS / 1000} s.` : `Could not load Eurostat earnings data (${(error as Error).message}).`);
   }
 
-  const code = OCCUPATION_GROUPS[occupationGroup];
+  const groups = [...new Set(occupationGroups)];
   const geoLabels = data.dimension.geo.category.label;
-  const earnings = [...new Set(countries)].map((country) => ({
-    country,
-    countryName: geoLabels[country] ?? country,
-    hourlyEarningsEur: lookup(data, { isco08: code, geo: country }),
-    allOccupationsEur: lookup(data, { isco08: "TOTAL", geo: country }),
-  }));
+  const earnings = groups.flatMap((group) =>
+    [...new Set(countries)].map((country) => {
+      const countryName = geoLabels[country] ?? country;
+      const hourlyEarningsEur = lookup(data, { isco08: OCCUPATION_GROUPS[group], geo: country });
+      const allOccupationsEur = lookup(data, { isco08: "TOTAL", geo: country });
+      return {
+        occupationGroup: group,
+        iscoCode: OCCUPATION_GROUPS[group],
+        country,
+        countryName,
+        hourlyEarningsEur,
+        allOccupationsEur,
+        summary: summarySentence(group, countryName, hourlyEarningsEur, allOccupationsEur),
+      };
+    }),
+  );
 
-  const missing = earnings.filter((e) => e.hourlyEarningsEur === null).map((e) => e.countryName);
+  const missing = earnings.filter((e) => e.hourlyEarningsEur === null).map((e) => `${e.countryName} (${e.occupationGroup})`);
   const caveats = [CAVEAT];
   if (missing.length) caveats.push(`No published value for ${missing.join(", ")} (confidential or not available).`);
   return ok(
-    { year: YEAR, unit: "EUR per hour (gross, mean)", occupationGroup: { label: occupationGroup, iscoCode: code }, earnings },
+    { year: YEAR, unit: "EUR per hour (gross, mean)", occupationGroups: groups.map((label) => ({ label, iscoCode: OCCUPATION_GROUPS[label] })), earnings },
     { sources: [SOURCE], caveats },
   );
 }
@@ -144,8 +176,9 @@ export async function compareEarnings(
 export const compareEarningsTool = tool((input) => runTool("compare_earnings", () => compareEarnings(input)), {
   name: "compare_earnings",
   description:
-    "Compare mean gross hourly earnings (EUR, 2022) for one ISCO-08 occupation group across 1-5 European countries, with the all-occupations average for context (Eurostat). " +
-    "Use it when the user asks what a type of job earns or how pay compares between European countries; map the job title to the closest occupation group. " +
+    "Compare mean gross hourly earnings (EUR, 2022) for 1-2 ISCO-08 occupation groups across 1-5 European countries, with the all-occupations average for context (Eurostat). " +
+    "Each row has a ready-made summary sentence that names the group. " +
+    "Use it when the user asks what a type of job earns or how pay compares between European countries; map the job title to the closest occupation group(s). " +
     "Do NOT use it for exact salaries of a specific role, employer or city (the data cannot answer that), for countries outside Europe, " +
     "for job openings (use search_jobs), or for job and skill trends (use search_knowledge_base).",
   schema: compareEarningsSchema,

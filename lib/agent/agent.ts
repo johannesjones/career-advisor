@@ -124,9 +124,11 @@ export function summarizeToolResult(name: string, result: ParsedToolResult): str
       return `${jobs.length} of ${d.totalFound ?? jobs.length} jobs`;
     }
     case "compare_earnings": {
-      const group = (d.occupationGroup as { label?: string } | undefined)?.label;
-      const rows = (d.earnings as { country: string; hourlyEarningsEur: number | null }[] | undefined) ?? [];
-      return `${group}: ${rows.map((r) => `${r.country} ${r.hourlyEarningsEur ?? "n/a"} EUR/h`).join(", ")} (2022)`;
+      const rows = (d.earnings as { occupationGroup: string; country: string; hourlyEarningsEur: number | null }[] | undefined) ?? [];
+      const groups = [...new Set(rows.map((r) => r.occupationGroup))];
+      return `${groups
+        .map((g) => `${g}: ${rows.filter((r) => r.occupationGroup === g).map((r) => `${r.country} ${r.hourlyEarningsEur ?? "n/a"} EUR/h`).join(", ")}`)
+        .join("; ")} (2022)`;
     }
     case "analyze_resume": {
       const count = (key: string) => ((d[key] as unknown[] | undefined) ?? []).length;
