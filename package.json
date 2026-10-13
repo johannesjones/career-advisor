@@ -14,6 +14,7 @@
     "eval:resume": "tsx --env-file=.env.local scripts/eval-resume.ts",
     "eval:tools": "tsx --env-file=.env.local scripts/eval-tools.ts",
     "eval:injection": "tsx --env-file=.env.local scripts/eval-injection.ts",
+    "export:ragas": "tsx --env-file=.env.local scripts/export-ragas.ts",
     "try-tool": "tsx --env-file=.env.local scripts/try-tool.ts",
     "chat": "tsx --env-file=.env.local scripts/chat.ts",
     "test": "tsx --test \"lib/**/*.test.ts\""

@@ -8,7 +8,8 @@
       19,
       20
     ],
-    "reference": "Technology roles lead: Big Data Specialists, FinTech Engineers, AI and Machine Learning Specialists, Software and Applications Developers; green roles such as Autonomous and Electric Vehicle Specialists and Environmental Engineers also feature."
+    "reference": "Technology roles lead: Big Data Specialists, FinTech Engineers, AI and Machine Learning Specialists, Software and Applications Developers; green roles such as Autonomous and Electric Vehicle Specialists and Environmental Engineers also feature.",
+    "referenceAnswer": "The fastest-growing jobs in percentage terms by 2030 are technology roles: Big Data Specialists, FinTech Engineers, AI and Machine Learning Specialists and Software and Applications Developers lead the list, followed by Security Management Specialists. Green and energy-transition roles such as Autonomous and Electric Vehicle Specialists, Environmental Engineers and Renewable Energy Engineers are also among the top 15 (pp. 6, 19-20)."
   },
   {
     "id": "q02",
@@ -19,7 +20,8 @@
       22,
       23
     ],
-    "reference": "Clerical and Secretarial Workers, including Cashiers and Ticket Clerks and Administrative Assistants and Executive Secretaries."
+    "reference": "Clerical and Secretarial Workers, including Cashiers and Ticket Clerks and Administrative Assistants and Executive Secretaries.",
+    "referenceAnswer": "Clerical and Secretarial Workers are expected to see the largest decline in absolute numbers by 2030, including Cashiers and Ticket Clerks and Administrative Assistants and Executive Secretaries; Building Caretakers, Cleaners and Housekeepers, Bank Tellers and Data Entry Clerks are also among the largest declining roles (pp. 6, 22-23)."
   },
   {
     "id": "q03",
@@ -30,7 +32,8 @@
       32,
       33
     ],
-    "reference": "39% of core skills are expected to change (skill instability), down from 44% in 2023 and 57% in 2020."
+    "reference": "39% of core skills are expected to change (skill instability), down from 44% in 2023 and 57% in 2020.",
+    "referenceAnswer": "Workers can expect about two-fifths (39%) of their existing core skills to be transformed or become outdated between 2025 and 2030. This skill instability has slowed compared with earlier editions: 44% in the 2023 report and a high of 57% in 2020 (pp. 6, 32-33)."
   },
   {
     "id": "q04",
@@ -44,6 +47,7 @@
       43
     ],
     "reference": "AI and big data, networks and cybersecurity, and technological literacy are the top three fastest-growing skills.",
+    "referenceAnswer": "AI and big data are the fastest-growing skills between 2025 and 2030, followed by networks and cybersecurity and technological literacy. Creative thinking, resilience, flexibility and agility, and curiosity and lifelong learning are also rising in importance (pp. 5-6, 37).",
     "note": "p6 added after the first eval run: the page contains 'AI and big data top the list of fastest-growing skills' (Key findings) and was missed in the original ground truth."
   },
   {
@@ -54,6 +58,7 @@
       37
     ],
     "reference": "Figure 3.4: net increase of 87 for AI and big data (followed by networks and cybersecurity 70, technological literacy 68).",
+    "referenceAnswer": "In the skills-on-the-rise chart (Figure 3.4), employers report a net increase of 87 for AI and big data, the highest of all skills, ahead of networks and cybersecurity (70) and technological literacy (68) (p. 37).",
     "note": "Numbers and labels appear as two separate lists in the chart text."
   },
   {
@@ -65,7 +70,8 @@
       22,
       23
     ],
-    "reference": "Figure 2.4: Farmworkers, Labourers and Other Agricultural Workers top the list (+35 million), followed by Light Truck or Delivery Services Drivers, Software and Applications Developers, Building Framers and Finishers, and Shop Salespersons."
+    "reference": "Figure 2.4: Farmworkers, Labourers and Other Agricultural Workers top the list (+35 million), followed by Light Truck or Delivery Services Drivers, Software and Applications Developers, Building Framers and Finishers, and Shop Salespersons.",
+    "referenceAnswer": "Farmworkers, Labourers and Other Agricultural Workers are projected to add the most jobs in absolute numbers, about 35 million by 2030, followed by Light Truck or Delivery Services Drivers, Software and Applications Developers, Building Framers and Finishers, and Shop Salespersons; care and education roles such as Nursing Professionals also grow strongly (pp. 6, 22-23)."
   },
   {
     "id": "q07",
@@ -78,6 +84,7 @@
       140
     ],
     "reference": "21% structural labour-market churn in Germany versus a global 22%.",
+    "referenceAnswer": "Employers in Germany expect a labour-market churn of 21% over the next five years, slightly below the global average of 22% (p. 140).",
     "note": "In the profile text the value precedes its label: '21% Global 22% / Labour-market churn'. The '34% Global 39%' after it belongs to skill disruption."
   },
   {
@@ -90,7 +97,8 @@
     "expectedPages": [
       141
     ],
-    "reference": "84% of German employers (global 77%) plan to reskill and upskill their workforce to better work alongside AI."
+    "reference": "84% of German employers (global 77%) plan to reskill and upskill their workforce to better work alongside AI.",
+    "referenceAnswer": "84% of employers in Germany plan to reskill and upskill their workforce to work better alongside AI, compared with 77% globally (p. 141)."
   },
   {
     "id": "q09",
@@ -106,6 +114,7 @@
       26
     ],
     "reference": "Clerical and secretarial roles (Administrative Assistants and Executive Secretaries, Legal Secretaries, Data Entry Clerks) are among the fastest and largest declining roles, driven by digital access and AI.",
+    "referenceAnswer": "Clerical and secretarial roles are among the fastest and largest declining jobs: Administrative Assistants and Executive Secretaries, Legal Secretaries, Data Entry Clerks and Cashiers and Ticket Clerks are expected to decline by 2030, driven mainly by broadening digital access, AI and information processing technologies and robots and autonomous systems. The report projects a decline in these roles, not their complete disappearance (pp. 6, 19-20, 22-23).",
     "note": "7 expected pages, so recall@5 can reach at most 5/7."
   },
   {
