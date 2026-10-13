@@ -86,6 +86,32 @@ function Details({ call }: { call: ToolCall }) {
         </div>
       );
     }
+    case "get_jobs_outlook": {
+      const entries = (d.entries as { rank: number; job: string; list: string; approxValue: string }[] | undefined) ?? [];
+      if (entries.length === 0) return null;
+      return (
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr className="text-zinc-500">
+              <th className="py-1 pr-2 font-medium">#</th>
+              <th className="py-1 pr-2 font-medium">Job</th>
+              <th className="py-1 pr-2 font-medium">Ranking</th>
+              <th className="py-1 font-medium">Value (approximate)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.map((e) => (
+              <tr key={`${e.list}-${e.rank}`} className="border-t border-zinc-200 dark:border-zinc-700">
+                <td className="py-1 pr-2 font-medium">{e.rank}</td>
+                <td className="py-1 pr-2">{e.job}</td>
+                <td className="py-1 pr-2">{e.list}</td>
+                <td className="py-1">{e.approxValue}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+    }
     case "get_skills_outlook": {
       const skills = (d.skills as { rank: number; skill: string; netIncrease2025_2030: number; coreShare2025: number }[] | undefined) ?? [];
       const byCore = d.rankBy === "coreShare2025";

@@ -139,6 +139,8 @@ export function toolDetails(name: string, result: ParsedToolResult): Record<stri
       return { year: d.year, unit: d.unit, earnings: d.earnings };
     case "get_skills_outlook":
       return { rankBy: d.rankBy, only: d.only, skills: d.skills };
+    case "get_jobs_outlook":
+      return { list: d.list, title: d.title, entries: d.entries };
     case "analyze_resume": {
       type Finding = { skill: string; netIncrease2025_2030: number; evidence?: string; citations?: { page: number }[] };
       const slim = (key: string) =>
@@ -191,6 +193,10 @@ export function summarizeToolResult(name: string, result: ParsedToolResult): str
     case "analyze_resume": {
       const count = (key: string) => ((d[key] as unknown[] | undefined) ?? []).length;
       return `rising present ${count("skillsOnTheRisePresent")}, rising missing ${count("skillsOnTheRiseMissing")}, net decline ${count("presentWithNetDecline")}, other ${count("otherMatchedSkills")}`;
+    }
+    case "get_jobs_outlook": {
+      const entries = (d.entries as { list: string }[] | undefined) ?? [];
+      return entries.length ? `${entries.length} jobs from ${[...new Set(entries.map((e) => e.list))].join(", ")}` : "job not in the report's top-15 rankings";
     }
     case "get_skills_outlook": {
       const skills = (d.skills as { skill: string }[] | undefined) ?? [];

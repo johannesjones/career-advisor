@@ -168,7 +168,7 @@ export const searchKnowledgeBaseTool = tool(
       "employer workforce strategies, AI and green-transition effects, and the 55 economy profiles. Returns report passages with page numbers to cite. " +
       "Use it for any factual question about future jobs, skills or labour-market outlooks. " +
       "Do NOT use it for greetings, small talk or follow-ups answerable from the conversation, for current job openings (use search_jobs), " +
-      "for salary or earnings figures (use compare_earnings), for rankings or lists of skills (use get_skills_outlook), or to assess a résumé (use analyze_resume).",
+      "for salary or earnings figures (use compare_earnings), for rankings or lists of skills (use get_skills_outlook) or of growing and declining jobs (use get_jobs_outlook), or to assess a résumé (use analyze_resume).",
     schema: searchKnowledgeBaseSchema,
   },
 );
