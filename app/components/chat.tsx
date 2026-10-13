@@ -1,0 +1,330 @@
+"use client";
+// Chat UI: streams /api/chat events, shows progress, tool cards, sources, the applied filter and readable errors.
+import { useEffect, useRef, useState } from "react";
+import { Markdown } from "@/app/components/markdown";
+import { FilterBadge, ToolCard } from "@/app/components/tool-card";
+import { readEvents, TOOL_PROGRESS } from "@/lib/ui/stream";
+import type { ChatMessage, Source, ToolCall } from "@/lib/ui/types";
+
+const MAX_MESSAGE_CHARS = 2000;
+const MAX_RESUME_CHARS = 8000;
+
+type AssistantMessage = Extract<ChatMessage, { role: "assistant" }>;
+type Filter = { economy: string; appliedBy: "model" | "detected" };
+
+const newId = () => crypto.randomUUID();
+
+const EXAMPLES = [
+  "Which skills will grow fastest by 2030?",
+  "Mit wie viel Arbeitsmarkt-Fluktuation rechnen Arbeitgeber in Deutschland?",
+  "Finde mir Jobs als Data Analyst in Köln.",
+  "What do electricians earn in Germany compared to Austria?",
+];
+
+function filtersOf(toolCalls: ToolCall[]): Filter[] {
+  return toolCalls.flatMap((c) => {
+    const f = c.details?.filter as Filter | null | undefined;
+    return c.name === "search_knowledge_base" && f ? [f] : [];
+  });
+}
+
+function SourceList({ sources }: { sources: Source[] }) {
+  if (sources.length === 0) return null;
+  const sorted = [...sources].sort((a, b) => a.title.localeCompare(b.title) || (a.page ?? 0) - (b.page ?? 0));
+  return (
+    <div className="text-sm">
+      <div className="text-xs uppercase tracking-wide text-zinc-500">Sources</div>
+      <ul className="mt-1 space-y-0.5">
+        {sorted.map((s) => (
+          <li key={`${s.title}-${s.page ?? s.url}`}>
+            {s.url ? (
+              <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-blue-700 underline hover:text-blue-900 dark:text-blue-400">
+                {s.title}
+                {s.page ? `, p. ${s.page}` : ""}
+              </a>
+            ) : (
+              <span>
+                {s.title}
+                {s.page ? `, p. ${s.page}` : ""}
+              </span>
+            )}
+            {s.section ? <span className="text-zinc-600 dark:text-zinc-400"> · {s.section}</span> : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ErrorBox({ message }: { message: string }) {
+  return (
+    <div
+      role="alert"
+      className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200"
+    >
+      {message}
+    </div>
+  );
+}
+
+function AssistantBubble({ message }: { message: AssistantMessage }) {
+  const running = message.runningTools.at(-1);
+  const progress = running ? (TOOL_PROGRESS[running.name] ?? "Working…") : !message.done && !message.text ? "Thinking…" : undefined;
+  const kbDown = message.toolCalls.some((c) => !c.ok && /Cannot reach Chroma/.test(c.error ?? ""));
+  return (
+    <div className="space-y-2">
+      {filtersOf(message.toolCalls).map((f, i) => (
+        <FilterBadge key={i} filter={f} />
+      ))}
+      {message.toolCalls.map((c) => (
+        <ToolCard key={c.id} call={c} />
+      ))}
+      {kbDown ? (
+        <ErrorBox message="The knowledge base (Chroma) is not reachable, so the WEF report could not be searched. Start it with “npm run chroma”." />
+      ) : null}
+      {progress ? (
+        <div aria-live="polite" className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+          <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-zinc-400 border-t-transparent" />
+          {progress}
+        </div>
+      ) : null}
+      {message.text ? (
+        <div className="rounded-lg bg-white px-4 py-3 leading-relaxed shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-700">
+          <Markdown text={message.text} />
+        </div>
+      ) : null}
+      {message.error ? <ErrorBox message={message.error.message} /> : null}
+      {message.done ? <SourceList sources={message.sources} /> : null}
+      {message.usage ? (
+        <div className="text-xs text-zinc-500">
+          Tokens: {message.usage.total.inputTokens.toLocaleString("en")} in / {message.usage.total.outputTokens.toLocaleString("en")} out ·{" "}
+          {message.usage.modelCalls} model call{message.usage.modelCalls === 1 ? "" : "s"}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function Chat() {
+  // not rendered, so a ref is enough; created on the first send so server and client render the same markup
+  const threadIdRef = useRef<string>("");
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [resume, setResume] = useState("");
+  const [showResume, setShowResume] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [banner, setBanner] = useState<string>();
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [messages]);
+
+  const updateAssistant = (id: string, change: (m: AssistantMessage) => AssistantMessage) =>
+    setMessages((all) => all.map((m) => (m.id === id && m.role === "assistant" ? change(m) : m)));
+
+  async function send(text: string) {
+    const message = text.trim();
+    if (!message || busy) return;
+    threadIdRef.current ||= newId();
+    const threadId = threadIdRef.current;
+    const resumeText = resume.trim() || undefined;
+    const assistantId = newId();
+    setBanner(undefined);
+    setBusy(true);
+    setInput("");
+    setResume("");
+    setShowResume(false);
+    setMessages((all) => [
+      ...all,
+      { id: newId(), role: "user", text: message, resumeChars: resumeText?.length },
+      { id: assistantId, role: "assistant", text: "", toolCalls: [], runningTools: [], sources: [], done: false },
+    ]);
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ threadId, message, ...(resumeText ? { resumeText } : {}) }),
+      });
+      if (!response.ok || !response.body) {
+        const body = await response.json().catch(() => undefined);
+        const fallback = response.status === 429 ? "Too many requests. Please wait a minute." : `The server answered with HTTP ${response.status}.`;
+        updateAssistant(assistantId, (m) => ({
+          ...m,
+          done: true,
+          error: { code: body?.error?.code ?? "http_error", message: body?.error?.message ?? fallback },
+        }));
+        return;
+      }
+      for await (const event of readEvents(response.body)) {
+        if (event.type === "tool_start") {
+          updateAssistant(assistantId, (m) => ({ ...m, runningTools: [...m.runningTools, { id: event.id, name: event.name }] }));
+        } else if (event.type === "tool_end") {
+          updateAssistant(assistantId, (m) => ({
+            ...m,
+            runningTools: m.runningTools.filter((t) => t.id !== event.call.id),
+            toolCalls: [...m.toolCalls, event.call],
+          }));
+        } else if (event.type === "token") {
+          updateAssistant(assistantId, (m) => ({ ...m, text: m.text + event.text }));
+        } else if (event.type === "done") {
+          updateAssistant(assistantId, (m) => ({
+            ...m,
+            text: event.result.answer, // the final answer (also covers the limit message, which is not streamed)
+            sources: event.result.sources,
+            usage: event.result.usage,
+            runningTools: [],
+            done: true,
+          }));
+        } else if (event.type === "error") {
+          updateAssistant(assistantId, (m) => ({ ...m, runningTools: [], done: true, error: { code: event.code, message: event.message } }));
+        }
+      }
+    } catch {
+      updateAssistant(assistantId, (m) => ({
+        ...m,
+        runningTools: [],
+        done: true,
+        error: { code: "network", message: "Network error: the server could not be reached. Check that the app is running and try again." },
+      }));
+    } finally {
+      updateAssistant(assistantId, (m) => (m.done ? m : { ...m, done: true }));
+      setBusy(false);
+    }
+  }
+
+  async function newConversation() {
+    if (busy) return;
+    const old = threadIdRef.current;
+    setMessages([]);
+    setInput("");
+    setResume("");
+    setShowResume(false);
+    threadIdRef.current = newId();
+    if (!old) return; // nothing was sent yet
+    try {
+      const response = await fetch(`/api/chat?threadId=${old}`, { method: "DELETE" });
+      setBanner(response.ok ? undefined : "The previous conversation could not be deleted on the server; it is removed when the server restarts.");
+    } catch {
+      setBanner("Network error: the previous conversation could not be deleted on the server.");
+    }
+  }
+
+  return (
+    <div className="mx-auto flex h-dvh w-full max-w-3xl flex-col">
+      <header className="flex items-start justify-between gap-4 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+        <div>
+          <h1 className="text-lg font-semibold">Career Advisor</h1>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">
+            Answers from the WEF Future of Jobs Report 2025, Bundesagentur für Arbeit job listings (Germany) and Eurostat earnings data (2022).
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={newConversation}
+          disabled={busy}
+          className="shrink-0 rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+        >
+          New conversation
+        </button>
+      </header>
+
+      <main className="flex-1 space-y-4 overflow-y-auto bg-zinc-50 px-4 py-4 dark:bg-black">
+        {banner ? <ErrorBox message={banner} /> : null}
+        {messages.length === 0 ? (
+          <div className="space-y-3 text-sm text-zinc-600 dark:text-zinc-400">
+            <p>
+              Ask about future jobs and skills, search current job openings in Germany, compare earnings across Europe, or check your résumé against the skills
+              on the rise.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {EXAMPLES.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  onClick={() => send(e)}
+                  className="rounded-full border border-zinc-300 bg-white px-3 py-1 text-left hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {messages.map((m) =>
+          m.role === "user" ? (
+            <div key={m.id} className="flex justify-end">
+              <div className="max-w-[85%] whitespace-pre-wrap rounded-lg bg-blue-600 px-4 py-2 text-white">
+                {m.text}
+                {m.resumeChars ? <div className="mt-1 text-xs text-blue-100">Résumé attached ({m.resumeChars.toLocaleString("en")} characters)</div> : null}
+              </div>
+            </div>
+          ) : (
+            <AssistantBubble key={m.id} message={m} />
+          ),
+        )}
+        <div ref={bottomRef} />
+      </main>
+
+      <form
+        className="space-y-2 border-t border-zinc-200 px-4 py-3 dark:border-zinc-800"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send(input);
+        }}
+      >
+        {showResume ? (
+          <div className="space-y-1">
+            <label htmlFor="resume" className="text-sm font-medium">
+              Résumé (sent with your next message)
+            </label>
+            <textarea
+              id="resume"
+              value={resume}
+              onChange={(e) => setResume(e.target.value.slice(0, MAX_RESUME_CHARS))}
+              rows={6}
+              placeholder="Paste your résumé or CV as plain text…"
+              className="w-full rounded-md border border-zinc-300 bg-white p-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+            />
+            <div className="flex justify-between text-xs text-zinc-500">
+              <span>Only kept in server memory for this conversation; removed with “New conversation” or a server restart. Not saved or logged.</span>
+              <span className={resume.length >= MAX_RESUME_CHARS ? "text-red-600" : ""}>
+                {resume.length.toLocaleString("en")} / {MAX_RESUME_CHARS.toLocaleString("en")}
+              </span>
+            </div>
+          </div>
+        ) : null}
+        <div className="flex gap-2">
+          <textarea
+            aria-label="Your message"
+            value={input}
+            onChange={(e) => setInput(e.target.value.slice(0, MAX_MESSAGE_CHARS))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                send(input);
+              }
+            }}
+            rows={2}
+            placeholder={showResume ? "e.g. Please analyse my résumé for a data analyst role." : "Ask a question… (Enter to send, Shift+Enter for a new line)"}
+            className="flex-1 resize-none rounded-md border border-zinc-300 bg-white p-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+          />
+          <button
+            type="submit"
+            disabled={busy || !input.trim()}
+            className="rounded-md bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            Send
+          </button>
+        </div>
+        <div className="flex justify-between text-xs text-zinc-500">
+          <button type="button" onClick={() => setShowResume((v) => !v)} className="underline hover:text-zinc-800 dark:hover:text-zinc-200">
+            {showResume ? "Hide résumé" : resume ? "Edit attached résumé" : "Attach résumé"}
+          </button>
+          <span>
+            {input.length.toLocaleString("en")} / {MAX_MESSAGE_CHARS.toLocaleString("en")}
+          </span>
+        </div>
+      </form>
+    </div>
+  );
+}

@@ -54,25 +54,21 @@ export function createCareerAgent(deps: AgentDeps = {}) {
 
 export type CareerAgent = ReturnType<typeof createCareerAgent>;
 
-// One agent and checkpointer per process, kept on globalThis so Next.js dev reloads do not drop conversations.
-// The in-memory checkpointer keeps every thread until it is reset or the process ends.
-const shared = globalThis as typeof globalThis & { __careerAgent?: { agent: CareerAgent; checkpointer: MemorySaver } };
+// The checkpointer (conversation state) lives on globalThis so Next.js dev reloads do not drop conversations; the agent
+// itself is rebuilt per module load so code changes take effect. Threads are kept until reset or process end.
+const shared = globalThis as typeof globalThis & { __careerCheckpointer?: MemorySaver };
+const checkpointer = (shared.__careerCheckpointer ??= new MemorySaver());
 
-function getShared() {
-  if (!shared.__careerAgent) {
-    const checkpointer = new MemorySaver();
-    shared.__careerAgent = { agent: createCareerAgent({ checkpointer }), checkpointer };
-  }
-  return shared.__careerAgent;
-}
+let agent: CareerAgent | undefined;
 
 export function getAgent(): CareerAgent {
-  return getShared().agent;
+  agent ??= createCareerAgent({ checkpointer });
+  return agent;
 }
 
 // Removes a conversation (and any résumé pasted in it) from memory.
 export async function resetThread(threadId: string): Promise<void> {
-  await getShared().checkpointer.deleteThread(threadId);
+  await checkpointer.deleteThread(threadId);
 }
 
 export type ToolCallRecord = {
