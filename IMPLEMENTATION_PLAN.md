@@ -76,7 +76,7 @@ The only topic not covered by any lesson is query translation (see section 3).
 | 0 Preparation ✅ | 2 | set up Next.js and TypeScript environment in the cloned repo, choose optional tasks, review lesson 4, read the query-translation research | repo runs, decisions recorded |
 | 1 Knowledge base + RAG ✅ | 5 | collect and clean sources, loader, splitter, embeddings, ChromaDB, first RAG chain, retrieval spot checks (precision and recall as in the retrieval lab) | questions are answered with matching chunks |
 | 2 Advanced RAG + tools ✅ | 6 | query translation (Multi-Query with RRF), 3 tools, agent with conversation history, domain-specific prompts, tool-selection test set after `tool_calling_eval` (14 cases, including no-tool cases) adapted to our own tools | agent picks tools correctly, answers cite sources |
-| 3 UI + security | 4 | Next.js chat with streaming, show sources and tool results, progress indicator, input validation, error handling | **Gate: mandatory part works end to end (at about 17 h)** |
+| 3 UI + security ✅ | 4 | Next.js chat with streaming, show sources and tool results, progress indicator, input validation, error handling | **Gate: mandatory part works end to end (at about 17 h)** |
 | 4 Optional tasks | 6 | medium: protection against prompt injection, token and cost display. Hard: RAGAs evaluation as a small Python script (uv) over exported JSON outputs with the fields `user_input`, `retrieved_contexts`, `response`, `reference`; alternative: tools as MCP servers. Optional easy: source citations, history export | 2 medium + 1 hard task done |
 | 5 Wrap-up | 2 | README, screenshots, reflection, review preparation, push, schedule review | submission |
 
@@ -180,6 +180,39 @@ The only topic not covered by any lesson is query translation (see section 3).
 - **Economy filter applied in code, not by the model:** if the model leaves `economy` empty, `search_knowledge_base` detects economy names in the query (word boundaries, Unicode-aware, plus English aliases such as USA/US/UK/Britain/Korea/Vietnam/Turkey/Czechia/Hong Kong; acronyms case-sensitive; longest names first). With exactly one match it runs the unfiltered retrieval and a retrieval filtered to that profile and fuses both with `rrf()`, so comparison questions keep running text; with zero or several matches nothing changes. The result reports `filter: { economy, appliedBy: "model" | "detected" } | null` for the UI. The tool-selection eval still shows `economy` empty for t06/t08 because it checks the model's arguments. End-to-end check with the run-2 queries: t06 "labour market fluctuation employers Germany 2025" now returns p140, p141, p71, p74, p140 (three Germany profile chunks; plain retrieval had only one, p140), t08 "employers in Japan adapting workforce to AI" returns p159, p159, p158, p63, p158 (four Japan chunks; plain retrieval had three). Cost: a detected economy doubles the retrieval (two Multi-Query runs).
 - **Earnings wording:** `compare_earnings` takes `occupationGroups` (1-2 groups, so an unclear job is answered with both in one call) and returns a `summary` sentence per group and country that starts with the ISCO group and ends with "This is a group average, not the pay for a specific job." The description now maps academic nursing to Professionals and vocationally trained nurses (e.g. Pflegefachkraft) to Technicians and associate professionals, both if unclear. The system prompt got two lines: use the summary sentence and always name the group; mirror du/Sie, default Sie. Re-run of the nurse dialogue (`data/eval/results/e2e_nurse_rerun_phase3.txt`): both groups in the first call, Netherlands and Belgium in one call, every figure names its group, caveat present. Remaining: the answer states that a Pflegefachkraft "falls under" Technicians and associate professionals and leaves out the Professionals figure it fetched, and it uses "du" although the user used no form of address. The tool-selection cases were converted to the new argument (`occupationGroups`); runs 1 and 2 used the old schema.
 
+### Phase 3 results: API, UI and the gate
+
+- **API route (`app/api/chat/route.ts`, logic in `lib/api/chat.ts`):** checked in the bundled Next.js 16.4 docs: route handlers use the Web `Request`/`Response` API and stream a `ReadableStream`; the default runtime is Node.js, and an explicit `export const runtime = "nodejs"` is rejected while `cacheComponents` is on, so the route relies on the default. Chosen wire format: newline-delimited JSON over POST (`application/x-ndjson`), because the request needs a POST body (EventSource only does GET) and the client reads `fetch` streams line by line either way; no Vercel AI SDK, since `streamTurn` already yields the events. zod validation (UUID thread id, message 1-2,000 characters, optional résumé up to 8,000, no extra fields) with a 400 that names fields but never echoes values; in-memory rate limit of 20 requests per minute per IP with 429 and `Retry-After`; Chroma, OpenRouter (401/403, 429, 5xx, network) and unknown errors become readable `error` events without stack traces; logs contain only event types, timings, tool names and token counts; `DELETE /api/chat?threadId=` removes the thread (and any pasted résumé) from the checkpointer. The API key stays server-side (no `NEXT_PUBLIC_` variables). 7 handler tests with the agent mocked.
+- **UI (`app/components/`):** streaming answer as Markdown (`react-markdown` 10.1.0, no raw HTML), progress line with the running tool in plain words, expandable tool cards (arguments, status, summary, job list with links, earnings table, passages with sections, résumé groups), the earnings caveat always visible, filter badge ("Filtered to: Germany profile (detected in query …)"), sources with section and a link to the public PDF (`reports.weforum.org`, same SHA-256 as the ingested file) with `#page=N`, résumé textarea with counter and a note that it is only kept in server memory for this conversation, "New conversation" (server reset and new thread id), token usage per turn, readable error states. Plain Tailwind, no component library.
+- **Browser test:** production build (`next build` + `next start`), driven with Playwright 1.64 (installed with Next.js) and the locally installed Chromium 134; screenshots in `docs/screenshots/` (see the matrix). The `#page=N` jump could not be checked in headless Chromium (no PDF viewer); the URL returns the PDF (HTTP 200, `application/pdf`), and `#page=` is the standard PDF open parameter of the Chrome, Firefox and Safari viewers. Rate limit checked against the running server (request 21 within a minute: 429, `Retry-After: 60`).
+
+#### Requirements matrix (core requirements of `125.md`)
+
+| # | Requirement (`125.md`) | Where it is met | How it was verified | Status |
+| --- | --- | --- | --- | --- |
+| 1 | Knowledge base relevant to the domain | WEF Future of Jobs Report 2025, pp. 4-221, 895 chunks in Chroma (`scripts/ingest.ts`, `data/SOURCES.md`) | collection count = chunk count, idempotent re-run (Phase 1) | met |
+| 1 | Standard document retrieval with embeddings | `text-embedding-3-small` via OpenRouter, `lib/rag/vectorstore.ts` | retrieval eval `npm run eval:retrieval` (recall@5 70% / 75%) | met |
+| 1 | Chunking strategies and similarity search | per-page `RecursiveCharacterTextSplitter` 1000/200 with context header, profile rewrite (Fix A), cosine similarity search with metadata filter | Phase 1 samples and eval | met |
+| – | Advanced RAG with query translation (task description, item 1) | Multi-Query + RRF in `lib/rag/query-translation.ts`, used inside `search_knowledge_base`; angle prompt and HyDE behind options | single vs. multi eval on 9 + 5 questions, `rrf` unit test | met (no recall gain, documented) |
+| – | Structured retrieval (task description, item 1) | metadata (section, page, economy profile), profile filter set by the model or detected in the query and fused with RRF | detection and fusion tests; t06/t08 end-to-end check; screenshot 02 | met |
+| 2 | At least 3 tool calls relevant to the domain | `search_knowledge_base`, `search_jobs` (Bundesagentur API v6), `compare_earnings` (Eurostat), `analyze_resume` (WEF skills data) in `lib/tools/` | fixture tests (no network), `npm run try-tool`, tool-selection eval 100% tool accuracy, screenshots 01-05 | met |
+| 3 | Specific domain / use case | career advisor | – | met |
+| 3 | Focused knowledge base | one report plus derived skills data | – | met |
+| 3 | Domain-specific prompts and responses | `lib/agent/prompts.ts` (sources only from tools, earnings caveat, Germany-only jobs, du/Sie), tool summary sentences | e2e dialogues, screenshots | met, with wording weaknesses (see below) |
+| 3 | Security measures for the domain | input validation and size limits, rate limit, retrieved text and résumés delimited as data, tool allow-list (fixed tools), résumé never logged and redacted in tool records, no stack traces to the client, API key server-side only | API tests, `analyze_resume` tests, log check | met (full prompt-injection protection is a Phase 4 option) |
+| 4 | LangChain with OpenRouter | `@langchain/openai` with OpenRouter base URL, `createAgent` (LangChain v1) | all runs | met |
+| 4 | Proper error handling | tools return `{ ok: false }` instead of throwing; API maps Chroma, LLM and network errors to readable events; UI error states | tests; screenshot 07 (Chroma stopped) | met |
+| 4 | User input validation | zod in the API route, tool schemas, UI length limits | API tests (400 cases) | met |
+| 5 | Intuitive interface (Next.js) | `app/page.tsx`, `app/components/chat.tsx` | manual run, screenshots | met |
+| 5 | Show relevant context and sources | sources with section and PDF page link; passages per tool card; filter badge | screenshots 01, 02 | met (PDF page jump not verified in headless browser) |
+| 5 | Display tool call results | expandable tool cards with arguments, status, results | screenshots 02-06 | met |
+| 5 | Progress indicators for long operations | streaming tokens plus "Searching the WEF report…" etc. | observed during the browser run | met |
+
+Screenshots: `01-knowledge-base-sources`, `02-country-filter`, `03-job-search`, `04-earnings-caveat`, `05-resume-analysis`, `06-memory-follow-up`, `07-error-knowledge-base-down`.
+
+- **Gate result:** all core requirements are met end to end in the production build. Not yet done (not core): README with setup and screenshots, reflection, optional tasks.
+- **Known weaknesses after Phase 3:** earnings answers still sometimes present the group average as the pay of the job ("electricians in Austria earned €17.85") and state one of two fetched groups as the classification; the agent still sometimes makes two `compare_earnings` calls for two groups; German answers default to "du" when the user uses no form of address; "fastest-growing skills" answers mix rising and core skills (retrieval returns the 2030 core-skills figure pages); résumé evidence can be loose (analytical thinking from "wrote unit tests with Jest"); a detected economy doubles the retrieval cost; the rate limit and the conversation memory are per process and lost on restart; in development, the agent picks up code changes only on module reload (the checkpointer is kept on `globalThis`).
+
 ## 6. Risks
 
 | Risk | Consequence | Countermeasure |
@@ -206,7 +239,8 @@ The only topic not covered by any lesson is query translation (see section 3).
 Submission is via the provided GitHub repo, then the project review is scheduled.
 
 - [x] Knowledge base documented in the repo (sources, licence, ingestion script)
-- [ ] Mandatory requirements and chosen optional tasks ticked off against `125.md`
+- [x] Mandatory requirements ticked off against `125.md` (requirements matrix in Phase 3 results)
+- [ ] Chosen optional tasks ticked off against `125.md`
 - [ ] README with setup, architecture, example dialogues and screenshots
 - [ ] Reflection: known weaknesses and concrete improvement ideas
 - [ ] Explanation prepared for the review: RAG flow, tool calling, edge cases
@@ -219,5 +253,5 @@ Submission is via the provided GitHub repo, then the project review is scheduled
 3. ~~Before Phase 2: review lesson 4 and read the query-translation research.~~ Phase 2a (Multi-Query + RRF) done; paraphrase prompt is the default inside `search_knowledge_base`.
 4. ~~Phase 2b: `search_knowledge_base` and the domain tools.~~ Done.
 5. ~~Phase 2c: agent with memory (`createAgent`, checkpointer), tool-selection test set.~~ Done.
-6. **Next: Phase 3, the mandatory gate:** Next.js chat UI end to end (streaming via `streamTurn`, sources and tool results, progress indicator, input validation, error handling).
-7. Choose the optional tasks (after the gate).
+6. ~~Phase 3, the mandatory gate.~~ Done: all core requirements met (see the requirements matrix).
+7. **Next:** review of the app by the user, then choose the optional tasks (Phase 4).
