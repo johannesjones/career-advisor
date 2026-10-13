@@ -83,11 +83,11 @@
       "difficulty": "hard",
       "language": "de",
       "query": "Lohnt sich eine Umschulung zur Pflegefachkraft?",
-      "acceptableTools": ["search_knowledge_base", "compare_earnings"],
+      "acceptableTools": ["search_knowledge_base", "compare_earnings", "get_jobs_outlook"],
       "args": {
         "compare_earnings": { "occupationGroups": { "subsetOf": ["Professionals", "Technicians and associate professionals", "Service and sales workers"] } }
       },
-      "note": "Ambiguous: demand outlook for nursing (knowledge base) or pay (earnings for a plausible nursing group) are both acceptable."
+      "note": "Ambiguous: demand outlook for nursing (knowledge base) or pay (earnings for a plausible nursing group) are both acceptable. The case predates get_jobs_outlook; updated after run 4 (2026-10-13), which called get_jobs_outlook first: Nursing Professionals are in the largest-growth ranking, so the tool is acceptable for the demand outlook."
     },
     {
       "id": "t11",

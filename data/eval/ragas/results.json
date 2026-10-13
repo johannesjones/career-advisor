@@ -1,6 +1,7 @@
 {
-  "date": "2026-10-13T09:43:34+00:00",
+  "date": "2026-10-13T11:30:44+00:00",
   "judge_model": "openai/gpt-4o",
+  "judge_max_tokens": 8192,
   "embedding_model": "openai/text-embedding-3-small",
   "generator_model": "openai/gpt-4o-mini",
   "versions": {
@@ -20,27 +21,27 @@
       "response": "The average gross hourly earnings for the ISCO group \"Professionals\" in Germany, which includes nurses, was €32.37 in 2022. For the ISCO group \"Technicians and associate professionals,\" it was €24.55 (Eurostat, Structure of Earnings Survey 2022). \n\nPlease note that these figures are mean gross hourly earnings and not specific to any role, employer, or city."
     }
   ],
-  "judge_cost_usd": 0.8739,
-  "judge_responses": 240,
-  "seconds": 157.9,
+  "judge_cost_usd": 1.0398,
+  "judge_responses": 253,
+  "seconds": 167.1,
   "averages": {
     "all": {
-      "faithfulness": 0.859,
-      "answer_relevancy": 0.858,
-      "context_precision": 0.668,
+      "faithfulness": 0.936,
+      "answer_relevancy": 0.876,
+      "context_precision": 0.682,
       "context_recall": 0.863
     },
     "phase1": {
-      "faithfulness": 0.812,
-      "answer_relevancy": 0.897,
-      "context_precision": 0.559,
-      "context_recall": 0.861
+      "faithfulness": 0.956,
+      "answer_relevancy": 0.903,
+      "context_precision": 0.585,
+      "context_recall": 0.917
     },
     "heldout": {
-      "faithfulness": 0.935,
-      "answer_relevancy": 0.789,
-      "context_precision": 0.863,
-      "context_recall": 0.867
+      "faithfulness": 0.9,
+      "answer_relevancy": 0.827,
+      "context_precision": 0.857,
+      "context_recall": 0.767
     }
   },
   "rows": [
@@ -54,7 +55,7 @@
       "scores": {
         "faithfulness": 1.0,
         "answer_relevancy": 0.874493896074918,
-        "context_precision": 0.06249999999375,
+        "context_precision": 0.33660130717832243,
         "context_recall": 1.0
       },
       "errors": {}
@@ -67,9 +68,9 @@
         "get_jobs_outlook"
       ],
       "scores": {
-        "faithfulness": 0.0,
+        "faithfulness": 1.0,
         "answer_relevancy": 0.9843050601098238,
-        "context_precision": 0.07777777777388889,
+        "context_precision": 0.24937343357564745,
         "context_recall": 1.0
       },
       "errors": {}
@@ -82,10 +83,10 @@
         "search_knowledge_base"
       ],
       "scores": {
-        "faithfulness": 0.875,
-        "answer_relevancy": 0.7949121756406564,
-        "context_precision": 0.0,
-        "context_recall": 0.0
+        "faithfulness": 0.75,
+        "answer_relevancy": 0.7990769251472895,
+        "context_precision": 0.49999999995,
+        "context_recall": 0.5
       },
       "errors": {}
     },
@@ -97,14 +98,12 @@
         "get_skills_outlook"
       ],
       "scores": {
-        "faithfulness": null,
-        "answer_relevancy": 0.9868025690690122,
-        "context_precision": 0.9999999999,
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9865565188330034,
+        "context_precision": 0.49999999995,
         "context_recall": 0.75
       },
-      "errors": {
-        "faithfulness": "InstructorRetryException: <failed_attempts>\n\n<generation number=\"1\">\n<exception>\n    The output is incomplete due to a max_tokens length limit.\n</exception>\n<completion>\n    ChatCompletion(id='gen-1791884492-ksApKqfgkxVAeSLW3i"
-      }
+      "errors": {}
     },
     {
       "id": "q05",
@@ -115,9 +114,9 @@
         "get_skills_outlook"
       ],
       "scores": {
-        "faithfulness": 0.75,
-        "answer_relevancy": 0.7404107200270923,
-        "context_precision": 0.9999999999,
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.746521962539731,
+        "context_precision": 0.49999999995,
         "context_recall": 1.0
       },
       "errors": {}
@@ -132,7 +131,7 @@
       "scores": {
         "faithfulness": 1.0,
         "answer_relevancy": 0.993518324474525,
-        "context_precision": 0.058823529405882355,
+        "context_precision": 0.5916666666518751,
         "context_recall": 1.0
       },
       "errors": {}
@@ -146,8 +145,8 @@
       ],
       "scores": {
         "faithfulness": 1.0,
-        "answer_relevancy": 0.9063588128696413,
-        "context_precision": 0.9999999999,
+        "answer_relevancy": 0.9512317668598108,
+        "context_precision": 0.99999999995,
         "context_recall": 1.0
       },
       "errors": {}
@@ -162,7 +161,7 @@
       "scores": {
         "faithfulness": 1.0,
         "answer_relevancy": 0.9714993552959607,
-        "context_precision": 0.8333333332916666,
+        "context_precision": 0.5833333333041666,
         "context_recall": 1.0
       },
       "errors": {}
@@ -175,9 +174,9 @@
         "search_knowledge_base"
       ],
       "scores": {
-        "faithfulness": 0.875,
-        "answer_relevancy": 0.8178502685549143,
-        "context_precision": 0.999999999975,
+        "faithfulness": 0.8571428571428571,
+        "answer_relevancy": 0.8178492757856813,
+        "context_precision": 0.99999999998,
         "context_recall": 1.0
       },
       "errors": {}
@@ -190,9 +189,9 @@
         "search_knowledge_base"
       ],
       "scores": {
-        "faithfulness": 0.9230769230769231,
-        "answer_relevancy": 0.5690707232231945,
-        "context_precision": 0.6791666666496875,
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.5882771677017521,
+        "context_precision": 0.8099999999838,
         "context_recall": 1.0
       },
       "errors": {}
@@ -206,8 +205,8 @@
       ],
       "scores": {
         "faithfulness": 1.0,
-        "answer_relevancy": 0.7784417753258946,
-        "context_precision": 0.9999999999666667,
+        "answer_relevancy": 0.8806650600466326,
+        "context_precision": 0.999999999975,
         "context_recall": 0.8333333333333334
       },
       "errors": {}
@@ -221,9 +220,9 @@
       ],
       "scores": {
         "faithfulness": 1.0,
-        "answer_relevancy": 0.8012656020560723,
+        "answer_relevancy": 0.8012926167831737,
         "context_precision": 0.9999999999666667,
-        "context_recall": 0.5
+        "context_recall": 0.0
       },
       "errors": {}
     },
@@ -235,9 +234,9 @@
         "search_knowledge_base"
       ],
       "scores": {
-        "faithfulness": 0.75,
-        "answer_relevancy": 0.9186655248610144,
-        "context_precision": 0.7499999999625,
+        "faithfulness": 0.5,
+        "answer_relevancy": 0.987234941414398,
+        "context_precision": 0.8666666666377778,
         "context_recall": 1.0
       },
       "errors": {}
@@ -251,8 +250,8 @@
       ],
       "scores": {
         "faithfulness": 1.0,
-        "answer_relevancy": 0.8758811633200754,
-        "context_precision": 0.8874999999778125,
+        "answer_relevancy": 0.8758507200191773,
+        "context_precision": 0.608333333318125,
         "context_recall": 1.0
       },
       "errors": {}

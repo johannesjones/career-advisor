@@ -1,0 +1,261 @@
+{
+  "date": "2026-10-13T09:43:34+00:00",
+  "judge_model": "openai/gpt-4o",
+  "embedding_model": "openai/text-embedding-3-small",
+  "generator_model": "openai/gpt-4o-mini",
+  "versions": {
+    "ragas": "0.4.3",
+    "openai": "2.33.0",
+    "langchain-openai": "1.2.1",
+    "langchain-core": "1.3.2"
+  },
+  "samples": 14,
+  "excluded": [
+    {
+      "id": "q10",
+      "user_input": "What is the average starting salary for a nurse in Munich?",
+      "tools": [
+        "compare_earnings"
+      ],
+      "response": "The average gross hourly earnings for the ISCO group \"Professionals\" in Germany, which includes nurses, was €32.37 in 2022. For the ISCO group \"Technicians and associate professionals,\" it was €24.55 (Eurostat, Structure of Earnings Survey 2022). \n\nPlease note that these figures are mean gross hourly earnings and not specific to any role, employer, or city."
+    }
+  ],
+  "judge_cost_usd": 0.8739,
+  "judge_responses": 240,
+  "seconds": 157.9,
+  "averages": {
+    "all": {
+      "faithfulness": 0.859,
+      "answer_relevancy": 0.858,
+      "context_precision": 0.668,
+      "context_recall": 0.863
+    },
+    "phase1": {
+      "faithfulness": 0.812,
+      "answer_relevancy": 0.897,
+      "context_precision": 0.559,
+      "context_recall": 0.861
+    },
+    "heldout": {
+      "faithfulness": 0.935,
+      "answer_relevancy": 0.789,
+      "context_precision": 0.863,
+      "context_recall": 0.867
+    }
+  },
+  "rows": [
+    {
+      "id": "q01",
+      "set": "phase1",
+      "user_input": "Which jobs are expected to grow fastest in percentage terms by 2030?",
+      "tools": [
+        "get_jobs_outlook"
+      ],
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.874493896074918,
+        "context_precision": 0.06249999999375,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "id": "q02",
+      "set": "phase1",
+      "user_input": "Which jobs will see the largest decline in absolute numbers by 2030?",
+      "tools": [
+        "get_jobs_outlook"
+      ],
+      "scores": {
+        "faithfulness": 0.0,
+        "answer_relevancy": 0.9843050601098238,
+        "context_precision": 0.07777777777388889,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "id": "q03",
+      "set": "phase1",
+      "user_input": "What share of workers' core skills is expected to change by 2030, and how does that compare to earlier editions?",
+      "tools": [
+        "search_knowledge_base"
+      ],
+      "scores": {
+        "faithfulness": 0.875,
+        "answer_relevancy": 0.7949121756406564,
+        "context_precision": 0.0,
+        "context_recall": 0.0
+      },
+      "errors": {}
+    },
+    {
+      "id": "q04",
+      "set": "phase1",
+      "user_input": "Which skills are expected to grow fastest in importance between 2025 and 2030?",
+      "tools": [
+        "get_skills_outlook"
+      ],
+      "scores": {
+        "faithfulness": null,
+        "answer_relevancy": 0.9868025690690122,
+        "context_precision": 0.9999999999,
+        "context_recall": 0.75
+      },
+      "errors": {
+        "faithfulness": "InstructorRetryException: <failed_attempts>\n\n<generation number=\"1\">\n<exception>\n    The output is incomplete due to a max_tokens length limit.\n</exception>\n<completion>\n    ChatCompletion(id='gen-1791884492-ksApKqfgkxVAeSLW3i"
+      }
+    },
+    {
+      "id": "q05",
+      "set": "phase1",
+      "user_input": "What net increase do employers report for AI and big data skills in the 'skills on the rise' chart?",
+      "tools": [
+        "get_skills_outlook",
+        "get_skills_outlook"
+      ],
+      "scores": {
+        "faithfulness": 0.75,
+        "answer_relevancy": 0.7404107200270923,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "id": "q06",
+      "set": "phase1",
+      "user_input": "Which job roles are projected to add the most jobs in absolute numbers by 2030?",
+      "tools": [
+        "get_jobs_outlook"
+      ],
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.993518324474525,
+        "context_precision": 0.058823529405882355,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "id": "q07",
+      "set": "phase1",
+      "user_input": "What labour-market churn do employers expect in Germany over the next five years?",
+      "tools": [
+        "search_knowledge_base"
+      ],
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9063588128696413,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "id": "q08",
+      "set": "phase1",
+      "user_input": "What share of employers in Germany plan to reskill and upskill their workforce to work alongside AI?",
+      "tools": [
+        "search_knowledge_base"
+      ],
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9714993552959607,
+        "context_precision": 0.8333333332916666,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "id": "q09",
+      "set": "phase1",
+      "user_input": "Will computers make secretaries and office admin staff redundant?",
+      "tools": [
+        "search_knowledge_base"
+      ],
+      "scores": {
+        "faithfulness": 0.875,
+        "answer_relevancy": 0.8178502685549143,
+        "context_precision": 0.999999999975,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "id": "h01",
+      "set": "heldout",
+      "user_input": "What's stopping companies from transforming their business?",
+      "tools": [
+        "search_knowledge_base"
+      ],
+      "scores": {
+        "faithfulness": 0.9230769230769231,
+        "answer_relevancy": 0.5690707232231945,
+        "context_precision": 0.6791666666496875,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "id": "h02",
+      "set": "heldout",
+      "user_input": "How are companies changing their workforce plans because of AI?",
+      "tools": [
+        "search_knowledge_base"
+      ],
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.7784417753258946,
+        "context_precision": 0.9999999999666667,
+        "context_recall": 0.8333333333333334
+      },
+      "errors": {}
+    },
+    {
+      "id": "h03",
+      "set": "heldout",
+      "user_input": "What can businesses and governments do to find enough workers?",
+      "tools": [
+        "search_knowledge_base"
+      ],
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8012656020560723,
+        "context_precision": 0.9999999999666667,
+        "context_recall": 0.5
+      },
+      "errors": {}
+    },
+    {
+      "id": "h04",
+      "set": "heldout",
+      "user_input": "Which macrotrend do employers in Japan most often expect to transform their business?",
+      "tools": [
+        "search_knowledge_base"
+      ],
+      "scores": {
+        "faithfulness": 0.75,
+        "answer_relevancy": 0.9186655248610144,
+        "context_precision": 0.7499999999625,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "id": "h05",
+      "set": "heldout",
+      "user_input": "What share of employers see organizational culture and resistance to change as a barrier to transformation?",
+      "tools": [
+        "search_knowledge_base"
+      ],
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8758811633200754,
+        "context_precision": 0.8874999999778125,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    }
+  ]
+}

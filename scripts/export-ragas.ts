@@ -1,9 +1,11 @@
 // Runs the 14 answerable retrieval questions (9 Phase 1 + 5 held-out) and the unanswerable q10 through the real agent
 // and writes data/eval/ragas/input.json for the RAGAs evaluation in eval/ragas/.
 //   npm run chroma; npm run export:ragas
-// retrieved_contexts = the texts returned in that turn by search_knowledge_base (chunk texts) and get_skills_outlook
-// (one line per ranked skill) and get_jobs_outlook (one line per ranked job plus its text statements). Tools are wrapped only to
-// record their output; the agent itself is unchanged.
+// retrieved_contexts = exactly what the model saw in each tool result of that turn (the JSON string returned to the agent),
+// split at the arrays of its data: one context with the result without those arrays (e.g. ranking title, filter, sources,
+// caveats and notes, or the error), then one context per array element (knowledge-base chunk, ranked skill, ranked job,
+// statement). Joined, the contexts contain the whole tool output. Tools are wrapped only to record their output; the agent
+// itself is unchanged.
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tool, type StructuredToolInterface } from "@langchain/core/tools";
@@ -14,30 +16,15 @@ import { tools } from "@/lib/tools";
 type Question = { id: string; question: string; expectedPages: number[]; referenceAnswer?: string };
 type Recorded = { name: string; output: string };
 
-const stripTags = (text: string) => text.replace(/<\/?document[^>]*>/g, "").trim();
-
-// The contexts the answer could be grounded on, as plain text.
+// The tool outputs the answer could be grounded on, verbatim (see the header comment for the split).
 function contextsOf(records: Recorded[]): string[] {
-  return records.flatMap(({ name, output }) => {
-    const result = JSON.parse(output) as { ok: boolean; data?: Record<string, unknown> };
-    if (!result.ok || !result.data) return [];
-    if (name === "search_knowledge_base") return ((result.data.chunks as { text: string }[]) ?? []).map((c) => stripTags(c.text));
-    if (name === "get_skills_outlook") {
-      const skills = (result.data.skills as { rank: number; skill: string; netIncrease2025_2030: number; coreShare2025: number }[]) ?? [];
-      return skills.map(
-        (s) =>
-          `Future of Jobs Report 2025, Figure 3.4 (p. 37) and Figure 3.3 (p. 35): rank ${s.rank} by ${result.data!.rankBy}: ${s.skill}, net increase 2025-2030 of ${s.netIncrease2025_2030} (share of employers expecting increasing use minus decreasing use), core skill for ${s.coreShare2025}% of employers in 2025.`,
-      );
-    }
-    if (name === "get_jobs_outlook") {
-      const entries = (result.data.entries as { rank: number; job: string; list: string; approxValue: string }[]) ?? [];
-      const statements = (result.data.statements as { text: string; page: number }[]) ?? [];
-      return [
-        ...entries.map((e) => `Future of Jobs Report 2025, ranking ${e.list}: rank ${e.rank}: ${e.job}, ${e.approxValue}.`),
-        ...statements.map((st) => `Future of Jobs Report 2025, p. ${st.page}: ${st.text}`),
-      ];
-    }
-    return [];
+  return records.flatMap(({ output }) => {
+    const result = JSON.parse(output) as { data?: unknown };
+    const data = result.data;
+    if (!data || typeof data !== "object" || Array.isArray(data)) return [JSON.stringify(result)];
+    const arrays = Object.entries(data).filter(([, value]) => Array.isArray(value)) as [string, unknown[]][];
+    const rest = Object.fromEntries(Object.entries(data).filter(([, value]) => !Array.isArray(value)));
+    return [JSON.stringify({ ...result, data: rest }), ...arrays.flatMap(([, items]) => items.map((item) => JSON.stringify(item)))];
   });
 }
 

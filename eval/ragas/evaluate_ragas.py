@@ -34,6 +34,7 @@ JUDGE_MODEL = "openai/gpt-4o"  # stronger than the generator (openai/gpt-4o-mini
 EMBEDDING_MODEL = "openai/text-embedding-3-small"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 CONCURRENCY = 4
+JUDGE_MAX_TOKENS = 8192  # the ragas default of 1024 cut off the faithfulness statements of q04 in run 2
 
 cost = {"usd": 0.0, "responses": 0}
 
@@ -69,7 +70,7 @@ async def main() -> None:
         api_key=api_key,
         http_client=httpx.AsyncClient(timeout=120, event_hooks={"response": [record_cost]}),
     )
-    llm = llm_factory(JUDGE_MODEL, client=client, temperature=0)
+    llm = llm_factory(JUDGE_MODEL, client=client, temperature=0, max_tokens=JUDGE_MAX_TOKENS)
     embeddings = embedding_factory("openai", model=EMBEDDING_MODEL, client=client, interface="modern")
 
     metrics = {
@@ -116,6 +117,7 @@ async def main() -> None:
     output = {
         "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "judge_model": JUDGE_MODEL,
+        "judge_max_tokens": JUDGE_MAX_TOKENS,
         "embedding_model": EMBEDDING_MODEL,
         "generator_model": data.get("generator"),
         "versions": {pkg: version(pkg) for pkg in ("ragas", "openai", "langchain-openai", "langchain-core")},
