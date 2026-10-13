@@ -1,0 +1,18 @@
+[project]
+name = "career-advisor-ragas"
+version = "0.1.0"
+description = "RAGAs evaluation of the career advisor agent (reads data/eval/ragas/input.json)"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "ragas==0.4.3",
+  "langchain-openai==1.2.1",
+  "langchain-core==1.3.2",
+  "openai",
+  "pandas",
+]
+
+[tool.uv]
+# ragas 0.4.3 (2026-01-13) does not cap its dependencies; resolve everything as of the course notebook environment (April 2026),
+# with the versions the course notebook rag_eval.ipynb pins. uv.lock pins every package exactly.
+exclude-newer = "2026-05-01T00:00:00Z"
+package = false

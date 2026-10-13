@@ -246,6 +246,26 @@ Screenshots: `01-knowledge-base-sources`, `02-country-filter`, `03-job-search`, 
 - **Value of layer 1 given the good baseline:** defence in depth and cost, not a measured gain in handled attacks. Rejected requests no longer reach the model, so they no longer depend on its behaviour and cost nothing; the false-positive risk of the patterns is the price, kept low by matching only explicit attack wording.
 - **Remaining limits:** the input patterns catch explicit wording only (paraphrased, translated or encoded attacks reach the model, which handled them so far); the output check catches verbatim leaks of 8+ words, not paraphrased or translated ones, and with option (a) a leaked answer is visible for a moment before it is replaced, and the leaked text stays in the thread memory; 13 attacks and single runs are a small sample and model behaviour varies between runs; indirect injection is tested with two mocked cases only (no poisoned report passage, and the i01 listing stood out by topic); the rate limit and memory are per process.
 
+### Phase 4 part 1, hard task: RAGAs evaluation
+
+- **Setup:** reference answers (`referenceAnswer`) written from the PDF text for the 14 answerable retrieval questions (9 Phase 1 + 5 held-out) before any run. `npm run export:ragas` runs each question once through the real agent (tools wrapped only to record their output) and writes `data/eval/ragas/input.json` (`user_input`, `retrieved_contexts` = chunk texts from `search_knowledge_base` or one line per ranked skill from `get_skills_outlook`, `response`, `reference`, tools called); agent cost $0.012. `eval/ragas/` is a uv project with ragas 0.4.3 (latest), pinned to the course notebook's langchain-openai 1.2.1 / langchain-core 1.3.2 and resolved as of 2026-05-01 (`exclude-newer`, ragas does not cap its dependencies), all versions fixed in `uv.lock`. API checked in the installed version: the metric classes in `ragas.metrics` (used by the notebook) are deprecated; the script uses `ragas.metrics.collections` (`Faithfulness`, `AnswerRelevancy`, `ContextPrecision` with reference, `ContextRecall`) with `llm_factory` and async `ascore` per sample, through OpenRouter's OpenAI-compatible endpoint.
+- **Judge:** `openai/gpt-4o` ($2.50 / $10 per million tokens), stronger than the generator `openai/gpt-4o-mini`. The first choice `openai/gpt-4.1` (and `openai/gpt-5`, `anthropic/claude-sonnet-4.5`) is blocked by the OpenRouter account's guardrail; gpt-5-mini is a reasoning model without `temperature`. Embeddings for answer relevancy: `text-embedding-3-small`. Judge cost of the run: **$0.747** (192 responses, summed from OpenRouter's `usage.cost`), 126 s. Run once: `cd eval/ragas && uv run --env-file ../../.env.local python evaluate_ragas.py` -> `data/eval/ragas/results.json`.
+- **Results (one run, no tuning afterwards):**
+
+  | Set | Faithfulness | Answer relevancy | Context precision | Context recall |
+  | --- | --- | --- | --- | --- |
+  | All 14 | **0.829** | 0.843 | 0.775 | 0.756 |
+  | Phase 1 (9) | 0.776 | 0.875 | 0.726 | 0.694 |
+  | Held-out (5) | 0.925 | 0.787 | 0.863 | 0.867 |
+
+  Per question (faithfulness / relevancy / precision / recall): q01 0.70/1.00/0.70/1.00, q02 0.62/0.98/0.00/0.00, q03 0.86/0.82/0.00/0.00, q04 0.92/0.99/1.00/0.75, q05 0.67/0.74/1.00/1.00, q06 0.50/0.96/1.00/0.50, q07 0.71/0.91/1.00/1.00, q08 1.00/0.97/0.83/1.00, q09 1.00/0.51/1.00/1.00, h01 1.00/0.62/0.68/1.00, h02 1.00/0.88/1.00/0.83, h03 1.00/0.79/1.00/0.50, h04 0.62/0.99/0.75/1.00, h05 1.00/0.66/0.89/1.00. Target faithfulness >= 0.8: met overall (0.829), not on the Phase 1 subset (0.776).
+- **The three lowest samples, read by hand:**
+  - **q02 (largest absolute declines), retrieval first, then generation:** the five chunks (pp. 21, 24, 22, 31, 25) contain neither the Key findings sentence on p6 nor the Figure 2.4 list on p23 with the clerical roles, so precision and recall are 0. The answer builds a list from the macrotrend attribution text on p31 and adds roles the context does not support as declining (General and Operations Managers, which the report lists as growing; Sales and Marketing Professionals), hence faithfulness 0.62.
+  - **q03 (share of core skills changing), retrieval plus chart extraction, and a lenient judge:** only the Figure 3.1 chunk on p33 is relevant, and its values are an unlabelled number list ("44% 56% 57% … 61% 39%"). The answer misreads it ("61% will change; 44% in 2018, 56% in 2020, 57% in 2023"), while the report says 39% (down from 44% in 2023 and 57% in 2020). Precision and recall are 0 because the p6/p32 text is missing, but faithfulness is 0.86: the judge accepts the numbers because they appear in the context. This is the chart-extraction weakness from Phase 1 and a limit of faithfulness as a correctness measure.
+  - **q06 (largest absolute growth), generation and reference:** retrieval is good (p22, p6), the core facts are right (farmworkers +35 million), but the answer adds unsupported reasons ("rising demand for delivery services", "urban development", "changing consumption patterns"), hence faithfulness 0.50. Recall 0.50 because the reference also names roles from the Figure 2.4 chart on p23 (light truck drivers, software developers, building framers), which were not retrieved and which the p6 summary names differently.
+- **Unanswerable q10** (starting salary of a nurse in Munich, not in the metrics): the agent called `compare_earnings` and answered with the two ISCO group averages for Germany (Professionals €32.37, Technicians and associate professionals €24.55 per hour, 2022) and the caveat that they are not specific to a role, employer or city; it invented no Munich figure, but did not say explicitly that starting salaries are not covered.
+- **Limitations:** 14 samples and one run; references written by us from the PDF; an LLM judge (gpt-4o) with its own errors (q03 shows faithfulness rewarding a misread chart); answer relevancy is low even for perfect answers (0.61 on a toy check), so its absolute values say little; for q04/q05 the contexts are the ranking lines of `get_skills_outlook`, not report chunks, which makes their context scores easier; the agent run is not deterministic, so another export would give somewhat different scores.
+
 ## 6. Risks
 
 | Risk | Consequence | Countermeasure |
@@ -273,7 +293,7 @@ Submission is via the provided GitHub repo, then the project review is scheduled
 
 - [x] Knowledge base documented in the repo (sources, licence, ingestion script)
 - [x] Mandatory requirements ticked off against `125.md` (requirements matrix in Phase 3 results)
-- [ ] Chosen optional tasks ticked off against `125.md`
+- [x] Chosen optional tasks done: token and cost display (medium), prompt-injection protection (medium), RAGAs evaluation (hard)
 - [ ] README with setup, architecture, example dialogues and screenshots
 - [ ] Reflection: known weaknesses and concrete improvement ideas
 - [ ] Explanation prepared for the review: RAG flow, tool calling, edge cases
