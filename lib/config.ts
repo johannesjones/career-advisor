@@ -12,6 +12,12 @@ export const config = {
   useHyde: false,
 } as const;
 
+// USD per million tokens, used only as a fallback when OpenRouter's response carries no usage.cost.
+// Checked 2026-10-13 against OpenRouter's cost_details for openai/gpt-4o-mini (input 9 tokens = $0.00000135, output 2 tokens = $0.0000012).
+export const MODEL_PRICES: Record<string, { inputPerMillion: number; outputPerMillion: number; checked: string }> = {
+  "openai/gpt-4o-mini": { inputPerMillion: 0.15, outputPerMillion: 0.6, checked: "2026-10-13" },
+};
+
 export type RagQueryMode = "multi" | "single";
 
 // RAG_QUERY_MODE=single switches search_knowledge_base back to plain similarity search (eval baseline and fallback).

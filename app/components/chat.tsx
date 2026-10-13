@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Markdown } from "@/app/components/markdown";
 import { FilterBadge, ToolCard } from "@/app/components/tool-card";
+import { runningCost, usageLine } from "@/lib/ui/format";
 import { readEvents, TOOL_PROGRESS } from "@/lib/ui/stream";
 import type { ChatMessage, Source, ToolCall } from "@/lib/ui/types";
 
@@ -76,7 +77,7 @@ function ErrorBox({ message }: { message: string }) {
   );
 }
 
-function AssistantBubble({ message }: { message: AssistantMessage }) {
+function AssistantBubble({ message, conversationCostUsd }: { message: AssistantMessage; conversationCostUsd?: number }) {
   const running = message.runningTools.at(-1);
   const progress = running ? (TOOL_PROGRESS[running.name] ?? "Working…") : !message.done && !message.text ? "Thinking…" : undefined;
   const kbDown = message.toolCalls.some((c) => !c.ok && /Cannot reach Chroma/.test(c.error ?? ""));
@@ -104,12 +105,7 @@ function AssistantBubble({ message }: { message: AssistantMessage }) {
       ) : null}
       {message.error ? <ErrorBox message={message.error.message} /> : null}
       {message.done ? <SourceList sources={message.sources} /> : null}
-      {message.usage ? (
-        <div className="text-xs text-zinc-500">
-          Tokens: {message.usage.total.inputTokens.toLocaleString("en")} in / {message.usage.total.outputTokens.toLocaleString("en")} out ·{" "}
-          {message.usage.modelCalls} model call{message.usage.modelCalls === 1 ? "" : "s"}
-        </div>
-      ) : null}
+      {message.usage ? <div className="text-xs text-zinc-500">{usageLine(message.usage, conversationCostUsd)}</div> : null}
     </div>
   );
 }
@@ -272,7 +268,7 @@ export function Chat() {
               </div>
             </div>
           ) : (
-            <AssistantBubble key={m.id} message={m} />
+            <AssistantBubble key={m.id} message={m} conversationCostUsd={m.usage ? runningCost(messages, m.id) : undefined} />
           ),
         )}
         <div ref={bottomRef} />

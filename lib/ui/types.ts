@@ -16,7 +16,13 @@ export type TurnResult = {
   answer: string;
   toolCalls: ToolCall[];
   sources: Source[];
-  usage: { agent: { inputTokens: number; outputTokens: number }; total: { inputTokens: number; outputTokens: number }; modelCalls: number };
+  usage: {
+    agent: { inputTokens: number; outputTokens: number };
+    total: { inputTokens: number; outputTokens: number };
+    costUsd: number;
+    costSource: "openrouter" | "estimated" | "mixed" | "none";
+    modelCalls: number;
+  };
 };
 
 export type StreamEvent =

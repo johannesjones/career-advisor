@@ -70,6 +70,7 @@ function usageLog(result: TurnResult) {
     toolCalls: result.toolCalls.map((t) => `${t.name}:${t.ok ? "ok" : "error"}`),
     modelCalls: result.usage.modelCalls,
     tokens: result.usage.total,
+    costUsd: result.usage.costUsd,
   };
 }
 

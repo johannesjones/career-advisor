@@ -3,8 +3,7 @@
 import { createAgent, createMiddleware, modelCallLimitMiddleware, toolCallLimitMiddleware, countTokensApproximately } from "langchain";
 import { GraphRecursionError, MemorySaver } from "@langchain/langgraph";
 import { AIMessage, AIMessageChunk, HumanMessage, ToolMessage, trimMessages, type BaseMessage } from "@langchain/core/messages";
-import { BaseCallbackHandler } from "@langchain/core/callbacks/base";
-import type { LLMResult } from "@langchain/core/outputs";
+import { CostTracker, type CostSource, type TokenUsage } from "@/lib/agent/cost";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import type { StructuredToolInterface } from "@langchain/core/tools";
 import { getChatModel } from "@/lib/llm";
@@ -82,7 +81,7 @@ export type ToolCallRecord = {
   details?: Record<string, unknown>; // UI-safe subset of the tool result (no report text)
 };
 
-export type TokenUsage = { inputTokens: number; outputTokens: number };
+export type { TokenUsage } from "@/lib/agent/cost";
 
 export type TurnResult = {
   threadId: string;
@@ -92,6 +91,8 @@ export type TurnResult = {
   usage: {
     agent: TokenUsage; // the agent's own model calls
     total: TokenUsage; // including LLM calls inside tools (query generation, résumé extraction); embeddings not included
+    costUsd: number; // all chat-model calls of the turn, incl. tools; embeddings not included
+    costSource: CostSource; // "openrouter" = reported by OpenRouter, "estimated" = tokens x MODEL_PRICES
     modelCalls: number;
   };
 };
@@ -195,21 +196,6 @@ function addUsage(target: TokenUsage, message: { usage_metadata?: { input_tokens
   target.outputTokens += message.usage_metadata?.output_tokens ?? 0;
 }
 
-// Counts tokens of every chat-model call in the run, including the ones made inside tools.
-class UsageCounter extends BaseCallbackHandler {
-  name = "usage_counter";
-  usage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
-
-  async handleLLMEnd(output: LLMResult) {
-    for (const generations of output.generations) {
-      for (const g of generations) {
-        const message = (g as { message?: AIMessage }).message;
-        if (message) addUsage(this.usage, message);
-      }
-    }
-  }
-}
-
 function sourceKey(s: ToolSource) {
   return `${s.title}|${s.page ?? s.url ?? ""}`;
 }
@@ -231,7 +217,7 @@ export async function* streamTurn(
   const message = userMessage.trim();
   if (!message) throw new Error("Message must not be empty.");
 
-  const usageCounter = new UsageCounter();
+  const costTracker = new CostTracker();
   const agentUsage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
   const pending = new Map<string, { name: string; args: Record<string, unknown> }>();
   const finished = new Set<string>(); // middleware nodes repeat messages in their updates
@@ -246,7 +232,7 @@ export async function* streamTurn(
       configurable: { thread_id: threadId },
       recursionLimit: LIMITS.recursionLimit,
       streamMode: ["updates", "messages"],
-      callbacks: [usageCounter],
+      callbacks: [costTracker],
       signal,
     },
   );
@@ -313,7 +299,7 @@ export async function* streamTurn(
       answer,
       toolCalls,
       sources: [...sources.values()],
-      usage: { agent: agentUsage, total: usageCounter.usage, modelCalls },
+      usage: { agent: agentUsage, total: costTracker.usage, costUsd: costTracker.costUsd, costSource: costTracker.costSource, modelCalls },
     },
   };
 }

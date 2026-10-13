@@ -42,7 +42,8 @@ async function main() {
           }
           console.log(
             `\n  Tokens: agent ${usage.agent.inputTokens} in / ${usage.agent.outputTokens} out; ` +
-              `incl. tools ${usage.total.inputTokens} in / ${usage.total.outputTokens} out; model calls ${usage.modelCalls}\n`,
+              `incl. tools ${usage.total.inputTokens} in / ${usage.total.outputTokens} out; model calls ${usage.modelCalls}; ` +
+              `cost $${usage.costUsd.toFixed(6)} (${usage.costSource})\n`,
           );
         }
       }

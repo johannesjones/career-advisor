@@ -12,7 +12,7 @@ const result: TurnResult = {
   answer: "Hallo!",
   toolCalls: [],
   sources: [],
-  usage: { agent: { inputTokens: 10, outputTokens: 2 }, total: { inputTokens: 10, outputTokens: 2 }, modelCalls: 1 },
+  usage: { agent: { inputTokens: 10, outputTokens: 2 }, total: { inputTokens: 10, outputTokens: 2 }, costUsd: 0.0000027, costSource: "openrouter", modelCalls: 1 },
 };
 
 function setup(streamImpl?: ChatDeps["streamTurn"], limit = 100) {
