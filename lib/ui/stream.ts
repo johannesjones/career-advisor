@@ -25,6 +25,7 @@ export const TOOL_PROGRESS: Record<string, string> = {
   search_jobs: "Searching job listings…",
   compare_earnings: "Looking up Eurostat earnings…",
   analyze_resume: "Analysing your résumé…",
+  get_skills_outlook: "Looking up the skills ranking…",
 };
 
 export const TOOL_LABEL: Record<string, string> = {
@@ -32,4 +33,5 @@ export const TOOL_LABEL: Record<string, string> = {
   search_jobs: "Job search (Bundesagentur für Arbeit)",
   compare_earnings: "Earnings comparison (Eurostat)",
   analyze_resume: "Résumé analysis",
+  get_skills_outlook: "Skills outlook (WEF figures)",
 };

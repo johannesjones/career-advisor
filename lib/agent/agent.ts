@@ -126,6 +126,8 @@ export function toolDetails(name: string, result: ParsedToolResult): Record<stri
       return { totalFound: d.totalFound, jobs: d.jobs };
     case "compare_earnings":
       return { year: d.year, unit: d.unit, earnings: d.earnings };
+    case "get_skills_outlook":
+      return { rankBy: d.rankBy, only: d.only, skills: d.skills };
     case "analyze_resume": {
       type Finding = { skill: string; netIncrease2025_2030: number; evidence?: string; citations?: { page: number }[] };
       const slim = (key: string) =>
@@ -178,6 +180,10 @@ export function summarizeToolResult(name: string, result: ParsedToolResult): str
     case "analyze_resume": {
       const count = (key: string) => ((d[key] as unknown[] | undefined) ?? []).length;
       return `rising present ${count("skillsOnTheRisePresent")}, rising missing ${count("skillsOnTheRiseMissing")}, net decline ${count("presentWithNetDecline")}, other ${count("otherMatchedSkills")}`;
+    }
+    case "get_skills_outlook": {
+      const skills = (d.skills as { skill: string }[] | undefined) ?? [];
+      return `${skills.length} skills ranked by ${d.rankBy === "coreShare2025" ? "core share 2025" : "net increase 2025-2030"}${d.only && d.only !== "all" ? ` (${d.only})` : ""}`;
     }
     default:
       return "ok";

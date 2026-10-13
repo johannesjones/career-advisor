@@ -86,6 +86,32 @@ function Details({ call }: { call: ToolCall }) {
         </div>
       );
     }
+    case "get_skills_outlook": {
+      const skills = (d.skills as { rank: number; skill: string; netIncrease2025_2030: number; coreShare2025: number }[] | undefined) ?? [];
+      const byCore = d.rankBy === "coreShare2025";
+      return (
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr className="text-zinc-500">
+              <th className="py-1 pr-2 font-medium">#</th>
+              <th className="py-1 pr-2 font-medium">Skill</th>
+              <th className="py-1 pr-2 font-medium">Net increase 2025-2030</th>
+              <th className="py-1 font-medium">Core skill share 2025</th>
+            </tr>
+          </thead>
+          <tbody>
+            {skills.map((s) => (
+              <tr key={s.skill} className="border-t border-zinc-200 dark:border-zinc-700">
+                <td className="py-1 pr-2">{s.rank}</td>
+                <td className="py-1 pr-2">{s.skill}</td>
+                <td className={`py-1 pr-2 ${byCore ? "" : "font-medium"}`}>{s.netIncrease2025_2030 > 0 ? `+${s.netIncrease2025_2030}` : s.netIncrease2025_2030}</td>
+                <td className={`py-1 ${byCore ? "font-medium" : ""}`}>{s.coreShare2025}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+    }
     case "analyze_resume": {
       const groups: [string, string][] = [
         ["skillsOnTheRisePresent", "Skills on the rise you show"],

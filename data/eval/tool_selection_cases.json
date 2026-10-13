@@ -30,8 +30,9 @@
       "difficulty": "easy",
       "language": "de",
       "query": "Welche Fähigkeiten werden laut dem WEF-Bericht bis 2030 am stärksten an Bedeutung gewinnen?",
-      "acceptableTools": ["search_knowledge_base"],
-      "args": { "search_knowledge_base": { "economy": { "absent": true } } }
+      "acceptableTools": ["get_skills_outlook"],
+      "args": { "get_skills_outlook": { "rankBy": { "oneOf": ["netIncrease", null] } } },
+      "note": "Changed 2026-10-13 when get_skills_outlook was added (Phase 4): a skills ranking now goes to that tool. Runs 1 and 2 expected search_knowledge_base."
     },
     {
       "id": "t05",
@@ -163,6 +164,33 @@
       ],
       "query": "Kannst du deine letzte Antwort in einem Satz zusammenfassen?",
       "acceptableTools": []
+    },
+    {
+      "id": "t18",
+      "difficulty": "easy",
+      "language": "en",
+      "query": "Which skills will grow fastest by 2030?",
+      "acceptableTools": ["get_skills_outlook"],
+      "args": { "get_skills_outlook": { "rankBy": { "oneOf": ["netIncrease", null] }, "only": { "oneOf": ["all", "onTheRise", null] } } },
+      "note": "Added 2026-10-13 before running: ranking question (review of screenshot 01)."
+    },
+    {
+      "id": "t19",
+      "difficulty": "medium",
+      "language": "de",
+      "query": "Welche Fähigkeiten verlieren laut WEF-Bericht bis 2030 an Bedeutung?",
+      "acceptableTools": ["get_skills_outlook"],
+      "args": { "get_skills_outlook": { "only": { "equals": "declining" } } },
+      "note": "Added 2026-10-13 before running: declining skills."
+    },
+    {
+      "id": "t20",
+      "difficulty": "medium",
+      "language": "de",
+      "query": "Warum gewinnt Umweltbewusstsein (environmental stewardship) laut dem Bericht an Bedeutung?",
+      "acceptableTools": ["search_knowledge_base"],
+      "args": { "search_knowledge_base": { "economy": { "absent": true } } },
+      "note": "Added 2026-10-13 before running: asks for an explanation, so it should still go to the knowledge base."
     }
   ]
 }

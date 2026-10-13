@@ -7,26 +7,13 @@ import { ChatPromptTemplate } from "@langchain/core/prompts";
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { getChatModel } from "@/lib/llm";
+import { SKILLS, type SkillRecord } from "@/lib/skills";
 import { fail, ok, runTool, type ToolResult } from "@/lib/tools/result";
 
 export const MAX_RESUME_CHARS = 8000;
 const MAX_EVIDENCE_CHARS = 120;
 
-type Statement = { text: string; page: number };
-export type SkillRecord = {
-  name: string;
-  family: string;
-  cluster: string;
-  coreShare2025: number;
-  inTop10Core: boolean;
-  netIncrease2025_2030: number;
-  onTheRise: boolean;
-  namedMostStable: boolean;
-  statements: Statement[];
-};
-
-const SKILLS_FILE = path.join(process.cwd(), "data/skills/wef_skills_2025.json");
-export const SKILLS: SkillRecord[] = JSON.parse(readFileSync(SKILLS_FILE, "utf8")).skills;
+export { SKILLS, type SkillRecord } from "@/lib/skills";
 const SKILL_NAMES = SKILLS.map((s) => s.name) as [string, ...string[]];
 // One-line scope per skill, written by us (the report lists only names), see data/skills/skill_scopes.json.
 const SCOPES: Record<string, string> = JSON.parse(readFileSync(path.join(process.cwd(), "data/skills/skill_scopes.json"), "utf8")).scopes;

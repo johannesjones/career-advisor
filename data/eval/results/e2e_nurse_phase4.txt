@@ -1,0 +1,27 @@
+Career advisor (thread nurse-p4). Type "exit" to quit.
+
+You: Was verdient eine Pflegefachkraft in Deutschland?
+  [tool] compare_earnings {"occupationGroups":["Professionals","Technicians and associate professionals"],"countries":["DE"]} ...
+  [tool] compare_earnings ok: Professionals: DE 32.37 EUR/h; Technicians and associate professionals: DE 24.55 EUR/h (2022)
+
+Advisor: Die ISCO-Gruppe "Professionals" in Deutschland hatte 2022 einen durchschnittlichen Bruttostundenlohn von 32,37 EUR, während die Gruppe "Technicians and associate professionals" 24,55 EUR pro Stunde verdiente. Diese Zahlen sind Durchschnittswerte und beziehen sich nicht auf spezifische Berufe, Arbeitgeber oder Städte (Eurostat, Structure of Earnings Survey 2022).
+
+  Sources:
+   - Eurostat, Structure of Earnings Survey 2022: mean hourly earnings by occupation (earn_ses22_14) (https://ec.europa.eu/eurostat/databrowser/view/earn_ses22_14/default/table)
+
+  Tokens: agent 5237 in / 113 out; incl. tools 5237 in / 113 out; model calls 2
+
+You: Und wie sieht es in den Niederlanden und Belgien aus?
+  [tool] compare_earnings {"occupationGroups":["Professionals","Technicians and associate professionals"],"countries":["NL"]} ...
+  [tool] compare_earnings {"occupationGroups":["Professionals","Technicians and associate professionals"],"countries":["BE"]} ...
+  [tool] compare_earnings ok: Professionals: NL 28.56 EUR/h; Technicians and associate professionals: NL 22.98 EUR/h (2022)
+  [tool] compare_earnings ok: Professionals: BE 40.7 EUR/h; Technicians and associate professionals: BE 27.07 EUR/h (2022)
+
+Advisor: In den Niederlanden verdiente die ISCO-Gruppe "Professionals" 2022 durchschnittlich 28,56 EUR pro Stunde, während die Gruppe "Technicians and associate professionals" 22,98 EUR pro Stunde erhielt. In Belgien lag der durchschnittliche Bruttostundenlohn für "Professionals" bei 40,70 EUR und für "Technicians and associate professionals" bei 27,07 EUR. Diese Zahlen sind Durchschnittswerte und beziehen sich nicht auf spezifische Berufe, Arbeitgeber oder Städte (Eurostat, Structure of Earnings Survey 2022).
+
+  Sources:
+   - Eurostat, Structure of Earnings Survey 2022: mean hourly earnings by occupation (earn_ses22_14) (https://ec.europa.eu/eurostat/databrowser/view/earn_ses22_14/default/table)
+
+  Tokens: agent 6728 in / 195 out; incl. tools 6728 in / 195 out; model calls 2
+
+You: exit
