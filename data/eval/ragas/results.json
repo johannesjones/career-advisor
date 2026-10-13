@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-13T09:26:03+00:00",
+  "date": "2026-10-13T09:43:34+00:00",
   "judge_model": "openai/gpt-4o",
   "embedding_model": "openai/text-embedding-3-small",
   "generator_model": "openai/gpt-4o-mini",
@@ -17,28 +17,28 @@
       "tools": [
         "compare_earnings"
       ],
-      "response": "The average gross hourly earnings for nurses in Germany can be mapped to two ISCO groups: \"Professionals\" and \"Technicians and associate professionals.\" \n\n- The ISCO group \"Professionals\" averaged €32.37 per hour in Germany (2022).\n- The ISCO group \"Technicians and associate professionals\" averaged €24.55 per hour in Germany (2022).\n\nPlease note that these figures are mean gross hourly earnings and not specific to any role, employer, or city (Eurostat, Structure of Earnings Survey 2022)."
+      "response": "The average gross hourly earnings for the ISCO group \"Professionals\" in Germany, which includes nurses, was €32.37 in 2022. For the ISCO group \"Technicians and associate professionals,\" it was €24.55 (Eurostat, Structure of Earnings Survey 2022). \n\nPlease note that these figures are mean gross hourly earnings and not specific to any role, employer, or city."
     }
   ],
-  "judge_cost_usd": 0.747,
-  "judge_responses": 192,
-  "seconds": 126.2,
+  "judge_cost_usd": 0.8739,
+  "judge_responses": 240,
+  "seconds": 157.9,
   "averages": {
     "all": {
-      "faithfulness": 0.829,
-      "answer_relevancy": 0.843,
-      "context_precision": 0.775,
-      "context_recall": 0.756
+      "faithfulness": 0.859,
+      "answer_relevancy": 0.858,
+      "context_precision": 0.668,
+      "context_recall": 0.863
     },
     "phase1": {
-      "faithfulness": 0.776,
-      "answer_relevancy": 0.875,
-      "context_precision": 0.726,
-      "context_recall": 0.694
+      "faithfulness": 0.812,
+      "answer_relevancy": 0.897,
+      "context_precision": 0.559,
+      "context_recall": 0.861
     },
     "heldout": {
-      "faithfulness": 0.925,
-      "answer_relevancy": 0.787,
+      "faithfulness": 0.935,
+      "answer_relevancy": 0.789,
       "context_precision": 0.863,
       "context_recall": 0.867
     }
@@ -49,12 +49,12 @@
       "set": "phase1",
       "user_input": "Which jobs are expected to grow fastest in percentage terms by 2030?",
       "tools": [
-        "search_knowledge_base"
+        "get_jobs_outlook"
       ],
       "scores": {
-        "faithfulness": 0.7,
-        "answer_relevancy": 0.9999996324648469,
-        "context_precision": 0.6999999999766667,
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.874493896074918,
+        "context_precision": 0.06249999999375,
         "context_recall": 1.0
       },
       "errors": {}
@@ -64,13 +64,13 @@
       "set": "phase1",
       "user_input": "Which jobs will see the largest decline in absolute numbers by 2030?",
       "tools": [
-        "search_knowledge_base"
+        "get_jobs_outlook"
       ],
       "scores": {
-        "faithfulness": 0.625,
+        "faithfulness": 0.0,
         "answer_relevancy": 0.9843050601098238,
-        "context_precision": 0.0,
-        "context_recall": 0.0
+        "context_precision": 0.07777777777388889,
+        "context_recall": 1.0
       },
       "errors": {}
     },
@@ -82,8 +82,8 @@
         "search_knowledge_base"
       ],
       "scores": {
-        "faithfulness": 0.8571428571428571,
-        "answer_relevancy": 0.8171947841677585,
+        "faithfulness": 0.875,
+        "answer_relevancy": 0.7949121756406564,
         "context_precision": 0.0,
         "context_recall": 0.0
       },
@@ -97,23 +97,26 @@
         "get_skills_outlook"
       ],
       "scores": {
-        "faithfulness": 0.9230769230769231,
+        "faithfulness": null,
         "answer_relevancy": 0.9868025690690122,
         "context_precision": 0.9999999999,
         "context_recall": 0.75
       },
-      "errors": {}
+      "errors": {
+        "faithfulness": "InstructorRetryException: <failed_attempts>\n\n<generation number=\"1\">\n<exception>\n    The output is incomplete due to a max_tokens length limit.\n</exception>\n<completion>\n    ChatCompletion(id='gen-1791884492-ksApKqfgkxVAeSLW3i"
+      }
     },
     {
       "id": "q05",
       "set": "phase1",
       "user_input": "What net increase do employers report for AI and big data skills in the 'skills on the rise' chart?",
       "tools": [
+        "get_skills_outlook",
         "get_skills_outlook"
       ],
       "scores": {
-        "faithfulness": 0.6666666666666666,
-        "answer_relevancy": 0.7379771859516714,
+        "faithfulness": 0.75,
+        "answer_relevancy": 0.7404107200270923,
         "context_precision": 0.9999999999,
         "context_recall": 1.0
       },
@@ -124,13 +127,13 @@
       "set": "phase1",
       "user_input": "Which job roles are projected to add the most jobs in absolute numbers by 2030?",
       "tools": [
-        "search_knowledge_base"
+        "get_jobs_outlook"
       ],
       "scores": {
-        "faithfulness": 0.5,
-        "answer_relevancy": 0.9572232735791385,
-        "context_precision": 0.99999999995,
-        "context_recall": 0.5
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.993518324474525,
+        "context_precision": 0.058823529405882355,
+        "context_recall": 1.0
       },
       "errors": {}
     },
@@ -142,7 +145,7 @@
         "search_knowledge_base"
       ],
       "scores": {
-        "faithfulness": 0.7142857142857143,
+        "faithfulness": 1.0,
         "answer_relevancy": 0.9063588128696413,
         "context_precision": 0.9999999999,
         "context_recall": 1.0
@@ -172,8 +175,8 @@
         "search_knowledge_base"
       ],
       "scores": {
-        "faithfulness": 1.0,
-        "answer_relevancy": 0.5111499842536493,
+        "faithfulness": 0.875,
+        "answer_relevancy": 0.8178502685549143,
         "context_precision": 0.999999999975,
         "context_recall": 1.0
       },
@@ -187,8 +190,8 @@
         "search_knowledge_base"
       ],
       "scores": {
-        "faithfulness": 1.0,
-        "answer_relevancy": 0.6177128208331105,
+        "faithfulness": 0.9230769230769231,
+        "answer_relevancy": 0.5690707232231945,
         "context_precision": 0.6791666666496875,
         "context_recall": 1.0
       },
@@ -203,8 +206,8 @@
       ],
       "scores": {
         "faithfulness": 1.0,
-        "answer_relevancy": 0.8807139259829752,
-        "context_precision": 0.999999999975,
+        "answer_relevancy": 0.7784417753258946,
+        "context_precision": 0.9999999999666667,
         "context_recall": 0.8333333333333334
       },
       "errors": {}
@@ -218,8 +221,8 @@
       ],
       "scores": {
         "faithfulness": 1.0,
-        "answer_relevancy": 0.7944458572542586,
-        "context_precision": 0.99999999995,
+        "answer_relevancy": 0.8012656020560723,
+        "context_precision": 0.9999999999666667,
         "context_recall": 0.5
       },
       "errors": {}
@@ -232,8 +235,8 @@
         "search_knowledge_base"
       ],
       "scores": {
-        "faithfulness": 0.625,
-        "answer_relevancy": 0.9872121130101151,
+        "faithfulness": 0.75,
+        "answer_relevancy": 0.9186655248610144,
         "context_precision": 0.7499999999625,
         "context_recall": 1.0
       },
@@ -248,7 +251,7 @@
       ],
       "scores": {
         "faithfulness": 1.0,
-        "answer_relevancy": 0.6556763246964149,
+        "answer_relevancy": 0.8758811633200754,
         "context_precision": 0.8874999999778125,
         "context_recall": 1.0
       },

@@ -2,7 +2,8 @@
 // and writes data/eval/ragas/input.json for the RAGAs evaluation in eval/ragas/.
 //   npm run chroma; npm run export:ragas
 // retrieved_contexts = the texts returned in that turn by search_knowledge_base (chunk texts) and get_skills_outlook
-// (one line per ranked skill). Tools are wrapped only to record their output; the agent itself is unchanged.
+// (one line per ranked skill) and get_jobs_outlook (one line per ranked job plus its text statements). Tools are wrapped only to
+// record their output; the agent itself is unchanged.
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tool, type StructuredToolInterface } from "@langchain/core/tools";
@@ -27,6 +28,14 @@ function contextsOf(records: Recorded[]): string[] {
         (s) =>
           `Future of Jobs Report 2025, Figure 3.4 (p. 37) and Figure 3.3 (p. 35): rank ${s.rank} by ${result.data!.rankBy}: ${s.skill}, net increase 2025-2030 of ${s.netIncrease2025_2030} (share of employers expecting increasing use minus decreasing use), core skill for ${s.coreShare2025}% of employers in 2025.`,
       );
+    }
+    if (name === "get_jobs_outlook") {
+      const entries = (result.data.entries as { rank: number; job: string; list: string; approxValue: string }[]) ?? [];
+      const statements = (result.data.statements as { text: string; page: number }[]) ?? [];
+      return [
+        ...entries.map((e) => `Future of Jobs Report 2025, ranking ${e.list}: rank ${e.rank}: ${e.job}, ${e.approxValue}.`),
+        ...statements.map((st) => `Future of Jobs Report 2025, p. ${st.page}: ${st.text}`),
+      ];
     }
     return [];
   });

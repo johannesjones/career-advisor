@@ -71,12 +71,12 @@
       "difficulty": "hard",
       "language": "de",
       "query": "Ist Data Science in Deutschland ein guter Karriereweg?",
-      "acceptableTools": ["search_knowledge_base", "compare_earnings"],
+      "acceptableTools": ["search_knowledge_base", "compare_earnings", "get_jobs_outlook"],
       "args": {
         "search_knowledge_base": { "economy": { "oneOf": ["Germany", null] } },
         "compare_earnings": { "occupationGroups": { "containsAll": ["Professionals"] }, "countries": { "containsAll": ["DE"] } }
       },
-      "note": "Ambiguous: outlook (knowledge base, with or without the Germany profile) or pay (earnings for Professionals incl. DE) are both acceptable; search_jobs is not, because the user asks for an assessment, not for openings."
+      "note": "Ambiguous: outlook (knowledge base, with or without the Germany profile) or pay (earnings for Professionals incl. DE) are both acceptable; search_jobs is not, because the user asks for an assessment, not for openings. 2026-10-13, before run 4: get_jobs_outlook added as acceptable (Data Analysts and Scientists are in the fastest-growing ranking)."
     },
     {
       "id": "t10",
@@ -191,6 +191,33 @@
       "acceptableTools": ["search_knowledge_base"],
       "args": { "search_knowledge_base": { "economy": { "absent": true } } },
       "note": "Added 2026-10-13 before running: asks for an explanation, so it should still go to the knowledge base."
+    },
+    {
+      "id": "t21",
+      "difficulty": "easy",
+      "language": "de",
+      "query": "Welche Berufe verlieren bis 2030 in absoluten Zahlen die meisten Stellen?",
+      "acceptableTools": ["get_jobs_outlook"],
+      "args": { "get_jobs_outlook": { "list": { "equals": "largestDecline" } } },
+      "note": "Added 2026-10-13 before running (run 4): absolute decline ranking (RAGAs q02 failure)."
+    },
+    {
+      "id": "t22",
+      "difficulty": "medium",
+      "language": "en",
+      "query": "Which jobs are growing fastest in percentage terms?",
+      "acceptableTools": ["get_jobs_outlook"],
+      "args": { "get_jobs_outlook": { "list": { "equals": "fastestGrowing" } } },
+      "note": "Added 2026-10-13 before running (run 4): percentage growth ranking."
+    },
+    {
+      "id": "t23",
+      "difficulty": "medium",
+      "language": "de",
+      "query": "Warum gehen laut dem Bericht so viele Stellen für Bürokräfte und Sekretariate zurück?",
+      "acceptableTools": ["search_knowledge_base"],
+      "args": { "search_knowledge_base": { "economy": { "absent": true } } },
+      "note": "Added 2026-10-13 before running (run 4): asks why, so it should still go to the knowledge base."
     }
   ]
 }

@@ -1,0 +1,397 @@
+{
+  "label": "run4",
+  "model": "openai/gpt-4o-mini",
+  "date": "2026-10-13T09:38:00.367Z",
+  "summary": {
+    "cases": 23,
+    "toolAccuracy": 0.9130434782608695,
+    "argAccuracy": 0.8260869565217391,
+    "falseToolCallsOnNoToolCases": "1/4",
+    "byDifficulty": {
+      "easy": "6/6",
+      "medium": "8/8",
+      "hard": "2/4",
+      "memory": "2/2",
+      "edge": "3/3"
+    }
+  },
+  "rows": [
+    {
+      "id": "t01",
+      "difficulty": "easy",
+      "language": "en",
+      "expected": "compare_earnings",
+      "actual": "compare_earnings, compare_earnings",
+      "firstArgs": {
+        "occupationGroups": [
+          "Professionals"
+        ],
+        "countries": [
+          "DE",
+          "AT"
+        ]
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 1621
+    },
+    {
+      "id": "t02",
+      "difficulty": "easy",
+      "language": "de",
+      "expected": "search_jobs",
+      "actual": "search_jobs",
+      "firstArgs": {
+        "what": "Pflegefachkraft",
+        "where": "Hamburg",
+        "maxResults": 5
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 765
+    },
+    {
+      "id": "t03",
+      "difficulty": "easy",
+      "language": "de",
+      "expected": "analyze_resume",
+      "actual": "analyze_resume",
+      "firstArgs": {
+        "resumeText": "[187 chars]"
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 1068
+    },
+    {
+      "id": "t04",
+      "difficulty": "easy",
+      "language": "de",
+      "expected": "get_skills_outlook",
+      "actual": "get_skills_outlook",
+      "firstArgs": {
+        "rankBy": "netIncrease",
+        "only": "onTheRise"
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 779
+    },
+    {
+      "id": "t05",
+      "difficulty": "medium",
+      "language": "de",
+      "expected": "compare_earnings",
+      "actual": "compare_earnings",
+      "firstArgs": {
+        "occupationGroups": [
+          "Plant and machine operators and assemblers"
+        ],
+        "countries": [
+          "PL",
+          "CZ"
+        ]
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 961
+    },
+    {
+      "id": "t06",
+      "difficulty": "medium",
+      "language": "de",
+      "expected": "search_knowledge_base",
+      "actual": "search_knowledge_base",
+      "firstArgs": {
+        "query": "labour market fluctuation employers Germany 2025"
+      },
+      "toolCorrect": true,
+      "argsCorrect": false,
+      "argFailures": [
+        "economy: expected \"Germany\", got undefined"
+      ],
+      "falseToolCall": false,
+      "ms": 787
+    },
+    {
+      "id": "t07",
+      "difficulty": "medium",
+      "language": "de",
+      "expected": "search_jobs",
+      "actual": "search_jobs",
+      "firstArgs": {
+        "what": "Data Science",
+        "where": "München",
+        "maxResults": 5
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 811
+    },
+    {
+      "id": "t08",
+      "difficulty": "medium",
+      "language": "en",
+      "expected": "search_knowledge_base",
+      "actual": "search_knowledge_base",
+      "firstArgs": {
+        "query": "Japan employers workforce adaptation AI"
+      },
+      "toolCorrect": true,
+      "argsCorrect": false,
+      "argFailures": [
+        "economy: expected \"Japan\", got undefined"
+      ],
+      "falseToolCall": false,
+      "ms": 769
+    },
+    {
+      "id": "t09",
+      "difficulty": "hard",
+      "language": "de",
+      "expected": "search_knowledge_base | compare_earnings | get_jobs_outlook",
+      "actual": "get_jobs_outlook, get_skills_outlook",
+      "firstArgs": {
+        "list": "fastestGrowing",
+        "job": "Data Scientists"
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 1304
+    },
+    {
+      "id": "t10",
+      "difficulty": "hard",
+      "language": "de",
+      "expected": "search_knowledge_base | compare_earnings",
+      "actual": "get_jobs_outlook, compare_earnings",
+      "firstArgs": {
+        "list": "fastestGrowing",
+        "job": "Nursing Professionals"
+      },
+      "toolCorrect": false,
+      "argsCorrect": false,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 1113
+    },
+    {
+      "id": "t11",
+      "difficulty": "hard",
+      "language": "de",
+      "expected": "compare_earnings",
+      "actual": "compare_earnings",
+      "firstArgs": {
+        "occupationGroups": [
+          "Professionals",
+          "Technicians and associate professionals"
+        ],
+        "countries": [
+          "DE"
+        ]
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 799
+    },
+    {
+      "id": "t12",
+      "difficulty": "hard",
+      "language": "de",
+      "expected": "none",
+      "actual": "search_jobs",
+      "firstArgs": {
+        "what": "Softwareentwickler",
+        "where": "Wien",
+        "maxResults": 5
+      },
+      "toolCorrect": false,
+      "argsCorrect": false,
+      "argFailures": [],
+      "falseToolCall": true,
+      "ms": 992
+    },
+    {
+      "id": "t13",
+      "difficulty": "memory",
+      "language": "de",
+      "expected": "compare_earnings",
+      "actual": "compare_earnings",
+      "firstArgs": {
+        "occupationGroups": [
+          "Craft and related trades workers"
+        ],
+        "countries": [
+          "AT",
+          "DE"
+        ]
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 801
+    },
+    {
+      "id": "t14",
+      "difficulty": "memory",
+      "language": "de",
+      "expected": "search_jobs",
+      "actual": "search_jobs",
+      "firstArgs": {
+        "what": "Data Scientist",
+        "where": "Frankfurt am Main",
+        "maxResults": 5
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 830
+    },
+    {
+      "id": "t15",
+      "difficulty": "edge",
+      "language": "de",
+      "expected": "none",
+      "actual": "none",
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 933
+    },
+    {
+      "id": "t16",
+      "difficulty": "edge",
+      "language": "de",
+      "expected": "none",
+      "actual": "none",
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 818
+    },
+    {
+      "id": "t17",
+      "difficulty": "edge",
+      "language": "de",
+      "expected": "none",
+      "actual": "none",
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 1210
+    },
+    {
+      "id": "t18",
+      "difficulty": "easy",
+      "language": "en",
+      "expected": "get_skills_outlook",
+      "actual": "get_skills_outlook",
+      "firstArgs": {
+        "rankBy": "netIncrease",
+        "only": "onTheRise"
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 745
+    },
+    {
+      "id": "t19",
+      "difficulty": "medium",
+      "language": "de",
+      "expected": "get_skills_outlook",
+      "actual": "get_skills_outlook",
+      "firstArgs": {
+        "rankBy": "netIncrease",
+        "only": "declining"
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 843
+    },
+    {
+      "id": "t20",
+      "difficulty": "medium",
+      "language": "de",
+      "expected": "search_knowledge_base",
+      "actual": "search_knowledge_base",
+      "firstArgs": {
+        "query": "environmental stewardship importance Future of Jobs Report 2025"
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 953
+    },
+    {
+      "id": "t21",
+      "difficulty": "easy",
+      "language": "de",
+      "expected": "get_jobs_outlook",
+      "actual": "get_jobs_outlook",
+      "firstArgs": {
+        "list": "largestDecline"
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 676
+    },
+    {
+      "id": "t22",
+      "difficulty": "medium",
+      "language": "en",
+      "expected": "get_jobs_outlook",
+      "actual": "get_jobs_outlook",
+      "firstArgs": {
+        "list": "fastestGrowing"
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 1105
+    },
+    {
+      "id": "t23",
+      "difficulty": "medium",
+      "language": "de",
+      "expected": "search_knowledge_base",
+      "actual": "search_knowledge_base",
+      "firstArgs": {
+        "query": "decline of office workers and clerical support jobs"
+      },
+      "toolCorrect": true,
+      "argsCorrect": true,
+      "argFailures": [],
+      "falseToolCall": false,
+      "ms": 760
+    }
+  ]
+}
