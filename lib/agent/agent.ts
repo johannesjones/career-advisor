@@ -54,12 +54,25 @@ export function createCareerAgent(deps: AgentDeps = {}) {
 
 export type CareerAgent = ReturnType<typeof createCareerAgent>;
 
-let agent: CareerAgent | undefined;
+// One agent and checkpointer per process, kept on globalThis so Next.js dev reloads do not drop conversations.
+// The in-memory checkpointer keeps every thread until it is reset or the process ends.
+const shared = globalThis as typeof globalThis & { __careerAgent?: { agent: CareerAgent; checkpointer: MemorySaver } };
 
-// One agent per process; its in-memory checkpointer keeps every thread until the process ends.
+function getShared() {
+  if (!shared.__careerAgent) {
+    const checkpointer = new MemorySaver();
+    shared.__careerAgent = { agent: createCareerAgent({ checkpointer }), checkpointer };
+  }
+  return shared.__careerAgent;
+}
+
 export function getAgent(): CareerAgent {
-  agent ??= createCareerAgent();
-  return agent;
+  return getShared().agent;
+}
+
+// Removes a conversation (and any résumé pasted in it) from memory.
+export async function resetThread(threadId: string): Promise<void> {
+  await getShared().checkpointer.deleteThread(threadId);
 }
 
 export type ToolCallRecord = {
@@ -69,6 +82,8 @@ export type ToolCallRecord = {
   ok: boolean;
   summary: string;
   error?: string;
+  caveats?: string[];
+  details?: Record<string, unknown>; // UI-safe subset of the tool result (no report text)
 };
 
 export type TokenUsage = { inputTokens: number; outputTokens: number };
@@ -100,7 +115,41 @@ export function redactArgs(name: string, args: Record<string, unknown>): Record<
   return { ...args, resumeText: `[résumé, ${args.resumeText.length} characters]` };
 }
 
-type ParsedToolResult = { ok?: boolean; data?: Record<string, unknown>; sources?: ToolSource[]; error?: string };
+type ParsedToolResult = { ok?: boolean; data?: Record<string, unknown>; sources?: ToolSource[]; caveats?: string[]; error?: string };
+
+// The parts of a tool result the UI shows in its tool card. Report passages are left out (sources cover them).
+export function toolDetails(name: string, result: ParsedToolResult): Record<string, unknown> | undefined {
+  const d = result.data;
+  if (!result.ok || !d) return undefined;
+  switch (name) {
+    case "search_knowledge_base": {
+      const chunks = (d.chunks as { page: number; section?: string; subsection?: string; economy?: string }[] | undefined) ?? [];
+      return { filter: d.filter ?? null, passages: chunks.map(({ page, section, subsection, economy }) => ({ page, section: subsection ?? section, economy })) };
+    }
+    case "search_jobs":
+      return { totalFound: d.totalFound, jobs: d.jobs };
+    case "compare_earnings":
+      return { year: d.year, unit: d.unit, earnings: d.earnings };
+    case "analyze_resume": {
+      type Finding = { skill: string; netIncrease2025_2030: number; evidence?: string; citations?: { page: number }[] };
+      const slim = (key: string) =>
+        ((d[key] as Finding[] | undefined) ?? []).map((f) => ({
+          skill: f.skill,
+          netIncrease: f.netIncrease2025_2030,
+          evidence: f.evidence,
+          pages: [...new Set((f.citations ?? []).map((c) => c.page))].sort((a, b) => a - b),
+        }));
+      return {
+        skillsOnTheRisePresent: slim("skillsOnTheRisePresent"),
+        skillsOnTheRiseMissing: slim("skillsOnTheRiseMissing"),
+        presentWithNetDecline: slim("presentWithNetDecline"),
+        otherMatchedSkills: slim("otherMatchedSkills"),
+      };
+    }
+    default:
+      return undefined;
+  }
+}
 
 function parseToolContent(content: unknown): ParsedToolResult {
   try {
@@ -160,7 +209,7 @@ class UsageCounter extends BaseCallbackHandler {
 }
 
 function sourceKey(s: ToolSource) {
-  return `${s.title}|${s.url ?? ""}|${s.page ?? ""}`;
+  return `${s.title}|${s.page ?? s.url ?? ""}`;
 }
 
 const textOf = (content: unknown): string =>
@@ -171,7 +220,12 @@ const textOf = (content: unknown): string =>
       : "";
 
 // Runs one user turn and yields progress events; the last event carries the full result.
-export async function* streamTurn(threadId: string, userMessage: string, careerAgent: CareerAgent = getAgent()): AsyncGenerator<AgentEvent> {
+export async function* streamTurn(
+  threadId: string,
+  userMessage: string,
+  careerAgent: CareerAgent = getAgent(),
+  signal?: AbortSignal,
+): AsyncGenerator<AgentEvent> {
   const message = userMessage.trim();
   if (!message) throw new Error("Message must not be empty.");
 
@@ -191,6 +245,7 @@ export async function* streamTurn(threadId: string, userMessage: string, careerA
       recursionLimit: LIMITS.recursionLimit,
       streamMode: ["updates", "messages"],
       callbacks: [usageCounter],
+      signal,
     },
   );
 
@@ -230,6 +285,8 @@ export async function* streamTurn(threadId: string, userMessage: string, careerA
               ok: parsed.ok === true,
               summary: summarizeToolResult(started.name, parsed),
               ...(parsed.ok ? {} : { error: parsed.error ?? "unknown error" }),
+              ...(parsed.caveats?.length ? { caveats: parsed.caveats } : {}),
+              ...(toolDetails(started.name, parsed) ? { details: toolDetails(started.name, parsed) } : {}),
             };
             for (const s of parsed.sources ?? []) sources.set(sourceKey(s), s);
             toolCalls.push(record);

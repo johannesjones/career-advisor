@@ -31,7 +31,14 @@ test("search_knowledge_base passes the economy as a profile filter and delimits 
   assert.match(result.data!.chunks[0].text, /^<document ref="1" page="140">\nLabour-market churn/);
   // retrieved text cannot close or open the delimiter tags
   assert.equal(result.data!.chunks[1].text.match(/<\/?document/g)!.length, 2);
-  assert.deepEqual(result.sources, [{ title: "World Economic Forum, Future of Jobs Report 2025", page: 140 }]);
+  assert.deepEqual(result.sources, [
+    {
+      title: "World Economic Forum, Future of Jobs Report 2025",
+      page: 140,
+      section: "Economy profiles · Economy profile: Germany",
+      url: "https://reports.weforum.org/docs/WEF_Future_of_Jobs_Report_2025.pdf#page=140",
+    },
+  ]);
 });
 
 test("search_knowledge_base reports no results as ok: false", async () => {

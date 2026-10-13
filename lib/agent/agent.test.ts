@@ -38,6 +38,8 @@ test("streamTurn yields tool events in order and a result with tool calls and so
     args: { what: "Koch", where: "Berlin" },
     ok: true,
     summary: "1 of 12 jobs",
+    caveats: ["Germany only."],
+    details: { totalFound: 12, jobs: [{ title: "Koch (m/w/d)", refnr: "1" }] },
   });
   assert.deepEqual(done.result.sources, [{ title: "Bundesagentur für Arbeit, Jobsuche", url: "https://www.arbeitsagentur.de/jobsuche/" }]);
   assert.equal(done.result.usage.modelCalls, 2);

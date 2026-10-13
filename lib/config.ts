@@ -5,6 +5,8 @@ export const config = {
   embeddingModel: "openai/text-embedding-3-small",
   chroma: { host: "localhost", port: 8000 },
   collectionName: "wef_future_of_jobs_2025",
+  // Public copy of the ingested PDF (same SHA-256 as data/raw, checked 2026-10-13); "#page=N" opens the page in browser PDF viewers.
+  reportPdfUrl: "https://reports.weforum.org/docs/WEF_Future_of_Jobs_Report_2025.pdf",
   // Multi-Query defaults (decided in Phase 2a, see IMPLEMENTATION_PLAN.md): paraphrase prompt, no HyDE.
   queryStyle: "paraphrase",
   useHyde: false,
