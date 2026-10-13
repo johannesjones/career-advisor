@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { searchJobs } from "@/lib/tools/search-jobs";
+import { locationRecognised, searchJobs } from "@/lib/tools/search-jobs";
 
 // Real v6 response recorded on 2026-10-12 (facets removed to keep the file small).
 const fixture = readFileSync("lib/tools/fixtures/jobsuche-v6-pflegefachkraft-muenchen.json", "utf8");
@@ -57,6 +57,53 @@ test("search_jobs reports an unknown location", async () => {
   const result = await searchJobs({ what: "Pflege", where: "Xyzqwertystadt" }, fakeFetch(200, invalid));
   assert.equal(result.ok, false);
   assert.match(result.error!, /not recognised/);
+});
+
+// Real v6 responses recorded on 2026-10-13 for was=Koch: "Wien" is corrected to the German village "Sien" (radius search,
+// 13 unrelated listings), "London" is rejected (suchmodus UNGUELTIG).
+const wien = readFileSync("lib/tools/fixtures/jobsuche-v6-koch-wien.json", "utf8");
+const london = readFileSync("lib/tools/fixtures/jobsuche-v6-koch-london.json", "utf8");
+
+test("search_jobs fails for Wien instead of returning listings from the place the API substituted", async () => {
+  assert.ok(JSON.parse(wien).ergebnisliste.length > 0, "the recorded response does contain listings");
+  const result = await searchJobs({ what: "Koch", where: "Wien" }, fakeFetch(200, wien));
+  assert.equal(result.ok, false);
+  assert.equal(result.data, undefined);
+  assert.equal(result.error, "The location 'Wien' was not recognised as a place in Germany. The job search covers Germany only.");
+  assert.match(result.caveats!.at(-1)!, /near 'Sien' instead/);
+});
+
+test("search_jobs fails for London (suchmodus UNGUELTIG)", async () => {
+  const result = await searchJobs({ what: "Koch", where: "London" }, fakeFetch(200, london));
+  assert.equal(result.ok, false);
+  assert.equal(result.error, "The location 'London' was not recognised as a place in Germany. The job search covers Germany only.");
+});
+
+test("search_jobs accepts a location the API confirms (recorded München response)", async () => {
+  const result = await searchJobs({ what: "Pflegefachkraft", where: "München" }, fakeFetch(200, fixture));
+  assert.equal(result.ok, true);
+  assert.ok(result.data!.jobs.length > 0);
+});
+
+test("locationRecognised compares the requested place with the API's cleaned place name", () => {
+  // pairs observed with real requests on 2026-10-13: [requested, bereinigterOrt]
+  const accepted = [
+    ["Köln", "Köln"],
+    ["berlin", "Berlin"],
+    ["Berlin-Mitte", "Berlin"],
+    ["Frankfurt", "Frankfurt am Main"],
+    ["Freiburg", "Freiburg im Breisgau"],
+    ["Halle (Saale)", "Halle (Saale)"],
+    ["50667", "50667"],
+  ];
+  const rejected = [
+    ["Wien", "Sien"],
+    ["Paris", "Parin"],
+    ["St. Augustin", "St. Goarshausen"],
+  ];
+  for (const [where, ort] of accepted) assert.equal(locationRecognised(where, { suchmodus: "UMKREISSUCHE", bereinigterOrt: ort }), true, where);
+  for (const [where, ort] of rejected) assert.equal(locationRecognised(where, { suchmodus: "UMKREISSUCHE", bereinigterOrt: ort }), false, where);
+  assert.equal(locationRecognised("London", { suchmodus: "UNGUELTIG" }), false);
 });
 
 test("search_jobs turns HTTP errors and timeouts into ok: false", async () => {

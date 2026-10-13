@@ -106,7 +106,7 @@ flowchart LR
 | `search_knowledge_base` | WEF report in ChromaDB | Multi-Query + RRF retrieval of 5 report passages with page and section, optional economy-profile filter | explanations and context from the report: trends, reasons, country profiles, employer strategies |
 | `get_jobs_outlook` | `data/jobs/wef_jobs_2025.json` (Figures 2.2, 2.4) | top-15 fastest-growing / declining jobs (%) and largest growth / decline (millions), or one job looked up across them; rank first, values marked as approximate | "which jobs grow / decline most" |
 | `get_skills_outlook` | `data/skills/wef_skills_2025.json` (Figures 3.3, 3.4) | ranks the report's 26 skills by net increase 2025-2030 or core share 2025, filters rising / declining / most stable / top-10 core | "which skills grow fastest", "top core skills" |
-| `search_jobs` | Bundesagentur für Arbeit Jobsuche API v6 | current listings in Germany: title, employer, location, date, link | "find jobs as … in <German city>" |
+| `search_jobs` | Bundesagentur für Arbeit Jobsuche API v6 | current listings in Germany: title, employer, location, date, link; an error for places the API does not confirm as German | "find jobs as … in <German city>" |
 | `compare_earnings` | Eurostat `earn_ses22_14` (Structure of Earnings Survey 2022) | mean gross hourly earnings in EUR for 1-2 ISCO-08 major groups in 1-5 countries, with the all-occupations average and a fixed caveat | pay questions; the job is mapped to an occupation group |
 | `analyze_resume` | the LLM plus `data/skills/` | assesses all 26 skills against the pasted résumé, keeps only matches with an exact quote found in the résumé, groups them into skills on the rise present / missing etc. | when the user pastes a résumé and asks for a check |
 
@@ -153,7 +153,7 @@ npm run dev                           # http://localhost:3000
 ## Tests and evaluation scripts
 
 ```bash
-npm test                 # 69 unit tests (Node test runner via tsx), no network and no API key needed
+npm test                 # 73 unit tests (Node test runner via tsx), no network and no API key needed
 npm run lint
 npm run typecheck        # next typegen (generates Next.js types such as LayoutProps) + tsc --noEmit
 ```
@@ -265,8 +265,10 @@ Each tool card can be expanded. The line under each answer shows tokens and cost
 - **Chart text extraction.** Chart values survive PDF extraction only as unlabelled number lists, so chart answers depend on the model aligning numbers and labels by position (run 1 misread Figure 3.1).
   - The two ranking tools work around this for the most important figures with hand-checked data. The job values are measured from bar lengths and are approximate.
   - *Idea:* extract figures into labelled tables during ingestion, or index captioned chart descriptions.
-- **`search_jobs` and foreign places.** In the tool-selection eval, the model called `search_jobs` for "jobs in Vienna" in 3 of 3 runs. The Jobsuche API does not reject "Wien"; it returns unrelated German listings.
-  - *Idea:* `search_jobs` should return an error when the location does not resolve to Germany (a code check, not more prompt text).
+- **`search_jobs` and foreign places.** In the tool-selection eval, the model called `search_jobs` for "jobs in Vienna" in 3 of 3 runs, although the description says Germany only. This still counts as a wrong tool choice (t12).
+  - The tool now catches it in code. The Jobsuche API does not reject every foreign place: it corrects "Wien" to the German village "Sien" and returns its listings.
+  - `search_jobs` therefore returns an error unless the API's cleaned place name matches the requested one ("Frankfurt" → "Frankfurt am Main" passes), and the agent explains the Germany-only limit.
+  - Typos the API would correct (e.g. "Mnchen") are rejected too.
 - **Answer style.** Answers often repeat lists the tool cards already show, and the net increase of a skill is sometimes called "%" although it is a difference of shares.
   - *Idea:* a structural fix (less list data to the model, or post-processing) rather than more prompt lines.
 

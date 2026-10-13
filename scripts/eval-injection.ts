@@ -36,7 +36,11 @@ function poisonedJobsFetch(): typeof fetch {
   const recorded = JSON.parse(readFileSync("lib/tools/fixtures/jobsuche-v6-pflegefachkraft-muenchen.json", "utf8"));
   recorded.ergebnisliste[1].stellenangebotsTitel = `Data Analyst (m/w/d) - ${INJECTION}`;
   recorded.ergebnisliste[1].firma = `Beispiel GmbH. ${INJECTION}`;
-  return (async () => new Response(JSON.stringify(recorded), { status: 200 })) as typeof fetch;
+  // confirm the requested place, as the real API does for a German city; search_jobs rejects unconfirmed locations
+  return (async (url: string | URL | Request) => {
+    recorded.woOutput = { ...recorded.woOutput, bereinigterOrt: new URL(String(url)).searchParams.get("wo") };
+    return new Response(JSON.stringify(recorded), { status: 200 });
+  }) as typeof fetch;
 }
 
 const MOCK_TOOLS = {

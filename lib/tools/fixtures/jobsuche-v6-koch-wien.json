@@ -1,0 +1,347 @@
+{
+  "ergebnisliste": [
+    {
+      "stellenangebotsart": "ARBEIT",
+      "stellenangebotsTitel": "Koch  (m/w/d)",
+      "quereinstiegGeeignet": false,
+      "arbeitszeitVollzeit": true,
+      "eintrittszeitraum": {
+        "von": "2026-10-10"
+      },
+      "verguetungsangabe": "KEINE_ANGABEN",
+      "vertragsdauer": "UNBEFRISTET",
+      "istGeringfuegigeBeschaeftigung": false,
+      "stellenlokationen": [
+        {
+          "adresse": {
+            "plz": "55743",
+            "ort": "Idar-Oberstein",
+            "region": "RHEINLAND_PFALZ",
+            "land": "DEUTSCHLAND"
+          },
+          "breite": 49.720490446,
+          "laenge": 7.342708291
+        }
+      ],
+      "veroeffentlichungszeitraum": {
+        "von": "2026-10-09"
+      },
+      "datumErsteVeroeffentlichung": "2026-10-09",
+      "aenderungsdatum": "2026-10-09T17:36:11.510",
+      "hauptberuf": "Beikoch/-köchin",
+      "alternativBeruf1": "Koch/Köchin",
+      "alternativBeruf2": "Spezialitätenkoch/-köchin",
+      "firma": "Findehotelpersonal GmbH",
+      "arbeitgeberKundennummerHash": "Vmo21MtEKFdo30upPV1eMh2xhPQBolJebikLpgGGnQQ=",
+      "referenznummer": "15284-k44754.64880-S",
+      "entfernung": 12,
+      "alleBerufe": [
+        "Koch/Köchin",
+        "Beikoch/-köchin",
+        "Spezialitätenkoch/-köchin"
+      ]
+    },
+    {
+      "stellenangebotsart": "ARBEIT",
+      "stellenangebotsTitel": "Koch (m/w/d) gesucht",
+      "arbeitszeitSchichtNachtWochenende": false,
+      "arbeitszeitTeilzeitAbend": false,
+      "arbeitszeitTeilzeitNachmittag": false,
+      "arbeitszeitTeilzeitVormittag": false,
+      "arbeitszeitTeilzeitFlexibel": false,
+      "arbeitszeitVollzeit": true,
+      "eintrittszeitraum": {
+        "von": "2026-09-11"
+      },
+      "verguetungsangabe": "KEINE_ANGABEN",
+      "vertragsdauer": "UNBEFRISTET",
+      "stellenlokationen": [
+        {
+          "adresse": {
+            "strasse": "Burgstr.",
+            "hausnummer": "12",
+            "plz": "66871",
+            "ort": "Thallichtenberg",
+            "region": "RHEINLAND_PFALZ",
+            "land": "DEUTSCHLAND"
+          },
+          "breite": 49.555737,
+          "laenge": 7.3571445
+        }
+      ],
+      "veroeffentlichungszeitraum": {
+        "von": "2026-05-04"
+      },
+      "datumErsteVeroeffentlichung": "2026-04-08",
+      "aenderungsdatum": "2026-09-11T11:05:01.147",
+      "hauptberuf": "Koch/Köchin",
+      "alternativBeruf1": "Sous-Chef/in",
+      "firma": "Maria Klein - Burgrestaurant",
+      "arbeitgeberKundennummerHash": "WyN83n66FDMLGXNtKQJnjkAe8eiJo42bE3nJzKTiS64=",
+      "referenznummer": "10000-1206103045-S",
+      "entfernung": 19,
+      "alleBerufe": [
+        "Koch/Köchin",
+        "Sous-Chef/in"
+      ]
+    },
+    {
+      "stellenangebotsart": "ARBEIT",
+      "stellenangebotsTitel": "Koch/Köchin oder Küchenhilfe (m/w/d)",
+      "arbeitszeitSchichtNachtWochenende": false,
+      "arbeitszeitTeilzeitAbend": false,
+      "arbeitszeitTeilzeitNachmittag": false,
+      "arbeitszeitTeilzeitVormittag": false,
+      "arbeitszeitTeilzeitFlexibel": false,
+      "arbeitszeitVollzeit": true,
+      "eintrittszeitraum": {
+        "von": "2026-10-01"
+      },
+      "verguetungsangabe": "KEINE_ANGABEN",
+      "vertragsdauer": "UNBEFRISTET",
+      "istGeringfuegigeBeschaeftigung": false,
+      "stellenlokationen": [
+        {
+          "adresse": {
+            "strasse": "Erlenhöhe",
+            "hausnummer": "2",
+            "plz": "66871",
+            "ort": "Konken",
+            "region": "RHEINLAND_PFALZ",
+            "land": "DEUTSCHLAND"
+          },
+          "breite": 49.512744,
+          "laenge": 7.37046
+        }
+      ],
+      "veroeffentlichungszeitraum": {
+        "von": "2026-09-01"
+      },
+      "datumErsteVeroeffentlichung": "2026-09-01",
+      "aenderungsdatum": "2026-10-01T11:28:35.739",
+      "hauptberuf": "Koch/Köchin",
+      "alternativBeruf1": "Großküchenkoch/-köchin",
+      "alternativBeruf2": "Helfer/in - Küche",
+      "firma": "Peter Braun Fleisch & Wurst GmbH &Co . KG",
+      "arbeitgeberKundennummerHash": "133Fy8GYStb53yCIUKnCpynR_lGoRColmofAjHwWAAU=",
+      "referenznummer": "10000-1207677534-S",
+      "entfernung": 22,
+      "alleBerufe": [
+        "Koch/Köchin",
+        "Großküchenkoch/-köchin",
+        "Helfer/in - Küche"
+      ]
+    }
+  ],
+  "maxErgebnisse": 13,
+  "page": 1,
+  "size": 3,
+  "woOutput": {
+    "bereinigterOrt": "Sien",
+    "suchmodus": "UMKREISSUCHE",
+    "koordinaten": [
+      {
+        "lat": 49.6952904,
+        "lon": 7.5020745
+      }
+    ]
+  },
+  "facetten": {
+    "verguetung": {
+      "counts": {
+        "jahr": 1,
+        "stunde": 2
+      },
+      "maxCount": 13
+    },
+    "befristung": {
+      "counts": {
+        "2": 10,
+        "3": 3
+      },
+      "maxCount": 13
+    },
+    "externestellenboersen": {
+      "counts": {
+        "false": 13
+      },
+      "maxCount": 13
+    },
+    "behinderung": {
+      "counts": {
+        "false": 8
+      },
+      "maxCount": 13
+    },
+    "pav": {
+      "counts": {
+        "false": 12,
+        "true": 1
+      },
+      "maxCount": 13
+    },
+    "berufsfeld": {
+      "counts": {
+        "Hauswirtschaft und Verbraucherberatung": 1,
+        "Speisenzubereitung": 12
+      },
+      "maxCount": 13
+    },
+    "topberuf": {
+      "counts": {
+        "Koch/Köchin": 13,
+        "Großküchenkoch/-köchin": 3
+      },
+      "scores": {
+        "Koch/Köchin": 1001920,
+        "Großküchenkoch/-köchin": 669606
+      },
+      "maxCount": 13
+    },
+    "arbeitsort": {
+      "counts": {
+        "Thallichtenberg": 1,
+        "Konken": 1,
+        "Wolfstein, Pfalz": 1,
+        "Schwollen": 1,
+        "Baumholder": 1,
+        "Bad Sobernheim": 4,
+        "Hochstetten-Dhaun": 1,
+        "Idar-Oberstein": 3
+      },
+      "maxCount": 13
+    },
+    "ausbildungsart": {
+      "counts": {
+        "0": 3
+      },
+      "maxCount": 13
+    },
+    "veroeffentlichtseit": {
+      "counts": {
+        "14": 3,
+        "28": 3,
+        "7": 2,
+        "alle": 13
+      },
+      "maxCount": 13
+    },
+    "schulbildung": {
+      "counts": {
+        "0": 10,
+        "1": 10,
+        "11": 10,
+        "12": 13,
+        "2": 13,
+        "3": 13,
+        "4": 13,
+        "5": 13,
+        "6": 13
+      },
+      "maxCount": 13
+    },
+    "arbeitsort_plz": {
+      "counts": {
+        "55566": 4,
+        "55606": 1,
+        "55743": 2,
+        "55767": 1,
+        "55774": 1,
+        "66871": 2,
+        "67752": 1
+      },
+      "maxCount": 13
+    },
+    "arbeitgeber": {
+      "counts": {
+        "Bollants Spa im Park Kurhaus Dhonau GmbH": 4,
+        "Findehotelpersonal GmbH": 1,
+        "Fissler GmbH": 1,
+        "Hans-Joachim Böß": 1,
+        "KOB GmbH": 1,
+        "Maria Klein - Burgrestaurant": 1,
+        "Peter Braun Fleisch & Wurst GmbH &Co . KG": 1,
+        "TEMPORA Zeitarbeit GmbH": 1,
+        "Wappensaal GbR Fritz Marco Fritz Oktaviano Monica": 1,
+        "tempora Personalservice GmbH": 1
+      },
+      "maxCount": 13
+    },
+    "beruf": {
+      "counts": {
+        "Beikoch/-köchin": 2,
+        "Diätkoch/-köchin": 1,
+        "Entremetier": 1,
+        "Großküchenkoch/-köchin": 3,
+        "Hauswirtschafter/in": 1,
+        "Helfer/in - Küche": 2,
+        "Koch/Köchin": 13,
+        "Servicekraft - Gastronomie und Gastgewerbe": 1,
+        "Sous-Chef/in": 1,
+        "Spezialitätenkoch/-köchin": 1
+      },
+      "maxCount": 13
+    },
+    "angebotsart": {
+      "counts": {
+        "1": 10,
+        "4": 3
+      },
+      "maxCount": 13
+    },
+    "quereinstieg": {
+      "counts": {
+        "false": 12,
+        "true": 1
+      },
+      "maxCount": 13
+    },
+    "branche": {
+      "counts": {
+        "10": 7,
+        "15": 1,
+        "17": 1,
+        "2": 1,
+        "27": 1,
+        "28": 2
+      },
+      "maxCount": 13
+    },
+    "arbeitszeit": {
+      "counts": {
+        "mj": 1,
+        "snw": 1,
+        "tz": 2,
+        "vz": 11
+      },
+      "maxCount": 13
+    },
+    "eintrittsdatum": {
+      "counts": {
+        "10_01_01-now": 9,
+        "26_10_01-26_11_01": 4,
+        "26_11_01-26_12_01": 1,
+        "27_08_01-27_09_01": 3
+      },
+      "maxCount": 13
+    },
+    "zeitarbeit": {
+      "counts": {
+        "false": 11,
+        "true": 2
+      },
+      "maxCount": 13
+    },
+    "topberufsfeld": {
+      "counts": {
+        "Speisenzubereitung": 12,
+        "Hauswirtschaft und Verbraucherberatung": 1
+      },
+      "scores": {
+        "Speisenzubereitung": 545990,
+        "Hauswirtschaft und Verbraucherberatung": 10791
+      },
+      "maxCount": 13
+    }
+  }
+}

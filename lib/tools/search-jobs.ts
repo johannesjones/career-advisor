@@ -60,6 +60,30 @@ export function toJob(job: ApiJob): Job | undefined {
   };
 }
 
+// "München" / "Muenchen" -> "muenchen", "Halle (Saale)" -> "hallesaale": lowercase letters and digits only.
+function placeKey(place: string): string {
+  return place
+    .toLowerCase()
+    .replace(/ä/g, "ae")
+    .replace(/ö/g, "oe")
+    .replace(/ü/g, "ue")
+    .replace(/ß/g, "ss")
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]/g, "");
+}
+
+// The API does not reject every foreign place: it corrects unknown names to a similar German one and searches there
+// (checked 2026-10-13: "Wien" -> "Sien", "Paris" -> "Parin", both suchmodus UMKREISSUCHE; "London" -> UNGUELTIG).
+// So the location counts as recognised only if the API's cleaned place name and the requested one agree, i.e. one
+// starts with the other ("Frankfurt" -> "Frankfurt am Main", "Berlin-Mitte" -> "Berlin", "50667" -> "50667").
+export function locationRecognised(where: string, woOutput: ApiResponse["woOutput"]): boolean {
+  if (!woOutput || woOutput.suchmodus === "UNGUELTIG") return false;
+  if (!woOutput.bereinigterOrt) return true; // nothing to compare; trust the API
+  const requested = placeKey(where);
+  const resolved = placeKey(woOutput.bereinigterOrt);
+  return requested.length > 0 && (resolved.startsWith(requested) || requested.startsWith(resolved));
+}
+
 function httpError(status: number): string {
   if (status === 401 || status === 403) return `Jobsuche API rejected the request (HTTP ${status}); the public API key may have changed.`;
   if (status === 429) return "Jobsuche API rate limit reached (HTTP 429); try again later.";
@@ -88,8 +112,12 @@ export async function searchJobs(
   if (!response.ok) return fail(httpError(response.status), CAVEATS);
 
   const body = (await response.json()) as ApiResponse;
-  if (body.woOutput?.suchmodus === "UNGUELTIG") {
-    return fail(`The location "${where}" was not recognised. Use a German city or postcode.`, CAVEATS);
+  if (!locationRecognised(where, body.woOutput)) {
+    const matched = body.woOutput?.bereinigterOrt;
+    return fail(
+      `The location '${where}' was not recognised as a place in Germany. The job search covers Germany only.`,
+      matched ? [...CAVEATS, `The job board would have searched near '${matched}' instead, so no listings are returned.`] : CAVEATS,
+    );
   }
   const jobs = (body.ergebnisliste ?? []).map(toJob).filter((j): j is Job => j !== undefined).slice(0, maxResults);
   const caveats = jobs.length === 0 ? [...CAVEATS, `No open positions found for "${what}" in ${where}.`] : CAVEATS;
