@@ -1,0 +1,600 @@
+{
+  "source": {
+    "report": "Future of Jobs Report 2025",
+    "publisher": "World Economic Forum",
+    "year": 2025,
+    "figures": {
+      "fastestGrowing": "Figure 2.2, p19 (top 15 by net growth, % of current workforce in the role, 2025-2030)",
+      "fastestDeclining": "Figure 2.2, p19 (top 15 by net decline, %)",
+      "largestGrowth": "Figure 2.4, p23 (top 15 by net job growth in absolute terms, millions of jobs, 2025-2030)",
+      "largestDecline": "Figure 2.4, p23 (top 15 by net job decline in absolute terms, millions)"
+    },
+    "method": "Order and job names as in the figures. The figures print no numbers, so each value was measured from the bar length in the PDF's vector graphics against the chart's gridlines (Figure 2.4 has a compressed axis above +15 million, handled piecewise). Precision about +/-0.2 units. Where the text states a number it is used instead (Farmworkers: 35 million, p22; measured 34.9). Cross-checks with the text: Postal Service Clerks, Bank Tellers and Data Entry Clerks as the fastest-declining roles (p6); Cashiers and Ticket Clerks and Administrative Assistants and Executive Secretaries as the largest absolute declines (p6).",
+    "extracted": "2026-10-13",
+    "fields": {
+      "rank": "primary fact: the position in the figure (1 = largest growth or largest decline)",
+      "value": "secondary: net growth in % of the role's current workforce (Figure 2.2) or net change in millions of jobs (Figure 2.4), 2025-2030",
+      "valueSource": "'measured from figure' = read from the bar length (approximate, about +/-0.2 units); 'stated in text' = number printed in the report text"
+    },
+    "checked": "All 60 names, the order and spot values checked by hand against the rendered Figures 2.2 (p19) and 2.4 (p23), 2026-10-13."
+  },
+  "fastestGrowing": [
+    {
+      "rank": 1,
+      "job": "Big Data Specialists",
+      "value": 112.5,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 2,
+      "job": "FinTech Engineers",
+      "value": 93.0,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 3,
+      "job": "AI and Machine Learning Specialists",
+      "value": 82.1,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 4,
+      "job": "Software and Applications Developers",
+      "value": 57.2,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 5,
+      "job": "Security Management Specialists",
+      "value": 52.9,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 6,
+      "job": "Data Warehousing Specialists",
+      "value": 48.6,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 7,
+      "job": "Autonomous and Electric Vehicle Specialists",
+      "value": 48.3,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 8,
+      "job": "UI and UX Designers",
+      "value": 47.7,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 9,
+      "job": "Light Truck or Delivery Services Drivers",
+      "value": 45.8,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 10,
+      "job": "Internet of Things Specialists",
+      "value": 42.3,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 11,
+      "job": "Data Analysts and Scientists",
+      "value": 41.3,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 12,
+      "job": "Environmental Engineers",
+      "value": 40.2,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 13,
+      "job": "Information Security Analysts",
+      "value": 38.9,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 14,
+      "job": "Devops Engineer",
+      "value": 37.9,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 15,
+      "job": "Renewable Energy Engineers",
+      "value": 37.5,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    }
+  ],
+  "fastestDeclining": [
+    {
+      "rank": 1,
+      "job": "Postal Service Clerks",
+      "value": -33.5,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 2,
+      "job": "Bank Tellers and Related Clerks",
+      "value": -30.8,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 3,
+      "job": "Data Entry Clerks",
+      "value": -25.7,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 4,
+      "job": "Cashiers and Ticket Clerks",
+      "value": -20.1,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 5,
+      "job": "Administrative Assistants and Executive Secretaries",
+      "value": -19.8,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 6,
+      "job": "Printing and Related Trades Workers",
+      "value": -19.6,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 7,
+      "job": "Accounting, Bookkeeping and Payroll Clerks",
+      "value": -17.6,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 8,
+      "job": "Material-Recording and Stock-Keeping Clerks",
+      "value": -15.6,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 9,
+      "job": "Transportation Attendants and Conductors",
+      "value": -14.2,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 10,
+      "job": "Door-To-Door Sales Workers, News and Street Vendors, and Related Workers",
+      "value": -13.9,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 11,
+      "job": "Graphic Designers",
+      "value": -12.1,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 12,
+      "job": "Claims Adjusters, Examiners, and Investigators",
+      "value": -11.4,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 13,
+      "job": "Legal Officials",
+      "value": -10.3,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 14,
+      "job": "Legal Secretaries",
+      "value": -10.2,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    },
+    {
+      "rank": 15,
+      "job": "Telemarketers",
+      "value": -10.2,
+      "unit": "percent",
+      "valueSource": "measured from figure",
+      "figure": "2.2",
+      "page": 19
+    }
+  ],
+  "largestGrowth": [
+    {
+      "rank": 1,
+      "job": "Farmworkers, Labourers, and Other Agricultural Workers",
+      "value": 35,
+      "unit": "millionJobs",
+      "valueSource": "stated in text",
+      "figure": "2.4",
+      "page": 22,
+      "measuredFromFigure": 34.9
+    },
+    {
+      "rank": 2,
+      "job": "Light Truck or Delivery Services Drivers",
+      "value": 9.8,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 3,
+      "job": "Software and Applications Developers",
+      "value": 6.7,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 4,
+      "job": "Building Framers, Finishers, and Related Trades Workers",
+      "value": 6.3,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 5,
+      "job": "Shop Salespersons",
+      "value": 4.3,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 6,
+      "job": "Food Processing and Related Trades Workers",
+      "value": 4.3,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 7,
+      "job": "Car, Van and Motorcycle Drivers",
+      "value": 4.1,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 8,
+      "job": "Nursing Professionals",
+      "value": 3.1,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 9,
+      "job": "Food and Beverage Serving Workers",
+      "value": 2.8,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 10,
+      "job": "General and Operations Managers",
+      "value": 2.4,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 11,
+      "job": "Social Work and Counselling Professionals",
+      "value": 2.0,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 12,
+      "job": "Project Managers",
+      "value": 1.9,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 13,
+      "job": "University and Higher Education Teachers",
+      "value": 1.9,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 14,
+      "job": "Secondary Education Teachers",
+      "value": 1.6,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 15,
+      "job": "Personal Care Aides",
+      "value": 1.6,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    }
+  ],
+  "largestDecline": [
+    {
+      "rank": 1,
+      "job": "Cashiers and Ticket Clerks",
+      "value": -13.6,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 2,
+      "job": "Administrative Assistants and Executive Secretaries",
+      "value": -6.1,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 3,
+      "job": "Building Caretakers, Cleaners and Housekeepers",
+      "value": -3.4,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 4,
+      "job": "Material-Recording and Stock-Keeping Clerks",
+      "value": -2.6,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 5,
+      "job": "Printing and Related Trades Workers",
+      "value": -2.0,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 6,
+      "job": "Accounting, Bookkeeping and Payroll Clerks",
+      "value": -1.6,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 7,
+      "job": "Accountants and Auditors",
+      "value": -0.8,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 8,
+      "job": "Transportation Attendants and Conductors",
+      "value": -0.7,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 9,
+      "job": "Security Guards",
+      "value": -0.6,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 10,
+      "job": "Bank Tellers and Related Clerks",
+      "value": -0.6,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 11,
+      "job": "Data Entry Clerks",
+      "value": -0.5,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 12,
+      "job": "Client Information and Customer Service Workers",
+      "value": -0.4,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 13,
+      "job": "Graphic Designers",
+      "value": -0.4,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 14,
+      "job": "Business Services and Administration Managers",
+      "value": -0.3,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    },
+    {
+      "rank": 15,
+      "job": "Claims Adjusters, Examiners, and Investigators",
+      "value": -0.2,
+      "unit": "millionJobs",
+      "valueSource": "measured from figure",
+      "figure": "2.4",
+      "page": 23
+    }
+  ],
+  "statements": [
+    {
+      "text": "Technology-related roles are the fastest-growing jobs in percentage terms, including Big Data Specialists, Fintech Engineers, AI and Machine Learning Specialists and Software and Application Developers; green and energy transition roles such as Autonomous and Electric Vehicle Specialists, Environmental Engineers and Renewable Energy Engineers also feature.",
+      "page": 6
+    },
+    {
+      "text": "Frontline job roles are predicted to see the largest growth in absolute terms, including Farmworkers, Delivery Drivers, Construction Workers, Salespersons and Food Processing Workers; care economy jobs and education roles are also expected to grow significantly.",
+      "page": 6
+    },
+    {
+      "text": "Clerical and Secretarial Workers, including Cashiers and Ticket Clerks and Administrative Assistants and Executive Secretaries, are expected to see the largest decline in absolute numbers; the fastest-declining roles include Postal Service Clerks, Bank Tellers and Data Entry Clerks.",
+      "page": 6
+    },
+    {
+      "text": "The fastest-growing roles in percentage terms are driven by technological developments such as AI, robotics and increasing digital access.",
+      "page": 19
+    },
+    {
+      "text": "Broadening digital access, AI and information processing technologies, and robots and autonomous systems are the primary drivers of the decline of clerical roles; ageing and declining working-age populations and slower economic growth also contribute.",
+      "page": 20
+    },
+    {
+      "text": "Farmworkers top the list of the largest growing job roles and are expected to see 35 million more jobs by 2030, driven by green transition trends, broadening digital access and rising cost of living.",
+      "page": 22
+    },
+    {
+      "text": "Clerical and Secretarial Workers are among the job categories predicted to see the largest net job decline in absolute terms.",
+      "page": 22
+    }
+  ]
+}
