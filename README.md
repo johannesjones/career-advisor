@@ -130,16 +130,17 @@ npm ci                                # exact versions from package-lock.json
 cp .env.example .env.local            # then set OPENROUTER_API_KEY in .env.local
 
 mkdir -p data/raw                     # the report PDF is not in the repo (licence, see below)
-curl -L -o data/raw/WEF_Future_of_Jobs_Report_2025.pdf \
+curl -fL -A "Mozilla/5.0" -o data/raw/WEF_Future_of_Jobs_Report_2025.pdf \
   https://reports.weforum.org/docs/WEF_Future_of_Jobs_Report_2025.pdf
 shasum -a 256 data/raw/WEF_Future_of_Jobs_Report_2025.pdf   # f25987c0…1271 is the ingested file
 
 npm run chroma                        # terminal 2: local Chroma server on port 8000, data in data/chroma/; keep it running
 
-npm run ingest                        # back in terminal 1: 895 chunks, about 1 minute, embedding cost < $0.01
+npm run ingest                        # back in terminal 1: 895 chunks, about 20 s, embedding cost < $0.01
 npm run dev                           # http://localhost:3000
 ```
 
+- **Downloading the PDF:** the server answers curl's default user agent with a 504 error page, hence `-A`; `-f` makes curl fail instead of saving that page as the PDF. Opening the URL in a browser and saving the file to `data/raw/` works as well.
 - **Production build instead of `npm run dev`:** `npm run build && npm start`.
 - **Chroma must be running for the app:** without it, `search_knowledge_base` returns a readable error and the other tools keep working (screenshot 07).
 - **Re-ingesting:** `npm run ingest -- --reset` re-creates the collection; `--dry-run` only loads and splits.
@@ -154,7 +155,7 @@ npm run dev                           # http://localhost:3000
 ```bash
 npm test                 # 69 unit tests (Node test runner via tsx), no network and no API key needed
 npm run lint
-npx tsc --noEmit
+npm run typecheck        # next typegen (generates Next.js types such as LayoutProps) + tsc --noEmit
 ```
 
 All eval scripts call OpenRouter (they cost cents). The ones marked "Chroma" need `npm run chroma` and an ingested collection.

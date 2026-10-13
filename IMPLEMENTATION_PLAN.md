@@ -19,7 +19,7 @@ flowchart LR
     UI[Next.js UI] --> V[Input validation]
     V --> A["Agent + LLM<br/>via OpenRouter"]
     A <--> KB["Tool: search_knowledge_base"]
-    A <--> T["Domain tools<br/>search_jobs, compare_earnings, analyze_resume"]
+    A <--> T["Domain tools<br/>search_jobs, compare_earnings, analyze_resume,<br/>get_skills_outlook, get_jobs_outlook"]
     subgraph KBT["inside search_knowledge_base"]
         QT["Query translation<br/>Multi-Query + RRF"] --> R[Retriever]
     end
@@ -32,6 +32,8 @@ flowchart LR
     end
     E --> C
 ```
+
+This is the planning diagram, updated with the tools added later. The README has the diagram of the final code (guards, economy detection, data sources).
 
 - **Stack notes (verified in Phase 0):** the ChromaDB JS client always needs a running Chroma server; there is no embedded mode as in Python. The `chromadb` npm package ships a native server, so no Docker is needed: `npm run chroma` (= `chroma run --path ./data/chroma`). Run exactly one server process before ingesting. `@langchain/community` is deprecated and has no standalone Chroma successor, so we use our own small helper in `lib/rag/vectorstore.ts` on top of `chromadb` plus `OpenAIEmbeddings` from `@langchain/openai` pointed at OpenRouter.
 - **Agent and memory:** the agent is built with `createAgent` (LangChain v1). A checkpointer with `thread_id` keeps the conversation (start with `InMemorySaver`, `SqliteSaver` if needed). Every tool has exactly one purpose and a precise description, because the model chooses tools by description.
@@ -77,8 +79,8 @@ The only topic not covered by any lesson is query translation (see section 3).
 | 1 Knowledge base + RAG ✅ | 5 | collect and clean sources, loader, splitter, embeddings, ChromaDB, first RAG chain, retrieval spot checks (precision and recall as in the retrieval lab) | questions are answered with matching chunks |
 | 2 Advanced RAG + tools ✅ | 6 | query translation (Multi-Query with RRF), 3 tools, agent with conversation history, domain-specific prompts, tool-selection test set after `tool_calling_eval` (14 cases, including no-tool cases) adapted to our own tools | agent picks tools correctly, answers cite sources |
 | 3 UI + security ✅ | 4 | Next.js chat with streaming, show sources and tool results, progress indicator, input validation, error handling | **Gate: mandatory part works end to end (at about 17 h)** |
-| 4 Optional tasks | 6 | medium: protection against prompt injection, token and cost display. Hard: RAGAs evaluation as a small Python script (uv) over exported JSON outputs with the fields `user_input`, `retrieved_contexts`, `response`, `reference`; alternative: tools as MCP servers. Optional easy: source citations, history export | 2 medium + 1 hard task done |
-| 5 Wrap-up | 2 | README, screenshots, reflection, review preparation, push, schedule review | submission |
+| 4 Optional tasks ✅ | 6 | medium: protection against prompt injection, token and cost display. Hard: RAGAs evaluation as a small Python script (uv) over exported JSON outputs with the fields `user_input`, `retrieved_contexts`, `response`, `reference`; alternative: tools as MCP servers. Optional easy: source citations, history export | 2 medium + 1 hard task done |
+| 5 Wrap-up ✅ | 2 | README, screenshots, reflection, review preparation, push, schedule review | submission |
 
 - Optional tasks start only after the gate. If Phase 4 falls behind, reduce the RAGAs evaluation to the faithfulness metric.
 - Why these optional tasks: RAGAs is practised in lab 3 (a Python library, hence the JSON export from the TypeScript app), prompt-injection protection also satisfies the security criterion, and OpenRouter returns token counts with each response. Alternative from lesson 4: connect tools of a public remote MCP server (medium) or implement our tools as MCP servers (hard).
@@ -186,7 +188,7 @@ The only topic not covered by any lesson is query translation (see section 3).
 - **UI (`app/components/`):** streaming answer as Markdown (`react-markdown` 10.1.0, no raw HTML), progress line with the running tool in plain words, expandable tool cards (arguments, status, summary, job list with links, earnings table, passages with sections, résumé groups), the earnings caveat always visible, filter badge ("Filtered to: Germany profile (detected in query …)"), sources with section and a link to the public PDF (`reports.weforum.org`, same SHA-256 as the ingested file) with `#page=N`, résumé textarea with counter and a note that it is only kept in server memory for this conversation, "New conversation" (server reset and new thread id), token usage per turn, readable error states. Plain Tailwind, no component library.
 - **Browser test:** production build (`next build` + `next start`), driven with Playwright 1.64 (installed with Next.js) and the locally installed Chromium 134; screenshots in `docs/screenshots/` (see the matrix). The `#page=N` jump could not be checked in headless Chromium (no PDF viewer); the URL returns the PDF (HTTP 200, `application/pdf`), and `#page=` is the standard PDF open parameter of the Chrome, Firefox and Safari viewers. Rate limit checked against the running server (request 21 within a minute: 429, `Retry-After: 60`).
 
-#### Requirements matrix (core requirements of `125.md`)
+#### Requirements matrix (core requirements of `125.md`; updated in Phase 5)
 
 | # | Requirement (`125.md`) | Where it is met | How it was verified | Status |
 | --- | --- | --- | --- | --- |
@@ -195,11 +197,11 @@ The only topic not covered by any lesson is query translation (see section 3).
 | 1 | Chunking strategies and similarity search | per-page `RecursiveCharacterTextSplitter` 1000/200 with context header, profile rewrite (Fix A), cosine similarity search with metadata filter | Phase 1 samples and eval | met |
 | – | Advanced RAG with query translation (task description, item 1) | Multi-Query + RRF in `lib/rag/query-translation.ts`, used inside `search_knowledge_base`; angle prompt and HyDE behind options | single vs. multi eval on 9 + 5 questions, `rrf` unit test | met (no recall gain, documented) |
 | – | Structured retrieval (task description, item 1) | metadata (section, page, economy profile), profile filter set by the model or detected in the query and fused with RRF | detection and fusion tests; t06/t08 end-to-end check; screenshot 02 | met |
-| 2 | At least 3 tool calls relevant to the domain | `search_knowledge_base`, `search_jobs` (Bundesagentur API v6), `compare_earnings` (Eurostat), `analyze_resume` (WEF skills data) in `lib/tools/` | fixture tests (no network), `npm run try-tool`, tool-selection eval 100% tool accuracy, screenshots 01-05 | met |
+| 2 | At least 3 tool calls relevant to the domain | six tools in `lib/tools/`: `search_knowledge_base`, `search_jobs` (Bundesagentur API v6), `compare_earnings` (Eurostat), `analyze_resume` (WEF skills data), `get_skills_outlook` and `get_jobs_outlook` (verified figure data, Phase 4) | fixture tests (no network), `npm run try-tool`, tool-selection eval (23 cases, 96% tool accuracy in runs 5 and 6), screenshots 01-05, clean-clone run of all six (Phase 5) | met (t12: `search_jobs` called for Vienna, known weakness) |
 | 3 | Specific domain / use case | career advisor | – | met |
-| 3 | Focused knowledge base | one report plus derived skills data | – | met |
+| 3 | Focused knowledge base | one report plus derived skills and jobs data | – | met |
 | 3 | Domain-specific prompts and responses | `lib/agent/prompts.ts` (sources only from tools, earnings caveat, Germany-only jobs, du/Sie), tool summary sentences | e2e dialogues, screenshots | met, with wording weaknesses (see below) |
-| 3 | Security measures for the domain | input validation and size limits, rate limit, retrieved text and résumés delimited as data, tool allow-list (fixed tools), résumé never logged and redacted in tool records, no stack traces to the client, API key server-side only | API tests, `analyze_resume` tests, log check | met (full prompt-injection protection is a Phase 4 option) |
+| 3 | Security measures for the domain | input validation and size limits, rate limit, retrieved text and résumés delimited as data, tool allow-list (fixed tools), résumé never logged and redacted in tool records, no stack traces to the client, API key server-side only | API tests, `analyze_resume` tests, log check; prompt-injection layers 1 and 2 with `npm run eval:injection` (Phase 4) | met |
 | 4 | LangChain with OpenRouter | `@langchain/openai` with OpenRouter base URL, `createAgent` (LangChain v1) | all runs | met |
 | 4 | Proper error handling | tools return `{ ok: false }` instead of throwing; API maps Chroma, LLM and network errors to readable events; UI error states | tests; screenshot 07 (Chroma stopped) | met |
 | 4 | User input validation | zod in the API route, tool schemas, UI length limits | API tests (400 cases) | met |
@@ -308,6 +310,16 @@ Screenshots: `01-knowledge-base-sources`, `02-country-filter`, `03-job-search`, 
 
   The remaining argument failures are t06 and t08 in all three runs (`economy` left empty by the model, handled in code since Phase 3). **t12 fails in 3 of 3 runs, so it is a known weakness, not variance:** since the sixth tool was added, the model calls `search_jobs` for Vienna although the tool description and the system prompt say it covers Germany only (runs 1-3, with five tools: no call). The eval does not execute tools; a manual call (`npm run try-tool -- search_jobs '{"what":"Koch","where":"Wien"}'`) shows the consequence: the Jobsuche API does not reject the unknown place but returns 13 German listings (Rheinland-Pfalz), with only the generic "Germany only" caveat, so a real answer could present them as Vienna results. No prompt change was made; the fix would be in code (`search_jobs` returns an error when the location does not resolve to Germany, e.g. by checking the listings' locations or a list of foreign cities), tested with a new run.
 
+### Phase 5 results: README, clean-clone check and final checks
+
+- **Submission rules in `125.md`:** the task description asks only for submission via the provided GitHub repo and a scheduled project review (the linked guide is external); it names no required files, sections, video, deployment or repo structure. What it grades and how the repo covers it: understanding of RAG, tool calling, code organisation and edge cases (README architecture, request flow and tools table; this plan), a working chatbot (README setup, verified from a clean clone), a relevant knowledge base (`data/SOURCES.md`, README data sources), security (README request flow, prompt-injection results), reflection and improvement ideas (README "Known limitations and improvement ideas"), bonus for 2 medium + 1 hard optional task (README "Optional tasks").
+- **README (`README.md`):** what it is, three screenshots, a Mermaid diagram of the actual code (parsed with mermaid 11.4 to check the syntax) and the request flow, tools table, setup from scratch, tests and every eval script, data sources and licences (Eurostat reuse terms checked on its copyright notice: reuse with acknowledgement of the source, Commission Decision of 12 December 2011), evaluation summary with the current numbers, optional tasks mapped to `125.md`, six "Try it" questions, limitations and improvement ideas.
+- **Clean-clone check:** the repo was cloned into a temporary folder outside the project and the README followed step by step (the project's own Chroma and production servers stopped meanwhile; the clone with the copied `.env.local` was deleted afterwards). `npm ci`, ingestion (895 chunks, 16 s), 69 tests, lint, `npm run dev` and the six "Try it" questions through the API all worked; each question called the tool the README names. Fixes:
+  1. **PDF download:** `reports.weforum.org` answers curl's default user agent with HTTP 504 and an HTML page, and `curl -L` saved that page as the PDF without an error. The README now uses `curl -fL -A "Mozilla/5.0"` (fails loudly, gets the PDF; SHA-256 identical to the ingested file) and mentions the browser download.
+  2. **Type check:** `npx tsc --noEmit` failed in the fresh clone (`Cannot find name 'LayoutProps'`): Next.js generates these global types into `.next/types` and `next-env.d.ts`, both gitignored. New script `npm run typecheck` = `next typegen && tsc --noEmit`, as the bundled Next.js 16.4 CLI docs recommend.
+  3. **Ingestion time:** the README said about 1 minute; it took 16 s, now "about 20 s".
+- **Final checks:** lint clean, `npm run typecheck` clean, 69/69 tests, production build OK. Git history (all commits): the API key value occurs nowhere (blobs and messages); `sk-or-` occurs only as the detection pattern and a fake test key; no PDF, `data/chroma`, `data/raw`, notebook, `.venv` or `.env*` file other than `.env.example` was ever committed. `.env.example` lists both variables the code reads (`OPENROUTER_API_KEY`, `RAG_QUERY_MODE`) and now warns to leave LangSmith tracing off. Dead-code check: no function or constant is unused; the angle / HyDE options and `legacyExtract` (résumé eval comparison) are documented experiments and stay; nothing removed.
+
 ## 6. Risks
 
 | Risk | Consequence | Countermeasure |
@@ -324,10 +336,10 @@ Screenshots: `01-knowledge-base-sources`, `02-country-filter`, `03-job-search`, 
 - [x] Domain fixed (career advisor)
 - [x] Knowledge source: WEF Future of Jobs Report 2025 (PDF, not committed)
 - [x] Vector store: local Chroma server + own helper (see section 2)
-- [x] Tools: `search_jobs`, `compare_earnings`, `analyze_resume` (see section 2)
+- [x] Tools: `search_jobs`, `compare_earnings`, `analyze_resume`, plus `get_skills_outlook` and `get_jobs_outlook` (Phase 4)
 - [x] Next.js as UI
-- [ ] Which optional tasks (proposal in section 5)
-- [ ] Review date and submission date
+- [x] Optional tasks: token and cost display (medium), prompt-injection protection (medium), RAGAs evaluation (hard)
+- [ ] Review date and submission date (user)
 
 ## 8. Submission checklist
 
@@ -336,9 +348,9 @@ Submission is via the provided GitHub repo, then the project review is scheduled
 - [x] Knowledge base documented in the repo (sources, licence, ingestion script)
 - [x] Mandatory requirements ticked off against `125.md` (requirements matrix in Phase 3 results)
 - [x] Chosen optional tasks done: token and cost display (medium), prompt-injection protection (medium), RAGAs evaluation (hard)
-- [ ] README with setup, architecture, example dialogues and screenshots
-- [ ] Reflection: known weaknesses and concrete improvement ideas
-- [ ] Explanation prepared for the review: RAG flow, tool calling, edge cases
+- [x] README with setup, architecture, example dialogues and screenshots (verified from a clean clone, Phase 5)
+- [x] Reflection: known weaknesses and concrete improvement ideas (README, "Known limitations and improvement ideas")
+- [ ] Explanation prepared for the review: RAG flow, tool calling, edge cases (user; README architecture and this plan are the material)
 - [ ] Repo pushed, review booked
 
 ## 9. Next steps
@@ -349,4 +361,6 @@ Submission is via the provided GitHub repo, then the project review is scheduled
 4. ~~Phase 2b: `search_knowledge_base` and the domain tools.~~ Done.
 5. ~~Phase 2c: agent with memory (`createAgent`, checkpointer), tool-selection test set.~~ Done.
 6. ~~Phase 3, the mandatory gate.~~ Done: all core requirements met (see the requirements matrix).
-7. **Next:** review of the app by the user, then choose the optional tasks (Phase 4).
+7. ~~Phase 4: optional tasks.~~ Done: token and cost display, prompt-injection protection, RAGAs; plus the jobs-outlook follow-up.
+8. ~~Phase 5: measurement fixes, README, clean-clone check, final checks.~~ Done.
+9. **Next:** push after the user's OK, then book the project review.
