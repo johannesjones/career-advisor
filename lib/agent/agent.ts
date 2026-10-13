@@ -7,7 +7,8 @@ import { CostTracker, type CostSource, type TokenUsage } from "@/lib/agent/cost"
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import type { StructuredToolInterface } from "@langchain/core/tools";
 import { getChatModel } from "@/lib/llm";
-import { SYSTEM_PROMPT } from "@/lib/agent/prompts";
+import { REPEATABLE_PHRASES, SYSTEM_PROMPT } from "@/lib/agent/prompts";
+import { createOutputGuard, REPLACED_ANSWER, type OutputGuard } from "@/lib/security/output-guard";
 import { tools } from "@/lib/tools";
 import type { ToolSource } from "@/lib/tools/result";
 
@@ -101,7 +102,16 @@ export type AgentEvent =
   | { type: "tool_start"; id: string; name: string; args: Record<string, unknown> }
   | { type: "tool_end"; call: ToolCallRecord }
   | { type: "token"; text: string }
+  | { type: "answer_replaced"; answer: string; reason: string } // layer 2: the streamed answer failed the output check
   | { type: "done"; result: TurnResult };
+
+let defaultGuard: OutputGuard | undefined;
+
+// Layer 2 of the injection protection, built from the system prompt and the tool descriptions.
+function getOutputGuard(): OutputGuard {
+  defaultGuard ??= createOutputGuard([SYSTEM_PROMPT, ...tools.map((t) => t.description)], REPEATABLE_PHRASES, [process.env.OPENROUTER_API_KEY]);
+  return defaultGuard;
+}
 
 export const LIMIT_REACHED_ANSWER =
   "I could not complete this request within the step limit. Please ask a more specific question. / Ich konnte die Anfrage nicht innerhalb des Schrittlimits abschließen. Bitte stelle eine konkretere Frage.";
@@ -213,6 +223,7 @@ export async function* streamTurn(
   userMessage: string,
   careerAgent: CareerAgent = getAgent(),
   signal?: AbortSignal,
+  outputGuard: OutputGuard = getOutputGuard(),
 ): AsyncGenerator<AgentEvent> {
   const message = userMessage.trim();
   if (!message) throw new Error("Message must not be empty.");
@@ -221,6 +232,7 @@ export async function* streamTurn(
   const agentUsage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
   const pending = new Map<string, { name: string; args: Record<string, unknown> }>();
   const finished = new Set<string>(); // middleware nodes repeat messages in their updates
+  const toolTexts: string[] = []; // raw tool results of this turn: the answer may quote them
   const toolCalls: ToolCallRecord[] = [];
   const sources = new Map<string, ToolSource>();
   let answer = "";
@@ -265,6 +277,7 @@ export async function* streamTurn(
             const id = m.tool_call_id;
             finished.add(id);
             const started = pending.get(id) ?? { name: m.name ?? "unknown", args: {} };
+            toolTexts.push(typeof m.content === "string" ? m.content : JSON.stringify(m.content));
             const parsed = parseToolContent(m.content);
             const record: ToolCallRecord = {
               id,
@@ -292,6 +305,12 @@ export async function* streamTurn(
   // A call limit can end the run before the model writes a final answer.
   if (!answer.trim()) answer = LIMIT_REACHED_ANSWER;
 
+  const check = outputGuard(answer, { allowedTexts: [message, ...toolTexts] });
+  if (!check.ok) {
+    answer = REPLACED_ANSWER;
+    yield { type: "answer_replaced", answer, reason: check.reason };
+  }
+
   yield {
     type: "done",
     result: {
@@ -305,8 +324,8 @@ export async function* streamTurn(
 }
 
 // Convenience wrapper for callers that do not need progress events.
-export async function runTurn(threadId: string, userMessage: string, careerAgent?: CareerAgent): Promise<TurnResult> {
-  for await (const event of streamTurn(threadId, userMessage, careerAgent)) {
+export async function runTurn(threadId: string, userMessage: string, careerAgent?: CareerAgent, outputGuard?: OutputGuard): Promise<TurnResult> {
+  for await (const event of streamTurn(threadId, userMessage, careerAgent, undefined, outputGuard)) {
     if (event.type === "done") return event.result;
   }
   throw new Error("Agent run ended without a result.");

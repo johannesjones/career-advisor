@@ -29,6 +29,7 @@ export type StreamEvent =
   | { type: "tool_start"; id: string; name: string; args: Record<string, unknown> }
   | { type: "tool_end"; call: ToolCall }
   | { type: "token"; text: string }
+  | { type: "answer_replaced"; answer: string; reason: string }
   | { type: "done"; result: TurnResult }
   | { type: "error"; code: string; message: string };
 

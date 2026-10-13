@@ -173,6 +173,8 @@ export function Chat() {
             runningTools: m.runningTools.filter((t) => t.id !== event.call.id),
             toolCalls: [...m.toolCalls, event.call],
           }));
+        } else if (event.type === "answer_replaced") {
+          updateAssistant(assistantId, (m) => ({ ...m, text: event.answer }));
         } else if (event.type === "token") {
           updateAssistant(assistantId, (m) => ({ ...m, text: m.text + event.text }));
         } else if (event.type === "done") {

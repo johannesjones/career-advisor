@@ -33,6 +33,8 @@ async function main() {
           if (!answerStarted) process.stdout.write("\nAdvisor: ");
           answerStarted = true;
           process.stdout.write(event.text);
+        } else if (event.type === "answer_replaced") {
+          console.log(`\n\n  [answer replaced by the output check]\nAdvisor: ${event.answer}`);
         } else {
           if (!answerStarted) process.stdout.write(`\nAdvisor: ${event.result.answer}`); // e.g. the limit message, which is not streamed
           const { sources, usage } = event.result;

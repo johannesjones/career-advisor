@@ -136,7 +136,8 @@ export function createChatHandlers(deps: ChatDeps) {
             controller.close();
             return;
           }
-          send(controller, value);
+          send(controller, value.type === "answer_replaced" ? { type: "answer_replaced", answer: value.answer, reason: "policy" } : value);
+          if (value.type === "answer_replaced") log({ event: "answer_replaced" });
           if (value.type === "done") {
             log({ event: "chat_turn", status: "ok", ms: Date.now() - started, resume: Boolean(resumeText), flags: guarded.flags, ...usageLog(value.result) });
             controller.close();
