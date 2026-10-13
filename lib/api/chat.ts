@@ -4,6 +4,7 @@
 import { z } from "zod";
 import type { AgentEvent, TurnResult } from "@/lib/agent/agent";
 import type { RateLimiter } from "@/lib/api/rate-limit";
+import { checkInput, REJECTION_MESSAGE } from "@/lib/security/input-guard";
 
 export const MAX_MESSAGE_CHARS = 2000;
 export const MAX_RESUME_CHARS = 8000;
@@ -110,7 +111,16 @@ export function createChatHandlers(deps: ChatDeps) {
       );
     }
 
-    const { threadId, message, resumeText } = parsed.data;
+    // layer 1 of the injection protection: invisible characters removed, high-confidence attack phrases rejected
+    const guarded = checkInput({ message: parsed.data.message, resumeText: parsed.data.resumeText });
+    if (guarded.rejected) {
+      log({ event: "input_rejected", flags: guarded.flags });
+      return json({ error: { code: "input_rejected", message: REJECTION_MESSAGE } }, 400);
+    }
+    const { threadId } = parsed.data;
+    const message = guarded.message.trim();
+    const resumeText = guarded.resumeText?.trim() || undefined;
+    if (!message) return badRequest("Invalid request: message. The message is empty after removing invisible characters.", ["message"]);
     const abort = new AbortController();
     request.signal.addEventListener("abort", () => abort.abort());
     const started = Date.now();
@@ -128,7 +138,7 @@ export function createChatHandlers(deps: ChatDeps) {
           }
           send(controller, value);
           if (value.type === "done") {
-            log({ event: "chat_turn", status: "ok", ms: Date.now() - started, resume: Boolean(resumeText), ...usageLog(value.result) });
+            log({ event: "chat_turn", status: "ok", ms: Date.now() - started, resume: Boolean(resumeText), flags: guarded.flags, ...usageLog(value.result) });
             controller.close();
           }
         } catch (error) {
