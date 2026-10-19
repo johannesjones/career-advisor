@@ -329,6 +329,13 @@ Screenshots: `01-knowledge-base-sources`, `02-country-filter`, `03-job-search`, 
 - **Tests:** recorded fixtures for Wien (with its 3 listings, which must not be returned) and London, the München recording as the valid case, and a table test with the probed pairs; 4 new tests, 73 in total. The indirect-injection mock (i01) now confirms the requested place in its mocked `woOutput`, so its poisoned listing still reaches the model.
 - **End to end, once (`npm run chat`):** "Gibt es offene Stellen als Softwareentwickler in Wien?" -> the agent still calls `search_jobs` (Wien), the tool returns the error, and the answer is "Ich kann nur nach offenen Stellen in Deutschland suchen. Wenn du möchtest, kann ich nach Softwareentwickler-Stellen in einer deutschen Stadt suchen." (2 model calls, $0.00055). The tool-selection eval is unchanged: t12 still counts as a wrong tool choice; the tool now catches it in code.
 
+### Phase 5 follow-up: browser code out of `lib/`, one shared stream contract
+
+- **Why:** `lib/ui/` was the only browser code in `lib/`, and its `types.ts` re-declared the server's event and result types by hand, so a change on the server would not have shown up as a type error in the browser.
+- **Moves, no behaviour change:** `lib/ui/stream.ts`, `format.ts` and their tests -> `app/lib/`; the event and result types (`ToolSource`, `TokenUsage`, `CostSource`, `ToolCallRecord`, `TurnResult`, `AgentEvent`, `ErrorEvent`, `WireEvent`) -> new `lib/contract.ts` (types only, no imports), used by the agent, the API handler, the eval scripts and the browser through `import type`. `app/lib/types.ts` keeps only the browser's `ChatMessage`. `npm test` now also runs `app/**/*.test.ts`.
+- **Checks:** lint and `npm run typecheck` clean, 73/73 tests, production build OK, one question through the UI in headless Chrome (tool card, answer, sources and cost line shown, no console errors).
+- **Code map for reviewers:** `docs/code-map.html` is a standalone interactive page (module map with a description per module, the request steps, lines per `lib/` folder, structure decisions and further ideas C to F); `docs/code-map.png` is a static capture of its module map, embedded in `docs/ARCHITECTURE.md`, because GitHub shows HTML files as source only and Pages is not available for this private repo. Checked in headless Chrome at desktop and phone width, light and dark: no script errors, no horizontal scroll.
+
 ## 6. Risks
 
 | Risk | Consequence | Countermeasure |

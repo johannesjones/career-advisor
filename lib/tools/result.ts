@@ -1,6 +1,5 @@
 // Shared result shape for all agent tools. Tools never throw: errors become { ok: false, error }.
-
-export type ToolSource = { title: string; url?: string; page?: number; section?: string };
+import type { ToolSource } from "@/lib/contract";
 
 export type ToolResult<T> = {
   ok: boolean;

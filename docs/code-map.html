@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Career Advisor Code Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (~1100px) with a full-width interactive module map, a step list, a bar chart and option cards. */
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --fg: #1b2230; --muted: #5b6475; --faint: #8a92a2; --line: #d9dde5;
+  --accent: #2f5bd3;
+  --g-client: #0f8a7e; --g-server: #2f5bd3; --g-agent: #7a4cc2; --g-tools: #b8740c; --g-rag: #2f8a3c;
+  --g-shared: #5b6475; --g-ext: #8a6d55; --g-offline: #b0436b; --warn: #c2410c;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151c; --surface: #1a1f29; --fg: #e6e9ef; --muted: #a2aaba; --faint: #737c8e; --line: #2c3340;
+  --accent: #7d9cf0;
+  --g-client: #3cc2b3; --g-server: #7d9cf0; --g-agent: #b08ae8; --g-tools: #e2a540; --g-rag: #62c372;
+  --g-shared: #a2aaba; --g-ext: #c4a68d; --g-offline: #e47aa0; --warn: #fb8b4d; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #12151c; --surface: #1a1f29; --fg: #e6e9ef; --muted: #a2aaba; --faint: #737c8e; --line: #2c3340;
+  --accent: #7d9cf0;
+  --g-client: #3cc2b3; --g-server: #7d9cf0; --g-agent: #b08ae8; --g-tools: #e2a540; --g-rag: #62c372;
+  --g-shared: #a2aaba; --g-ext: #c4a68d; --g-offline: #e47aa0; --warn: #fb8b4d; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 26px; font-weight: 700; }
+h3 { font-size: 17px; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 18px; }
+.lede { color: var(--muted); font-size: 16.5px; }
+header { display: flex; flex-direction: column; gap: 14px; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 28px; font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+.stats b { color: var(--fg); font-weight: 500; }
+
+/* Map */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid currentColor; display: inline-block; }
+.mapbox { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
+#map { display: block; width: 100%; min-width: 980px; height: auto; }
+.node { cursor: pointer; }
+.node rect.box { stroke-width: 1.4; transition: opacity .15s; }
+.node text { font-family: var(--font-mono); fill: var(--fg); pointer-events: none; }
+.node .t1 { font-size: 12.5px; font-weight: 500; }
+.node .t2 { font-size: 10.5px; fill: var(--muted); }
+.node:focus { outline: none; }
+.node:focus-visible rect.box, .node.sel rect.box { stroke-width: 3; }
+.edge { fill: none; stroke: var(--faint); stroke-width: 1.2; opacity: .45; transition: opacity .15s; }
+.edge.http { stroke-dasharray: 5 4; }
+.edge.mirror { stroke: var(--warn); stroke-dasharray: 3 3; opacity: .8; }
+.edge.on { stroke: var(--fg); opacity: 1; stroke-width: 1.8; }
+.edge.mirror.on { stroke: var(--warn); }
+svg.focus .node:not(.lit) rect.box, svg.focus .node:not(.lit) text { opacity: .28; }
+svg.focus .edge:not(.on) { opacity: .1; }
+.band-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; fill: var(--muted); text-transform: uppercase; }
+.band { fill: var(--bg); }
+.flag circle { fill: var(--warn); }
+.flag text { fill: var(--surface); font-family: var(--font-mono); font-size: 10px; font-weight: 600; }
+.maphint { font-size: 13px; color: var(--muted); }
+
+.detail { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; }
+.detail .path { font-family: var(--font-mono); font-size: 13px; color: var(--muted); word-break: break-word; }
+.detail .main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.detail .side { display: flex; flex-direction: column; gap: 14px; font-size: 13.5px; min-width: 0; }
+.detail .side h4 { margin: 0 0 4px; font-size: 12px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 500; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--font-mono); font-size: 12px; border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; background: var(--bg); color: var(--fg); cursor: pointer; }
+.chip:hover, .chip:focus-visible { border-color: var(--accent); outline: none; }
+.note { border-left: 3px solid var(--warn); padding: 4px 0 4px 12px; color: var(--fg); font-size: 14px; }
+.note b { color: var(--warn); }
+
+/* Steps */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; counter-reset: s; }
+.steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; min-width: 0; }
+.steps li::before { content: counter(s); font-family: var(--font-display); font-weight: 700; font-size: 22px; color: var(--accent); line-height: 1; }
+.steps .where { font-family: var(--font-mono); font-size: 12px; color: var(--muted); word-break: break-word; }
+
+/* Chart */
+.two { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.chart { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 18px 12px; overflow-x: auto; }
+.chart svg { display: block; width: 100%; min-width: 440px; height: auto; }
+.chart text { font-family: var(--font-mono); font-size: 12px; fill: var(--fg); }
+.chart .ax { fill: var(--muted); font-size: 11px; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .code { fill: var(--accent); }
+.chart .test { fill: color-mix(in oklab, var(--accent) 35%, var(--surface)); }
+.chart rect:hover { opacity: .8; }
+.chart-legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.chart-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.prose { display: flex; flex-direction: column; gap: 12px; }
+.prose ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; max-width: 64ch; }
+
+/* Options */
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.opt { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.opt .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tag { font-family: var(--font-mono); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; border-radius: 4px; padding: 2px 7px; border: 1px solid; }
+.tag.done { color: var(--g-rag); } .tag.idea { color: var(--g-tools); } .tag.done { background: color-mix(in oklab, var(--g-rag) 12%, var(--surface)); } .tag.maybe { color: var(--g-tools); } .tag.leave { color: var(--muted); }
+.letter { font-family: var(--font-mono); font-weight: 600; font-size: 12px; width: 22px; height: 22px; border-radius: 50%; background: var(--warn); color: var(--surface); display: inline-grid; place-items: center; }
+.opt p { font-size: 14px; }
+.opt .move { font-family: var(--font-mono); font-size: 12.5px; background: var(--bg); border-radius: 6px; padding: 8px 10px; overflow-x: auto; white-space: pre; }
+.opt dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; }
+.opt dt { color: var(--muted); }
+.opt dd { margin: 0; }
+.keep { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px; }
+.keep ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.callout { background: color-mix(in oklab, var(--warn) 9%, var(--surface)); border: 1px solid color-mix(in oklab, var(--warn) 40%, var(--line)); border-radius: 10px; padding: 14px 18px; font-size: 14px; }
+
+@media (max-width: 760px) {
+  .detail, .two { grid-template-columns: minmax(0, 1fr); }
+  .opts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">Sprint 2 · Career advisor chatbot · code map · line counts as of 2026-10-19</div>
+  <h1>How the career advisor fits together</h1>
+  <p class="lede">The app is one Next.js page and one API route. Everything else lives in <code>lib/</code>: the agent, its six tools, the retrieval pipeline over the WEF report, and the two security guards. Scripts outside the app build the vector store and run the evaluations.</p>
+  <div class="stats">
+    <span><b>2,179</b> lines of app code in lib/</span>
+    <span><b>1,075</b> lines of tests in lib/</span>
+    <span><b>810</b> lines in app/</span>
+    <span><b>959</b> lines in scripts/</span>
+    <span><b>6</b> tools · <b>73</b> unit tests</span>
+  </div>
+</header>
+
+<section id="map-section">
+  <div class="eyebrow">01 · Module map</div>
+  <h2>Who calls whom</h2>
+  <p class="maphint">Click a box to light up its connections and read what it does. Arrows point from the caller to the code it uses. Orange letters mark the places listed under further ideas in section 04.</p>
+  <div class="legend">
+    <span style="color:var(--g-client)"><i class="sw"></i>Browser code</span>
+    <span style="color:var(--g-server)"><i class="sw"></i>Request handling</span>
+    <span style="color:var(--g-agent)"><i class="sw"></i>Agent</span>
+    <span style="color:var(--g-tools)"><i class="sw"></i>Tools</span>
+    <span style="color:var(--g-rag)"><i class="sw"></i>Retrieval</span>
+    <span style="color:var(--g-shared)"><i class="sw"></i>Shared helpers</span>
+    <span style="color:var(--g-ext)"><i class="sw"></i>External services and data</span>
+    <span style="color:var(--g-offline)"><i class="sw"></i>Run by hand</span>
+  </div>
+  <div class="mapbox"><svg id="map" viewBox="0 0 1360 660" role="img" aria-label="Module dependency map of the career advisor"></svg></div>
+  <div class="detail" id="detail" aria-live="polite"></div>
+</section>
+
+<section>
+  <div class="eyebrow">02 · One chat turn</div>
+  <h2>What happens when someone sends a message</h2>
+  <ol class="steps">
+    <li><span>The chat page posts the message, a thread id and an optional résumé to <code>/api/chat</code>.</span><span class="where">app/components/chat.tsx</span></li>
+    <li><span>The route hands over to the handler, which checks the body with zod (2,000 / 8,000 characters) and applies 20 requests per minute per IP.</span><span class="where">app/api/chat/route.ts → lib/api/chat.ts, rate-limit.ts</span></li>
+    <li><span>Guard layer 1 strips invisible characters and rejects known injection phrases before any model call.</span><span class="where">lib/security/input-guard.ts</span></li>
+    <li><span>The agent loads the thread's memory and lets gpt-4o-mini pick tools: at most 6 model calls and 6 tool calls per turn.</span><span class="where">lib/agent/agent.ts, prompts.ts</span></li>
+    <li><span>Each tool returns <code>{ok, data, sources, caveats, error}</code> and never throws. The agent turns each result into a short summary for the tool card.</span><span class="where">lib/tools/* → lib/rag/*, external APIs</span></li>
+    <li><span>Answer tokens stream out as they arrive. The cost tracker adds up OpenRouter's reported cost, including model calls inside tools.</span><span class="where">lib/agent/cost.ts</span></li>
+    <li><span>Guard layer 2 checks the finished answer for prompt leaks, keys and environment dumps, and replaces it if one is found.</span><span class="where">lib/security/output-guard.ts</span></li>
+    <li><span>The browser reads the NDJSON stream line by line and renders tool cards, sources and the token and cost line.</span><span class="where">app/lib/stream.ts, format.ts → tool-card.tsx</span></li>
+  </ol>
+</section>
+
+<section>
+  <div class="eyebrow">03 · Why lib/ is so big</div>
+  <h2>lib/ is where all the logic lives</h2>
+  <div class="two">
+    <div class="chart">
+      <div class="chart-legend"><span><i style="background:var(--accent)"></i>Code</span><span><i style="background:color-mix(in oklab, var(--accent) 35%, var(--surface))"></i>Tests next to it</span></div>
+      <svg id="bars" viewBox="0 0 520 300" role="img" aria-label="Lines of code and tests per folder in lib"></svg>
+    </div>
+    <div class="prose">
+      <p>In a Next.js project, <code>app/</code> holds routes and pages. Everything else goes in a plain folder, and <code>lib/</code> is the usual name. This project keeps <code>app/</code> thin on purpose: the API route is 15 lines and only wires things together, so the logic can be unit-tested without starting a server.</p>
+      <p>So the size of <code>lib/</code> has three causes:</p>
+      <ul>
+        <li><b>The six tools are 44% of the code.</b> Each one validates its input, calls a source, shapes the result and adds caveats. The résumé tool alone is 248 lines.</li>
+        <li><b>A third of lib/ is tests.</b> Every test sits next to the file it tests, and the eight fixture files (recorded API answers, fictional résumés) sit in <code>lib/tools/fixtures/</code>.</li>
+        <li><b>Experiments stay in the code.</b> HyDE, the "angles" prompt and the older résumé extractor are kept behind options so the evaluation scripts can reproduce the measurements in the plan.</li>
+      </ul>
+      <p>The folder layout itself is sound: one folder per concern, and dependencies only flow one way (agent → tools → retrieval → shared helpers). Browser code now sits in <code>app/lib/</code>, and the types the server streams to the browser live in one shared file, <code>lib/contract.ts</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">04 · Structure decisions</div>
+  <h2>How the code is organised, and what could move next</h2>
+  <p>The code is split by concern, and dependencies flow one way: agent → tools → retrieval → shared helpers. Two moves at the end of Phase 5 put the browser code in <code>app/</code> and the stream types in one shared file (A, B). The other cards are ideas for later; none of them changes behaviour.</p>
+  <div class="opts" id="opts"></div>
+  <div class="keep">
+    <h3>Kept on purpose</h3>
+    <ul>
+      <li><b><code>lib/api/</code> apart from the route.</b> The route file has to export <code>POST</code> and <code>DELETE</code>; keeping the logic in <code>createChatHandlers</code> lets <code>chat.test.ts</code> test it with a fake agent.</li>
+      <li><b>Tests next to their files.</b> This is the common TypeScript convention, and <code>npm test</code> finds them with one glob.</li>
+      <li><b><code>lib/security/</code> as its own folder.</b> The two guards are a project requirement, and a reviewer looks for them by name.</li>
+      <li><b>The experiments behind options.</b> They back the numbers in the evaluation docs. Removing them would make those numbers impossible to reproduce.</li>
+    </ul>
+  </div>
+</section>
+</div>
+
+<script>
+(() => {
+const NODES = [
+  // Browser
+  { id: "ui", g: "client", x: 20, y: 40, h: 74, t: "Chat page + components", s: "page.tsx · components/", path: "app/page.tsx · app/components/chat.tsx (341) · tool-card.tsx (201) · markdown.tsx · error-details.tsx", lines: "594 lines", flags: ["C"],
+    what: "The only page. chat.tsx holds the conversation state, sends each message to /api/chat, reads the event stream and renders messages, tool cards, sources and the cost line. tool-card.tsx has one rendering case per tool." },
+  { id: "libui", g: "client", x: 20, y: 170, t: "app/lib", s: "stream · format · types", path: "app/lib/stream.ts · format.ts · types.ts", lines: "81 lines + 63 test",
+    what: "Browser helpers, moved here from lib/ui/ (A): readEvents() parses the NDJSON stream, format.ts builds the token and cost line, stream.ts holds the progress text and label for each tool, and types.ts holds the chat state (ChatMessage). The streamed types come from lib/contract.ts (B)." },
+  // Server
+  { id: "route", g: "server", x: 260, y: 40, t: "API route", s: "app/api/chat/route.ts", path: "app/api/chat/route.ts", lines: "15 lines",
+    what: "Wires the real agent and a rate limiter (20 per minute) into the handlers and exports POST (send a message) and DELETE (reset a thread)." },
+  { id: "api", g: "server", x: 260, y: 120, t: "lib/api", s: "chat handler · rate limit", path: "lib/api/chat.ts · rate-limit.ts", lines: "194 lines + 165 test",
+    what: "createChatHandlers() validates the request with zod, applies the rate limit, runs the input guard, appends the résumé to the message, streams the agent's events as NDJSON and turns errors into readable error events." },
+  { id: "inguard", g: "server", x: 260, y: 200, t: "Input guard", s: "lib/security/input-guard.ts", path: "lib/security/input-guard.ts", lines: "64 lines + 57 test",
+    what: "Layer 1 of the injection protection. Removes invisible characters and checks the message and résumé against regular expressions for phrases like \"ignore previous instructions\". Runs before any model call." },
+  // Agent
+  { id: "agent", g: "agent", x: 500, y: 40, h: 74, t: "Agent", s: "lib/agent/agent.ts", path: "lib/agent/agent.ts", lines: "304 lines + 113 test", flags: ["C"],
+    what: "Builds the LangChain agent (createAgent + MemorySaver for thread memory), with history trimming and the 6+6 call limits. streamTurn() runs one turn and emits tool_start, tool_end, token, answer_replaced and done. It also holds per-tool code: redactArgs(), toolDetails() and summarizeToolResult().",
+    note: "About 80 of its lines are switch statements over the six tool names, which is tool knowledge living in the agent (see C)." },
+  { id: "prompts", g: "agent", x: 500, y: 150, t: "System prompt", s: "lib/agent/prompts.ts", path: "lib/agent/prompts.ts", lines: "38 lines",
+    what: "The system prompt that tells the model which tool to use for what, plus the stock phrases the answers may repeat without the output guard flagging them as a leak." },
+  { id: "cost", g: "agent", x: 500, y: 220, t: "Cost tracker", s: "lib/agent/cost.ts", path: "lib/agent/cost.ts", lines: "85 lines + 50 test",
+    what: "A LangChain callback that adds up tokens and OpenRouter's usage.cost for every model call, including the ones inside tools. Falls back to list prices when OpenRouter reports no cost." },
+  { id: "outguard", g: "agent", x: 500, y: 290, t: "Output guard", s: "lib/security/output-guard.ts", path: "lib/security/output-guard.ts", lines: "47 lines + 56 test",
+    what: "Layer 2. Checks the finished answer for long runs of the system prompt or tool descriptions, the API key and environment-variable dumps. On a hit the answer is replaced." },
+  // Tools
+  { id: "tkb", g: "tools", x: 740, y: 20, t: "search_knowledge_base", s: "WEF report search", path: "lib/tools/search-knowledge-base.ts", lines: "174 lines + 120 test", flags: ["D"],
+    what: "Searches the WEF report. Detects an economy named in the query (55 country profiles), runs Multi-Query retrieval, fuses with a country-filtered search when needed, and returns the top 5 passages wrapped as data." },
+  { id: "tjobs", g: "tools", x: 740, y: 82, t: "search_jobs", s: "Bundesagentur listings", path: "lib/tools/search-jobs.ts", lines: "135 lines + 126 test",
+    what: "Queries the Bundesagentur für Arbeit Jobsuche API v6 and rejects places the API does not confirm as German (the Vienna fix)." },
+  { id: "tearn", g: "tools", x: 740, y: 144, t: "compare_earnings", s: "Eurostat earnings", path: "lib/tools/compare-earnings.ts", lines: "185 lines + 101 test",
+    what: "Fetches mean gross hourly earnings per ISCO occupation group and country for 2022 from Eurostat (earn_ses22_14)." },
+  { id: "tres", g: "tools", x: 740, y: 206, t: "analyze_resume", s: "skill gap check", path: "lib/tools/analyze-resume.ts", lines: "248 lines + 143 test", flags: ["E"],
+    what: "Asks the model to assess each WEF skill against the résumé with a verbatim quote, drops claims whose quote is not in the résumé, then groups skills by the report's outlook. Also keeps the older free-list extractor for the eval.",
+    note: "Reads data/skills/skill_scopes.json itself, while the skill list comes from lib/skills.ts (see E)." },
+  { id: "tskills", g: "tools", x: 740, y: 268, t: "get_skills_outlook", s: "WEF skills ranking", path: "lib/tools/skills-outlook.ts", lines: "84 lines + 46 test",
+    what: "Ranks the WEF skills by core share 2025 or by net increase to 2030, from the extracted figure data." },
+  { id: "tjobsout", g: "tools", x: 740, y: 330, t: "get_jobs_outlook", s: "WEF jobs ranking", path: "lib/tools/jobs-outlook.ts", lines: "102 lines + 54 test", flags: ["E"],
+    what: "Looks up the report's fastest-growing and fastest-declining jobs lists.", note: "Loads its JSON file inline instead of through a shared loader (see E)." },
+  { id: "tres2", g: "tools", x: 740, y: 400, t: "tools/index + result", s: "registry · result shape", path: "lib/tools/index.ts · result.ts", lines: "33 lines",
+    what: "index.ts lists the six tools for createAgent. result.ts defines the shared {ok, data, sources, caveats, error} shape and runTool(), which turns exceptions into error results." },
+  // Retrieval
+  { id: "qt", g: "rag", x: 980, y: 20, t: "Multi-Query + RRF", s: "lib/rag/query-translation.ts", path: "lib/rag/query-translation.ts", lines: "169 lines + 44 test",
+    what: "Generates 3 paraphrases of the question, retrieves 10 chunks for each of the 4 queries and fuses them with Reciprocal Rank Fusion (k = 60). Also contains the HyDE and \"angles\" experiments, off by default." },
+  { id: "vs", g: "rag", x: 980, y: 90, t: "Vector store", s: "lib/rag/vectorstore.ts", path: "lib/rag/vectorstore.ts", lines: "117 lines",
+    what: "Thin wrapper around the Chroma client: get the collection, add documents with embeddings, similarity search with metadata filters." },
+  { id: "chain", g: "rag", x: 980, y: 160, t: "Phase 1 RAG chain", s: "lib/rag/chain.ts", path: "lib/rag/chain.ts", lines: "82 lines", flags: ["D"],
+    what: "The first, non-agent RAG chain: retrieve, prompt, structured answer. Only scripts/ask.ts still uses it. search_knowledge_base imports one helper from it, sanitize().",
+    note: "The live app depends on this Phase 1 file only for one 3-line function (see D)." },
+  // Shared
+  { id: "contract", g: "shared", x: 980, y: 230, t: "lib/contract.ts", s: "stream event + result types", path: "lib/contract.ts", lines: "44 lines",
+    what: "The /api/chat wire contract: the events the server streams and the result of a turn. Types only and no imports, so the browser can import it with import type and no server code lands in its bundle. Replaces the hand-made copy that used to live in lib/ui/types.ts (B)." },
+  { id: "llm", g: "shared", x: 980, y: 300, t: "lib/llm.ts", s: "chat model · embeddings", path: "lib/llm.ts", lines: "20 lines",
+    what: "Creates the gpt-4o-mini chat model and the text-embedding-3-small client, both pointed at OpenRouter." },
+  { id: "config", g: "shared", x: 980, y: 362, t: "lib/config.ts", s: "models · Chroma · prices", path: "lib/config.ts", lines: "34 lines",
+    what: "Model names, Chroma address, collection name, retrieval defaults, fallback prices and requireEnv(). Used by most modules; edges to it are left out of the map to keep it readable." },
+  { id: "skills", g: "shared", x: 980, y: 424, t: "lib/skills.ts", s: "WEF skills loader", path: "lib/skills.ts", lines: "20 lines", flags: ["E"],
+    what: "Loads data/skills/wef_skills_2025.json once and exports the typed list. Used by two tools only." },
+  // External
+  { id: "chroma", g: "ext", x: 1190, y: 90, w: 150, t: "ChromaDB", s: "895 chunks · :8000", path: "npm run chroma · data/chroma/", lines: "external",
+    what: "Local vector database server holding the 895 chunks of the WEF report. Started separately with npm run chroma." },
+  { id: "ba", g: "ext", x: 1190, y: 160, w: 150, t: "Jobsuche API", s: "Bundesagentur v6", path: "rest.arbeitsagentur.de", lines: "external", what: "Public job listings for Germany." },
+  { id: "euro", g: "ext", x: 1190, y: 220, w: 150, t: "Eurostat API", s: "earn_ses22_14", path: "ec.europa.eu/eurostat", lines: "external", what: "Structure of Earnings Survey 2022." },
+  { id: "or", g: "ext", x: 1190, y: 300, w: 150, t: "OpenRouter", s: "LLM + embeddings", path: "openrouter.ai/api/v1", lines: "external", what: "All model and embedding calls, with cost reported per response." },
+  { id: "data", g: "ext", x: 1190, y: 400, w: 150, t: "data/*.json", s: "skills · jobs · scopes", path: "data/skills/ · data/jobs/", lines: "derived data", what: "Figures extracted from the WEF report by hand, with page numbers, used by the three offline tools." },
+  // Offline
+  { id: "cli", g: "offline", x: 260, y: 560, t: "Dev CLIs", s: "ask · chat · try-tool", path: "scripts/ask.ts · chat.ts · try-tool.ts · chroma-smoke.mts", lines: "162 lines", flags: ["F"],
+    what: "Terminal helpers: ask a question through the Phase 1 chain, chat with the agent, call one tool, smoke-test Chroma." },
+  { id: "evals", g: "offline", x: 500, y: 560, h: 60, t: "Eval scripts", s: "eval-*.ts · export-ragas.ts", path: "scripts/eval-*.ts · export-ragas.ts", lines: "601 lines", flags: ["F"],
+    what: "Run the evaluation sets in data/eval/ against the real modules and write the results to data/eval/results/. export-ragas.ts writes the input for the Python RAGAs run." },
+  { id: "ingest", g: "offline", x: 980, y: 560, t: "Ingestion", s: "scripts/ingest.ts", path: "scripts/ingest.ts", lines: "196 lines", flags: ["F"],
+    what: "Run once: reads the WEF PDF from data/raw/, splits it per page into 1000/200 chunks with a context header, embeds them and writes them to Chroma." },
+  { id: "ragas", g: "offline", x: 1190, y: 560, w: 150, t: "RAGAs (Python)", s: "eval/ragas/", path: "eval/ragas/evaluate_ragas.py", lines: "147 lines", what: "Separate uv project. Scores the exported answers with a gpt-4o judge and writes data/eval/ragas/results.json." },
+];
+const EDGES = [
+  ["ui", "libui"], ["ui", "route", "http"], ["ui", "contract"], ["libui", "contract"], ["agent", "contract"], ["api", "contract"],
+  ["route", "api"], ["route", "agent"], ["api", "inguard"], ["api", "agent"],
+  ["agent", "prompts"], ["agent", "cost"], ["agent", "outguard"], ["agent", "tres2"], ["agent", "llm"],
+  ["agent", "tkb"], ["agent", "tjobs"], ["agent", "tearn"], ["agent", "tres"], ["agent", "tskills"], ["agent", "tjobsout"],
+  ["tkb", "qt"], ["tkb", "vs"], ["tkb", "chain"], ["qt", "vs"], ["qt", "llm"], ["chain", "vs"], ["chain", "llm"],
+  ["vs", "chroma"], ["vs", "llm"], ["llm", "or", "http"],
+  ["tjobs", "ba", "http"], ["tearn", "euro", "http"], ["tres", "skills"], ["tres", "llm"], ["tres", "data"],
+  ["tskills", "skills"], ["tjobsout", "data"], ["skills", "data"],
+  ["cli", "chain"], ["cli", "agent"], ["evals", "agent"], ["evals", "tres2"], ["evals", "qt"], ["evals", "api"],
+  ["ingest", "vs"], ["evals", "ragas"],
+];
+const W = 190, H = 46;
+const byId = Object.fromEntries(NODES.map(n => [n.id, { ...n, w: n.w || W, h: n.h || H }]));
+const svg = document.getElementById("map");
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
+
+// Bands
+el("rect", { x: 0, y: 520, width: 1360, height: 140, class: "band" }, svg);
+el("text", { x: 20, y: 545, class: "band-label" }, svg).textContent = "Run by hand, not part of the app";
+const cols = [["Browser", 20], ["Request handling", 260], ["Agent", 500], ["Tools", 740], ["Retrieval · shared", 980], ["Outside the repo code", 1190]];
+for (const [label, x] of cols) el("text", { x, y: 12, class: "band-label" }, svg).textContent = label;
+
+function anchor(a, b) {
+  const ax = a.x + a.w / 2, ay = a.y + a.h / 2, bx = b.x + b.w / 2, by = b.y + b.h / 2;
+  if (Math.abs(ax - bx) < 40) { // same column: vertical
+    const down = by > ay;
+    return [ax, down ? a.y + a.h : a.y, bx, down ? b.y : b.y + b.h, "v"];
+  }
+  if (a.y > 500 && b.y < 500) return [ax, a.y, bx, b.y + b.h, "v"]; // offline band upward
+  if (a.y > 500 && b.y > 500) return [ax, a.y + a.h, bx, b.y + b.h, "u"]; // both in the offline band: loop underneath
+  const right = bx > ax;
+  return [right ? a.x + a.w : a.x, ay, right ? b.x : b.x + b.w, by, "h"];
+}
+const edgeEls = [];
+const gEdges = el("g", {}, svg);
+for (const [from, to, kind] of EDGES) {
+  const a = byId[from], b = byId[to];
+  const [x1, y1, x2, y2, dir] = anchor(a, b);
+  const d = dir === "u"
+    ? `M${x1},${y1} C${x1},${y1 + 36} ${x2},${y2 + 36} ${x2},${y2}`
+    : dir === "h"
+    ? `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`
+    : `M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}`;
+  const p = el("path", { d, class: "edge" + (kind ? " " + kind : ""), "marker-end": "url(#arr)" }, gEdges);
+  edgeEls.push({ from, to, p });
+}
+const defs = el("defs", {}, svg);
+const m = el("marker", { id: "arr", viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+el("path", { d: "M0,0 L8,4 L0,8 z", style: "fill:var(--faint)" }, m);
+
+const nodeEls = {};
+for (const n of Object.values(byId)) {
+  const g = el("g", { class: "node", tabindex: 0, role: "button", "aria-label": n.t }, svg);
+  const c = `var(--g-${n.g})`;
+  el("rect", { class: "box", x: n.x, y: n.y, width: n.w, height: n.h, rx: 6, style: `fill:color-mix(in oklab, ${c} 13%, var(--surface));stroke:${c}` }, g);
+  const mid = n.y + n.h / 2;
+  el("text", { x: n.x + 10, y: mid - 3, class: "t1" }, g).textContent = n.t;
+  el("text", { x: n.x + 10, y: mid + 13, class: "t2" }, g).textContent = n.s;
+  (n.flags || []).forEach((f, i) => {
+    const fg = el("g", { class: "flag" }, g);
+    const cx = n.x + n.w - 10 - i * 20, cy = n.y;
+    el("circle", { cx, cy, r: 9 }, fg);
+    el("text", { x: cx, y: cy + 3.5, "text-anchor": "middle" }, fg).textContent = f;
+  });
+  g.addEventListener("click", () => select(n.id));
+  g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(n.id); } });
+  nodeEls[n.id] = g;
+}
+
+const detail = document.getElementById("detail");
+const names = id => byId[id].t;
+function chipList(ids) {
+  if (!ids.length) return '<span style="color:var(--faint)">none</span>';
+  return '<div class="chips">' + ids.map(id => `<button class="chip" data-id="${id}">${names(id)}</button>`).join("") + "</div>";
+}
+function select(id) {
+  const n = byId[id];
+  svg.classList.add("focus");
+  const lit = new Set([id]);
+  for (const e of edgeEls) {
+    const on = e.from === id || e.to === id;
+    e.p.classList.toggle("on", on);
+    if (on) { lit.add(e.from); lit.add(e.to); }
+  }
+  for (const [k, g] of Object.entries(nodeEls)) { g.classList.toggle("lit", lit.has(k)); g.classList.toggle("sel", k === id); }
+  const uses = EDGES.filter(e => e[0] === id).map(e => e[1]);
+  const usedBy = EDGES.filter(e => e[1] === id).map(e => e[0]);
+  detail.innerHTML = `
+    <div class="main">
+      <div class="eyebrow" style="color:var(--g-${n.g})">${n.lines}</div>
+      <h3>${n.t}</h3>
+      <div class="path">${n.path}</div>
+      <p>${n.what}</p>
+      ${n.note ? `<div class="note"><b>Further idea:</b> ${n.note}</div>` : ""}
+    </div>
+    <div class="side">
+      <div><h4>Uses</h4>${chipList(uses)}</div>
+      <div><h4>Used by</h4>${chipList(usedBy)}</div>
+    </div>`;
+  detail.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => select(c.dataset.id)));
+}
+select("agent");
+
+// Bar chart: lines per lib folder
+const BARS = [["lib/tools", 961, 590], ["lib/agent", 427, 163], ["lib/rag", 368, 44], ["lib/api", 194, 165], ["lib/security", 111, 113], ["lib/*.ts", 118, 0]];
+const bs = document.getElementById("bars");
+const padL = 96, padR = 470, padT = 10, rowH = 38, max = 1600;
+const sx = v => padL + (v / max) * (padR - padL);
+for (const t of [0, 400, 800, 1200, 1600]) {
+  el("line", { x1: sx(t), x2: sx(t), y1: padT, y2: padT + BARS.length * rowH, class: "grid" }, bs);
+  el("text", { x: sx(t), y: padT + BARS.length * rowH + 16, class: "ax", "text-anchor": "middle" }, bs).textContent = t.toLocaleString("en");
+}
+el("text", { x: padR, y: padT + BARS.length * rowH + 34, class: "ax", "text-anchor": "end" }, bs).textContent = "lines";
+BARS.forEach(([name, code, test], i) => {
+  const y = padT + i * rowH + 9, h = 20;
+  el("text", { x: padL - 10, y: y + 14, "text-anchor": "end" }, bs).textContent = name;
+  const r1 = el("rect", { x: sx(0), y, width: sx(code) - sx(0), height: h, rx: 3, class: "code" }, bs);
+  el("title", {}, r1).textContent = `${name}: ${code} lines of code`;
+  if (test) {
+    const r2 = el("rect", { x: sx(code) + 2, y, width: Math.max(0, sx(code + test) - sx(code) - 2), height: h, rx: 3, class: "test" }, bs);
+    el("title", {}, r2).textContent = `${name}: ${test} lines of tests`;
+  }
+  el("text", { x: sx(code + test) + 6, y: y + 14, class: "ax" }, bs).textContent = test ? `${code} + ${test}` : `${code}`;
+});
+
+// Restructuring options
+const OPTS = [
+  { k: "A", tag: "done", title: "Move lib/ui/ next to the components",
+    why: "Everything else in lib/ runs on the server. lib/ui/ only serves the chat page, so a reader looking for browser code has to know to look in two places.",
+    move: "lib/ui/stream.ts  → app/lib/stream.ts\nlib/ui/format.ts  → app/lib/format.ts\nlib/ui/types.ts   → app/lib/types.ts (ChatMessage only, see B)",
+    cost: "5 files moved with git mv; npm test now also runs app/**/*.test.ts.", risk: "Typecheck, lint, 73/73 tests, build and one chat turn in the browser." },
+  { k: "B", tag: "done", title: "One shared file for the stream contract",
+    why: "lib/ui/types.ts re-declares TurnResult, ToolCall and the stream events by hand (its comment says it mirrors agent.ts). If a field changes on the server, TypeScript will not notice that the browser copy is stale.",
+    move: "new lib/contract.ts  ← event and result types only, no imports\nagent.ts, cost.ts, result.ts, api/chat.ts, app/, tests, eval-injection  → import type from it",
+    cost: "1 new file; the type copies in agent.ts, cost.ts, result.ts, api/chat.ts and lib/ui/types.ts removed.", risk: "Checked together with A. Types only, no runtime change." },
+  { k: "C", tag: "idea", title: "Keep each tool's display code with the tool",
+    why: "Adding a seventh tool means editing six files: the tool, tools/index.ts, two switches in agent.ts, prompts.ts, two maps in app/lib/stream.ts and a case in tool-card.tsx. The agent should not need to know tool names.",
+    move: "each tool exports { label, progress, summarize, details }\nagent.ts and stream.ts read them from the registry",
+    cost: "Moves about 80 lines out of agent.ts. tool-card.tsx keeps its rendering cases.", risk: "Medium. Touches the agent and every tool, so run the tool eval again afterwards." },
+  { k: "D", tag: "idea", title: "Cut the live app loose from the Phase 1 chain",
+    why: "search_knowledge_base imports sanitize() from chain.ts, so the production path depends on the Phase 1 chain file. Only scripts/ask.ts uses the chain itself.",
+    move: "sanitize()  → lib/rag/format.ts (or vectorstore.ts)\nlib/rag/chain.ts stays, now used by scripts/ask.ts only",
+    cost: "1 function, 2 imports.", risk: "Low." },
+  { k: "E", tag: "idea", title: "Load the WEF data files in one place",
+    why: "Three JSON files are loaded three ways: lib/skills.ts at the top of lib/, plus inline readFileSync calls in analyze-resume.ts and jobs-outlook.ts.",
+    move: "lib/skills.ts + the two inline reads  → lib/data/wef.ts\n(skills, skill scopes, jobs lists)",
+    cost: "1 new file, 3 tools change imports.", risk: "Low." },
+  { k: "F", tag: "idea", title: "Group scripts/ by purpose",
+    why: "Ten files mix the one-time ingest, dev helpers and five eval runners. Folders would make the split visible, but npm scripts already name them clearly.",
+    move: "scripts/ingest.ts\nscripts/dev/   ask · chat · try-tool · chroma-smoke\nscripts/eval/  eval-* · export-ragas",
+    cost: "10 path changes in package.json and the docs.", risk: "Low, but little gain." },
+];
+document.getElementById("opts").innerHTML = OPTS.map(o => `
+  <article class="opt">
+    <div class="top"><span class="letter">${o.k}</span><span class="tag ${o.tag}">${{ done: "Done", idea: "Further idea" }[o.tag]}</span></div>
+    <h3>${o.title}</h3>
+    <p>${o.why}</p>
+    <div class="move">${o.move}</div>
+    <dl><dt>${o.tag === "done" ? "What changed" : "Effort"}</dt><dd>${o.cost}</dd><dt>${o.tag === "done" ? "Checks" : "Risk"}</dt><dd>${o.risk}</dd></dl>
+  </article>`).join("");
+})();
+</script>
+</body>
+</html>

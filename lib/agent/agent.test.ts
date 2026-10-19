@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { FakeToolCallingModel } from "langchain";
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
-import { createCareerAgent, LIMITS, LIMIT_REACHED_ANSWER, redactArgs, runTurn, streamTurn, summarizeToolResult, type AgentEvent } from "@/lib/agent/agent";
+import { createCareerAgent, LIMITS, LIMIT_REACHED_ANSWER, redactArgs, runTurn, streamTurn, summarizeToolResult } from "@/lib/agent/agent";
+import type { AgentEvent } from "@/lib/contract";
 import { REPLACED_ANSWER } from "@/lib/security/output-guard";
 
 // The fake model echoes every message it receives, including the system prompt; tests that are not about

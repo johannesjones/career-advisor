@@ -3,14 +3,14 @@
 import { createAgent, createMiddleware, modelCallLimitMiddleware, toolCallLimitMiddleware, countTokensApproximately } from "langchain";
 import { GraphRecursionError, MemorySaver } from "@langchain/langgraph";
 import { AIMessage, AIMessageChunk, HumanMessage, ToolMessage, trimMessages, type BaseMessage } from "@langchain/core/messages";
-import { CostTracker, type CostSource, type TokenUsage } from "@/lib/agent/cost";
+import { CostTracker } from "@/lib/agent/cost";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import type { StructuredToolInterface } from "@langchain/core/tools";
 import { getChatModel } from "@/lib/llm";
 import { REPEATABLE_PHRASES, SYSTEM_PROMPT } from "@/lib/agent/prompts";
 import { createOutputGuard, REPLACED_ANSWER, type OutputGuard } from "@/lib/security/output-guard";
 import { tools } from "@/lib/tools";
-import type { ToolSource } from "@/lib/tools/result";
+import type { AgentEvent, ToolCallRecord, ToolSource, TokenUsage, TurnResult } from "@/lib/contract";
 
 export const LIMITS = {
   historyTokens: 6000, // approximate token budget for the conversation sent to the model (system prompt excluded)
@@ -70,40 +70,6 @@ export function getAgent(): CareerAgent {
 export async function resetThread(threadId: string): Promise<void> {
   await checkpointer.deleteThread(threadId);
 }
-
-export type ToolCallRecord = {
-  id: string;
-  name: string;
-  args: Record<string, unknown>;
-  ok: boolean;
-  summary: string;
-  error?: string;
-  caveats?: string[];
-  details?: Record<string, unknown>; // UI-safe subset of the tool result (no report text)
-};
-
-export type { TokenUsage } from "@/lib/agent/cost";
-
-export type TurnResult = {
-  threadId: string;
-  answer: string;
-  toolCalls: ToolCallRecord[];
-  sources: ToolSource[];
-  usage: {
-    agent: TokenUsage; // the agent's own model calls
-    total: TokenUsage; // including LLM calls inside tools (query generation, résumé extraction); embeddings not included
-    costUsd: number; // all chat-model calls of the turn, incl. tools; embeddings not included
-    costSource: CostSource; // "openrouter" = reported by OpenRouter, "estimated" = tokens x MODEL_PRICES
-    modelCalls: number;
-  };
-};
-
-export type AgentEvent =
-  | { type: "tool_start"; id: string; name: string; args: Record<string, unknown> }
-  | { type: "tool_end"; call: ToolCallRecord }
-  | { type: "token"; text: string }
-  | { type: "answer_replaced"; answer: string; reason: string } // layer 2: the streamed answer failed the output check
-  | { type: "done"; result: TurnResult };
 
 let defaultGuard: OutputGuard | undefined;
 

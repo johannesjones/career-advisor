@@ -1,5 +1,6 @@
 // Formatting helpers for the token and cost line in the chat UI.
-import type { ChatMessage, TurnResult } from "@/lib/ui/types";
+import type { ChatMessage } from "@/app/lib/types";
+import type { TurnResult } from "@/lib/contract";
 
 // Small amounts need more digits: $0.0012 rather than $0.00.
 export function formatUsd(value: number): string {

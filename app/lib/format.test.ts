@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatUsd, runningCost, usageLine } from "@/lib/ui/format";
-import type { ChatMessage, TurnResult } from "@/lib/ui/types";
+import { formatUsd, runningCost, usageLine } from "@/app/lib/format";
+import type { ChatMessage } from "@/app/lib/types";
+import type { TurnResult } from "@/lib/contract";
 
 const usage = (costUsd: number, costSource: TurnResult["usage"]["costSource"] = "openrouter"): TurnResult["usage"] => ({
   agent: { inputTokens: 1000, outputTokens: 100 },

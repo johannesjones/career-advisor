@@ -6,7 +6,7 @@ A career-advice chatbot that answers questions about jobs, skills and the labour
 | --- | --- | --- |
 | ![Skills ranking with sources](docs/screenshots/01-knowledge-base-sources.png) | ![Germany profile filter](docs/screenshots/02-country-filter.png) | ![Memory follow-up with cost](docs/screenshots/06-memory-follow-up.png) |
 
-More screenshots in [`docs/screenshots/`](docs/screenshots/) (job search, earnings caveat, résumé analysis, error state). Details: [architecture](docs/ARCHITECTURE.md) · [setup and tests](docs/SETUP.md) · [evaluation](docs/EVALUATION.md) · [limitations](docs/LIMITATIONS.md) · [data sources](data/SOURCES.md) · [implementation plan](IMPLEMENTATION_PLAN.md)
+More screenshots in [`docs/screenshots/`](docs/screenshots/) (job search, earnings caveat, résumé analysis, error state). Details: [architecture](docs/ARCHITECTURE.md) · [code map](docs/code-map.png) · [setup and tests](docs/SETUP.md) · [evaluation](docs/EVALUATION.md) · [limitations](docs/LIMITATIONS.md) · [data sources](data/SOURCES.md) · [implementation plan](IMPLEMENTATION_PLAN.md)
 
 ## Quick start
 
@@ -86,7 +86,7 @@ flowchart LR
 - **Multi-Query + RRF:** the LLM writes 3 paraphrases of the question. Each of the 4 queries retrieves 10 chunks from Chroma by cosine similarity, and RRF (`score = Σ 1/(60 + rank)`) fuses them into the top 5.
 - **Economy filter:** if the model sets `economy`, or the query names exactly one of the 55 economies with a country profile, a second, profile-filtered retrieval is fused with the first.
 - **Structured tools:** every tool returns `{ ok, data, sources, caveats, error }` and never throws; rankings of jobs and skills come from hand-checked figure data, not from retrieval.
-- Detailed request flow, retrieval options and code map: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- Detailed request flow, retrieval options and code map: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). An interactive version of the module map is in `docs/code-map.html` (open it in a browser after cloning).
 
 ## Tools
 

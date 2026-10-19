@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Markdown } from "@/app/components/markdown";
 import { FilterBadge, ToolCard } from "@/app/components/tool-card";
-import { runningCost, usageLine } from "@/lib/ui/format";
-import { readEvents, TOOL_PROGRESS } from "@/lib/ui/stream";
-import type { ChatMessage, Source, ToolCall } from "@/lib/ui/types";
+import { runningCost, usageLine } from "@/app/lib/format";
+import { readEvents, TOOL_PROGRESS } from "@/app/lib/stream";
+import type { ChatMessage } from "@/app/lib/types";
+import type { ToolCallRecord, ToolSource } from "@/lib/contract";
 
 const MAX_MESSAGE_CHARS = 2000;
 const MAX_RESUME_CHARS = 8000;
@@ -31,14 +32,14 @@ const EXAMPLES = [
   "What do electricians earn in Germany compared to Austria?",
 ];
 
-function filtersOf(toolCalls: ToolCall[]): Filter[] {
+function filtersOf(toolCalls: ToolCallRecord[]): Filter[] {
   return toolCalls.flatMap((c) => {
     const f = c.details?.filter as Filter | null | undefined;
     return c.name === "search_knowledge_base" && f ? [f] : [];
   });
 }
 
-function SourceList({ sources }: { sources: Source[] }) {
+function SourceList({ sources }: { sources: ToolSource[] }) {
   if (sources.length === 0) return null;
   const sorted = [...sources].sort((a, b) => a.title.localeCompare(b.title) || (a.page ?? 0) - (b.page ?? 0));
   return (

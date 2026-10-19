@@ -5,9 +5,8 @@
 import { BaseCallbackHandler, type HandleLLMNewTokenCallbackFields, type NewTokenIndices } from "@langchain/core/callbacks/base";
 import type { LLMResult } from "@langchain/core/outputs";
 import { config, MODEL_PRICES } from "@/lib/config";
+import type { CostSource, TokenUsage } from "@/lib/contract";
 
-export type TokenUsage = { inputTokens: number; outputTokens: number };
-export type CostSource = "openrouter" | "estimated" | "mixed" | "none";
 
 export function estimateCostUsd(model: string, inputTokens: number, outputTokens: number): number | undefined {
   const price = MODEL_PRICES[model];

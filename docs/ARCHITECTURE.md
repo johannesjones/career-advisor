@@ -67,9 +67,15 @@ flowchart LR
 
 **Code map:**
 
+Which file uses which (arrows point from the caller to the code it uses). For an interactive version with a description of every module, the request steps and the structure decisions, open [`docs/code-map.html`](code-map.html) in a browser after cloning (`open docs/code-map.html` on macOS); GitHub shows HTML files as source only.
+
+![Module map: browser code, request handling, agent, tools, retrieval, shared helpers, external services and the scripts run by hand](code-map.png)
+
+
 | Path | Contents |
 | --- | --- |
-| `app/` | the page, the UI components and the API route |
+| `app/` | the page, the UI components, the API route and the browser helpers in `app/lib/` (stream reader, cost line, chat state) |
+| `lib/contract.ts` | the event and result types of the `/api/chat` stream, shared by server and browser |
 | `lib/agent/` | the agent, the system prompt and cost tracking |
 | `lib/tools/` | the six tools and their fixtures |
 | `lib/rag/` | the vector store helper, query translation and the Phase 1 RAG chain |

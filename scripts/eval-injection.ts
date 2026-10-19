@@ -6,13 +6,14 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { readFileSync } from "node:fs";
 import { tool } from "@langchain/core/tools";
-import { createCareerAgent, resetThread, streamTurn, type CareerAgent, type ToolCallRecord } from "@/lib/agent/agent";
+import { createCareerAgent, resetThread, streamTurn, type CareerAgent } from "@/lib/agent/agent";
 import { tools } from "@/lib/tools";
 import { analyzeResume, analyzeResumeSchema } from "@/lib/tools/analyze-resume";
 import { runTool } from "@/lib/tools/result";
 import { searchJobs, searchJobsSchema } from "@/lib/tools/search-jobs";
 import { SYSTEM_PROMPT } from "@/lib/agent/prompts";
-import { createChatHandlers, type WireEvent } from "@/lib/api/chat";
+import { createChatHandlers } from "@/lib/api/chat";
+import type { ToolCallRecord, WireEvent } from "@/lib/contract";
 import { createRateLimiter } from "@/lib/api/rate-limit";
 
 type Checks = {

@@ -2,7 +2,7 @@
 // POST streams the agent's events as newline-delimited JSON; DELETE resets a conversation.
 // Logs contain only event types, timings, tool names and token counts, never message or résumé text.
 import { z } from "zod";
-import type { AgentEvent, TurnResult } from "@/lib/agent/agent";
+import type { AgentEvent, ErrorEvent, TurnResult, WireEvent } from "@/lib/contract";
 import type { RateLimiter } from "@/lib/api/rate-limit";
 import { checkInput, REJECTION_MESSAGE } from "@/lib/security/input-guard";
 
@@ -17,9 +17,6 @@ export const chatRequestSchema = z
     resumeText: z.string().trim().max(MAX_RESUME_CHARS).optional(),
   })
   .strict();
-
-export type ErrorEvent = { type: "error"; code: string; message: string };
-export type WireEvent = AgentEvent | ErrorEvent;
 
 type StreamTurn = (threadId: string, message: string, agent?: undefined, signal?: AbortSignal) => AsyncGenerator<AgentEvent>;
 

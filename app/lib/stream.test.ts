@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readEvents } from "@/lib/ui/stream";
+import { readEvents } from "@/app/lib/stream";
 
 test("readEvents parses NDJSON split across arbitrary chunks", async () => {
   const lines = ['{"type":"token","text":"Hal"}', '{"type":"token","text":"lo"}', '{"type":"error","code":"x","message":"y"}'];

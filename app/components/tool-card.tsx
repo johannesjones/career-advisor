@@ -1,7 +1,7 @@
 "use client";
 // Expandable card for one tool call: arguments, status, summary and tool-specific details.
-import { TOOL_LABEL } from "@/lib/ui/stream";
-import type { ToolCall } from "@/lib/ui/types";
+import { TOOL_LABEL } from "@/app/lib/stream";
+import type { ToolCallRecord } from "@/lib/contract";
 
 type Job = { title: string; employer?: string; location: string; publishedAt?: string; url: string };
 type EarningsRow = { occupationGroup: string; countryName: string; hourlyEarningsEur: number | null; allOccupationsEur: number | null; summary: string };
@@ -21,7 +21,7 @@ export function FilterBadge({ filter }: { filter: Filter }) {
   );
 }
 
-function Details({ call }: { call: ToolCall }) {
+function Details({ call }: { call: ToolCallRecord }) {
   const d = call.details ?? {};
   switch (call.name) {
     case "search_jobs": {
@@ -172,7 +172,7 @@ function Details({ call }: { call: ToolCall }) {
   }
 }
 
-export function ToolCard({ call }: { call: ToolCall }) {
+export function ToolCard({ call }: { call: ToolCallRecord }) {
   const earningsCaveat = call.name === "compare_earnings" && call.ok ? call.caveats?.[0] : undefined;
   return (
     <div className="space-y-1">

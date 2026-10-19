@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { AgentEvent, TurnResult } from "@/lib/agent/agent";
-import { createChatHandlers, describeError, type ChatDeps, type WireEvent } from "@/lib/api/chat";
+import { createChatHandlers, describeError, type ChatDeps } from "@/lib/api/chat";
+import type { AgentEvent, TurnResult, WireEvent } from "@/lib/contract";
 import { createRateLimiter } from "@/lib/api/rate-limit";
 
 const THREAD = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
