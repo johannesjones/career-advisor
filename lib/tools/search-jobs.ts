@@ -3,7 +3,7 @@
 // (403 without it). Public detail page: https://www.arbeitsagentur.de/jobsuche/jobdetail/{referenznummer} (unknown refnr -> 410).
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
-import { fail, ok, runTool, type ToolResult } from "@/lib/tools/result";
+import { fail, ok, runTool, type ToolResult, type ToolPresentation } from "@/lib/tools/result";
 
 const API_URL = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v6/jobs";
 const API_KEY = "jobboerse-jobsuche"; // public key used by the Jobsuche web app, not a secret; it may change
@@ -133,3 +133,13 @@ export const searchJobsTool = tool((input) => runTool("search_jobs", () => searc
     "or for general questions about which jobs or skills are growing (use search_knowledge_base).",
   schema: searchJobsSchema,
 });
+
+export const searchJobsPresentation: ToolPresentation = {
+  label: "Job search (Bundesagentur für Arbeit)",
+  progress: "Searching job listings…",
+  summarize: (d) => {
+    const jobs = (d.jobs as unknown[] | undefined) ?? [];
+    return `${jobs.length} of ${d.totalFound ?? jobs.length} jobs`;
+  },
+  details: (d) => ({ totalFound: d.totalFound, jobs: d.jobs }),
+};

@@ -8,7 +8,7 @@ export type ChatMessage =
       role: "assistant";
       text: string;
       toolCalls: ToolCallRecord[];
-      runningTools: { id: string; name: string }[];
+      runningTools: { id: string; name: string; progress: string }[];
       sources: ToolSource[];
       usage?: TurnResult["usage"];
       error?: { code: string; message: string };

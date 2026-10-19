@@ -2,11 +2,11 @@
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { config, getRagQueryMode } from "@/lib/config";
-import { sanitize } from "@/lib/rag/chain";
+import { sanitize } from "@/lib/rag/sanitize";
 import { multiQueryRetrieve, rrf } from "@/lib/rag/query-translation";
 import { similaritySearch, type ChunkMetadata, type MetadataFilter } from "@/lib/rag/vectorstore";
 import type { Document } from "@langchain/core/documents";
-import { fail, ok, runTool, type ToolResult } from "@/lib/tools/result";
+import { fail, ok, runTool, type ToolResult, type ToolPresentation } from "@/lib/tools/result";
 
 // Economy profile names exactly as stored in the chunk metadata (55 profiles, pages 110-221).
 export const ECONOMIES = [
@@ -172,3 +172,17 @@ export const searchKnowledgeBaseTool = tool(
     schema: searchKnowledgeBaseSchema,
   },
 );
+
+export const searchKnowledgeBasePresentation: ToolPresentation = {
+  label: "WEF report search",
+  progress: "Searching the WEF report…",
+  summarize: (d) => {
+    const chunks = (d.chunks as { page: number }[] | undefined) ?? [];
+    return `${chunks.length} passages, pages ${[...new Set(chunks.map((c) => c.page))].join(", ")}`;
+  },
+  // Report passages are left out of the tool card (sources cover them).
+  details: (d) => {
+    const chunks = (d.chunks as { page: number; section?: string; subsection?: string; economy?: string }[] | undefined) ?? [];
+    return { filter: d.filter ?? null, passages: chunks.map(({ page, section, subsection, economy }) => ({ page, section: subsection ?? section, economy })) };
+  },
+};

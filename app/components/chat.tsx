@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Markdown } from "@/app/components/markdown";
 import { FilterBadge, ToolCard } from "@/app/components/tool-card";
 import { runningCost, usageLine } from "@/app/lib/format";
-import { readEvents, TOOL_PROGRESS } from "@/app/lib/stream";
+import { readEvents } from "@/app/lib/stream";
 import type { ChatMessage } from "@/app/lib/types";
 import type { ToolCallRecord, ToolSource } from "@/lib/contract";
 
@@ -80,7 +80,7 @@ function ErrorBox({ message }: { message: string }) {
 
 function AssistantBubble({ message, conversationCostUsd }: { message: AssistantMessage; conversationCostUsd?: number }) {
   const running = message.runningTools.at(-1);
-  const progress = running ? (TOOL_PROGRESS[running.name] ?? "Working…") : !message.done && !message.text ? "Thinking…" : undefined;
+  const progress = running ? running.progress : !message.done && !message.text ? "Thinking…" : undefined;
   const kbDown = message.toolCalls.some((c) => !c.ok && /Cannot reach Chroma/.test(c.error ?? ""));
   return (
     <div className="space-y-2">
@@ -167,7 +167,7 @@ export function Chat() {
       }
       for await (const event of readEvents(response.body)) {
         if (event.type === "tool_start") {
-          updateAssistant(assistantId, (m) => ({ ...m, runningTools: [...m.runningTools, { id: event.id, name: event.name }] }));
+          updateAssistant(assistantId, (m) => ({ ...m, runningTools: [...m.runningTools, { id: event.id, name: event.name, progress: event.progress }] }));
         } else if (event.type === "tool_end") {
           updateAssistant(assistantId, (m) => ({
             ...m,

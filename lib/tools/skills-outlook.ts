@@ -2,8 +2,8 @@
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { config } from "@/lib/config";
-import { SKILLS, type SkillRecord } from "@/lib/skills";
-import { ok, runTool, type ToolResult } from "@/lib/tools/result";
+import { SKILLS, type SkillRecord } from "@/lib/data/wef";
+import { ok, runTool, type ToolResult, type ToolPresentation } from "@/lib/tools/result";
 
 export const skillsOutlookSchema = z.object({
   rankBy: z
@@ -82,3 +82,13 @@ export const skillsOutlookTool = tool((input) => runTool("get_skills_outlook", a
     "Do NOT use it to explain why skills change or for context (use search_knowledge_base), or to assess a résumé (use analyze_resume).",
   schema: skillsOutlookSchema,
 });
+
+export const skillsOutlookPresentation: ToolPresentation = {
+  label: "Skills outlook (WEF figures)",
+  progress: "Looking up the skills ranking…",
+  summarize: (d) => {
+    const skills = (d.skills as { skill: string }[] | undefined) ?? [];
+    return `${skills.length} skills ranked by ${d.rankBy === "coreShare2025" ? "core share 2025" : "net increase 2025-2030"}${d.only && d.only !== "all" ? ` (${d.only})` : ""}`;
+  },
+  details: (d) => ({ rankBy: d.rankBy, only: d.only, skills: d.skills }),
+};

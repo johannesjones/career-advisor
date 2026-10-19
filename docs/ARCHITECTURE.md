@@ -77,9 +77,10 @@ Which file uses which (arrows point from the caller to the code it uses). For an
 | `app/` | the page, the UI components, the API route and the browser helpers in `app/lib/` (stream reader, cost line, chat state) |
 | `lib/contract.ts` | the event and result types of the `/api/chat` stream, shared by server and browser |
 | `lib/agent/` | the agent, the system prompt and cost tracking |
-| `lib/tools/` | the six tools and their fixtures |
-| `lib/rag/` | the vector store helper, query translation and the Phase 1 RAG chain |
+| `lib/tools/` | the six tools (each with its presentation: label, progress text, summary and tool-card details), the registry in `index.ts` and the test fixtures |
+| `lib/rag/` | the vector store helper, query translation, `sanitize.ts` for retrieved text and the Phase 1 RAG chain (used by `npm run ask` only) |
 | `lib/security/` | the input and output guards |
+| `lib/data/` | the loader for the data extracted from the WEF report (skills, skill scopes, job rankings) |
 | `scripts/` | ingestion, the CLIs and the eval scripts |
 | `eval/ragas/` | the RAGAs project (Python, uv) |
 | `data/` | the derived data, the eval sets and the results |

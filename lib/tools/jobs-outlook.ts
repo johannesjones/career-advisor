@@ -1,19 +1,10 @@
 // Tool: rankings of jobs from the WEF Future of Jobs Report 2025 (Figures 2.2 and 2.4, data/jobs/wef_jobs_2025.json).
 // No LLM call, no retrieval. The rank is the primary fact; values are approximate readings from the figures.
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { config } from "@/lib/config";
-import { fail, ok, runTool, type ToolResult } from "@/lib/tools/result";
-
-const LISTS = ["fastestGrowing", "fastestDeclining", "largestGrowth", "largestDecline"] as const;
-type ListName = (typeof LISTS)[number];
-
-type Entry = { rank: number; job: string; value: number; unit: "percent" | "millionJobs"; valueSource: string; figure: string; page: number };
-type JobsData = Record<ListName, Entry[]> & { statements: { text: string; page: number }[] };
-
-const DATA: JobsData = JSON.parse(readFileSync(path.join(process.cwd(), "data/jobs/wef_jobs_2025.json"), "utf8"));
+import { JOB_LISTS as LISTS, JOBS as DATA, type JobEntry as Entry, type JobListName as ListName } from "@/lib/data/wef";
+import { fail, ok, runTool, type ToolResult, type ToolPresentation } from "@/lib/tools/result";
 
 const LIST_INFO: Record<ListName, { title: string; figure: string; page: number; statementPages: number[] }> = {
   fastestGrowing: { title: "Fastest-growing jobs, net growth in % of current workforce, 2025-2030", figure: "Figure 2.2", page: 19, statementPages: [6, 19] },
@@ -100,3 +91,13 @@ export const jobsOutlookTool = tool((input) => runTool("get_jobs_outlook", async
     "for current openings (use search_jobs) or for pay (use compare_earnings).",
   schema: jobsOutlookSchema,
 });
+
+export const jobsOutlookPresentation: ToolPresentation = {
+  label: "Jobs outlook (WEF figures)",
+  progress: "Looking up the jobs ranking…",
+  summarize: (d) => {
+    const entries = (d.entries as { list: string }[] | undefined) ?? [];
+    return entries.length ? `${entries.length} jobs from ${[...new Set(entries.map((e) => e.list))].join(", ")}` : "job not in the report's top-15 rankings";
+  },
+  details: (d) => ({ list: d.list, title: d.title, entries: d.entries }),
+};

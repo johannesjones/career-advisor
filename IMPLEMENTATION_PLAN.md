@@ -336,6 +336,13 @@ Screenshots: `01-knowledge-base-sources`, `02-country-filter`, `03-job-search`, 
 - **Checks:** lint and `npm run typecheck` clean, 73/73 tests, production build OK, one question through the UI in headless Chrome (tool card, answer, sources and cost line shown, no console errors).
 - **Code map for reviewers:** `docs/code-map.html` is a standalone interactive page (module map with a description per module, the request steps, lines per `lib/` folder, structure decisions and further ideas C to F); `docs/code-map.png` is a static capture of its module map, embedded in `docs/ARCHITECTURE.md`, because GitHub shows HTML files as source only and Pages is not available for this private repo. Checked in headless Chrome at desktop and phone width, light and dark: no script errors, no horizontal scroll.
 
+### Phase 5 follow-up: tool display code in the tools, one data loader, `sanitize` out of the Phase 1 chain
+
+- **Tool presentation (C):** the per-tool code in `lib/agent/agent.ts` (two switch statements: summary and tool-card details, plus the résumé redaction) and the two label and progress maps in the browser moved into the tools: each tool file exports a `ToolPresentation` (`label`, `progress`, `summarize`, `details`, optional `redactArgs`), `lib/tools/index.ts` maps tool names to them (`presentationOf`), and the agent only looks them up. The browser cannot import tool code, so `tool_start` now carries `label` and `progress` and the tool-call record carries `label` (`lib/contract.ts`). A new tool now touches its own file, the registry, the system prompt and, for a custom card, `tool-card.tsx`. Tool names, descriptions and schemas are unchanged, so tool selection is unaffected; the tool-selection eval was not re-run.
+- **`sanitize` (D):** moved from `lib/rag/chain.ts` to `lib/rag/sanitize.ts`; the Phase 1 chain is now used by `npm run ask` only.
+- **WEF data (E):** `lib/skills.ts` and the inline reads of `skill_scopes.json` (résumé tool) and `wef_jobs_2025.json` (jobs outlook) -> `lib/data/wef.ts` (`SKILLS`, `SKILL_SCOPES`, `JOB_LISTS`, `JOBS` and their types).
+- **Checks:** lint and `npm run typecheck` clean, 74/74 tests (new: every tool has a presentation; the agent event test now also checks `label` and `progress`), production build OK; three questions through the UI in headless Chrome (skills ranking, jobs ranking, report search: tool cards with the expected labels, no console errors, $0.0033) and one raw API stream showing `label` and `progress` on `tool_start`. `docs/code-map.html`, `docs/code-map.png` and the code map in `docs/ARCHITECTURE.md` updated.
+
 ## 6. Risks
 
 | Risk | Consequence | Countermeasure |

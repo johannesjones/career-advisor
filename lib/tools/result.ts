@@ -9,6 +9,16 @@ export type ToolResult<T> = {
   error?: string;
 };
 
+// How a call of the tool is shown: label and progress text for the browser, a one-line summary and a UI-safe
+// subset of the result for the tool card, and optional redaction of the arguments that are recorded.
+export type ToolPresentation = {
+  label: string;
+  progress: string;
+  summarize: (data: Record<string, unknown>) => string;
+  details?: (data: Record<string, unknown>) => Record<string, unknown>;
+  redactArgs?: (args: Record<string, unknown>) => Record<string, unknown>;
+};
+
 export const ok = <T>(data: T, extra: Pick<ToolResult<T>, "sources" | "caveats"> = {}): ToolResult<T> => ({ ok: true, data, ...extra });
 
 export const fail = (error: string, caveats?: string[]): ToolResult<never> => ({ ok: false, error, ...(caveats ? { caveats } : {}) });

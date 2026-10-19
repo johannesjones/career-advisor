@@ -9,6 +9,7 @@ export type CostSource = "openrouter" | "estimated" | "mixed" | "none";
 export type ToolCallRecord = {
   id: string;
   name: string;
+  label: string; // display name for the tool card
   args: Record<string, unknown>;
   ok: boolean;
   summary: string;
@@ -32,7 +33,7 @@ export type TurnResult = {
 };
 
 export type AgentEvent =
-  | { type: "tool_start"; id: string; name: string; args: Record<string, unknown> }
+  | { type: "tool_start"; id: string; name: string; label: string; progress: string; args: Record<string, unknown> } // progress: status line while the tool runs
   | { type: "tool_end"; call: ToolCallRecord }
   | { type: "token"; text: string }
   | { type: "answer_replaced"; answer: string; reason: string } // layer 2: the streamed answer failed the output check

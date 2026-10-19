@@ -9,7 +9,7 @@ import type { StructuredToolInterface } from "@langchain/core/tools";
 import { getChatModel } from "@/lib/llm";
 import { REPEATABLE_PHRASES, SYSTEM_PROMPT } from "@/lib/agent/prompts";
 import { createOutputGuard, REPLACED_ANSWER, type OutputGuard } from "@/lib/security/output-guard";
-import { tools } from "@/lib/tools";
+import { presentationOf, tools } from "@/lib/tools";
 import type { AgentEvent, ToolCallRecord, ToolSource, TokenUsage, TurnResult } from "@/lib/contract";
 
 export const LIMITS = {
@@ -82,50 +82,17 @@ function getOutputGuard(): OutputGuard {
 export const LIMIT_REACHED_ANSWER =
   "I could not complete this request within the step limit. Please ask a more specific question. / Ich konnte die Anfrage nicht innerhalb des Schrittlimits abschließen. Bitte stelle eine konkretere Frage.";
 
-// The résumé is user data: tool-call records show only its length.
+// Each tool defines how its calls are shown (lib/tools/<tool>.ts, presentation), e.g. the résumé tool records only the résumé's length.
 export function redactArgs(name: string, args: Record<string, unknown>): Record<string, unknown> {
-  if (name !== "analyze_resume" || typeof args.resumeText !== "string") return args;
-  return { ...args, resumeText: `[résumé, ${args.resumeText.length} characters]` };
+  return presentationOf(name)?.redactArgs?.(args) ?? args;
 }
 
 type ParsedToolResult = { ok?: boolean; data?: Record<string, unknown>; sources?: ToolSource[]; caveats?: string[]; error?: string };
 
-// The parts of a tool result the UI shows in its tool card. Report passages are left out (sources cover them).
+// The parts of a tool result the UI shows in its tool card.
 export function toolDetails(name: string, result: ParsedToolResult): Record<string, unknown> | undefined {
-  const d = result.data;
-  if (!result.ok || !d) return undefined;
-  switch (name) {
-    case "search_knowledge_base": {
-      const chunks = (d.chunks as { page: number; section?: string; subsection?: string; economy?: string }[] | undefined) ?? [];
-      return { filter: d.filter ?? null, passages: chunks.map(({ page, section, subsection, economy }) => ({ page, section: subsection ?? section, economy })) };
-    }
-    case "search_jobs":
-      return { totalFound: d.totalFound, jobs: d.jobs };
-    case "compare_earnings":
-      return { year: d.year, unit: d.unit, earnings: d.earnings };
-    case "get_skills_outlook":
-      return { rankBy: d.rankBy, only: d.only, skills: d.skills };
-    case "get_jobs_outlook":
-      return { list: d.list, title: d.title, entries: d.entries };
-    case "analyze_resume": {
-      type Finding = { skill: string; netIncrease2025_2030: number; evidence?: string; citations?: { page: number }[] };
-      const slim = (key: string) =>
-        ((d[key] as Finding[] | undefined) ?? []).map((f) => ({
-          skill: f.skill,
-          netIncrease: f.netIncrease2025_2030,
-          evidence: f.evidence,
-          pages: [...new Set((f.citations ?? []).map((c) => c.page))].sort((a, b) => a - b),
-        }));
-      return {
-        skillsOnTheRisePresent: slim("skillsOnTheRisePresent"),
-        skillsOnTheRiseMissing: slim("skillsOnTheRiseMissing"),
-        presentWithNetDecline: slim("presentWithNetDecline"),
-        otherMatchedSkills: slim("otherMatchedSkills"),
-      };
-    }
-    default:
-      return undefined;
-  }
+  if (!result.ok || !result.data) return undefined;
+  return presentationOf(name)?.details?.(result.data);
 }
 
 function parseToolContent(content: unknown): ParsedToolResult {
@@ -139,38 +106,7 @@ function parseToolContent(content: unknown): ParsedToolResult {
 // One-line summary of a tool result for the UI.
 export function summarizeToolResult(name: string, result: ParsedToolResult): string {
   if (!result.ok) return `error: ${result.error ?? "unknown error"}`;
-  const d = result.data ?? {};
-  switch (name) {
-    case "search_knowledge_base": {
-      const chunks = (d.chunks as { page: number }[] | undefined) ?? [];
-      return `${chunks.length} passages, pages ${[...new Set(chunks.map((c) => c.page))].join(", ")}`;
-    }
-    case "search_jobs": {
-      const jobs = (d.jobs as unknown[] | undefined) ?? [];
-      return `${jobs.length} of ${d.totalFound ?? jobs.length} jobs`;
-    }
-    case "compare_earnings": {
-      const rows = (d.earnings as { occupationGroup: string; country: string; hourlyEarningsEur: number | null }[] | undefined) ?? [];
-      const groups = [...new Set(rows.map((r) => r.occupationGroup))];
-      return `${groups
-        .map((g) => `${g}: ${rows.filter((r) => r.occupationGroup === g).map((r) => `${r.country} ${r.hourlyEarningsEur ?? "n/a"} EUR/h`).join(", ")}`)
-        .join("; ")} (2022)`;
-    }
-    case "analyze_resume": {
-      const count = (key: string) => ((d[key] as unknown[] | undefined) ?? []).length;
-      return `rising present ${count("skillsOnTheRisePresent")}, rising missing ${count("skillsOnTheRiseMissing")}, net decline ${count("presentWithNetDecline")}, other ${count("otherMatchedSkills")}`;
-    }
-    case "get_jobs_outlook": {
-      const entries = (d.entries as { list: string }[] | undefined) ?? [];
-      return entries.length ? `${entries.length} jobs from ${[...new Set(entries.map((e) => e.list))].join(", ")}` : "job not in the report's top-15 rankings";
-    }
-    case "get_skills_outlook": {
-      const skills = (d.skills as { skill: string }[] | undefined) ?? [];
-      return `${skills.length} skills ranked by ${d.rankBy === "coreShare2025" ? "core share 2025" : "net increase 2025-2030"}${d.only && d.only !== "all" ? ` (${d.only})` : ""}`;
-    }
-    default:
-      return "ok";
-  }
+  return presentationOf(name)?.summarize(result.data ?? {}) ?? "ok";
 }
 
 function addUsage(target: TokenUsage, message: { usage_metadata?: { input_tokens?: number; output_tokens?: number } }) {
@@ -242,7 +178,8 @@ export async function* streamTurn(
               const id = call.id ?? `${call.name}-${pending.size}`;
               const args = redactArgs(call.name, call.args);
               pending.set(id, { name: call.name, args });
-              yield { type: "tool_start", id, name: call.name, args };
+              const shown = presentationOf(call.name);
+              yield { type: "tool_start", id, name: call.name, label: shown?.label ?? call.name, progress: shown?.progress ?? "Working…", args };
             }
             if (!m.tool_calls?.length) answer = textOf(m.content);
           } else if (ToolMessage.isInstance(m) && node === "tools" && !finished.has(m.tool_call_id)) {
@@ -254,6 +191,7 @@ export async function* streamTurn(
             const record: ToolCallRecord = {
               id,
               name: started.name,
+              label: presentationOf(started.name)?.label ?? started.name,
               args: started.args,
               ok: parsed.ok === true,
               summary: summarizeToolResult(started.name, parsed),

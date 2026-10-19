@@ -19,21 +19,3 @@ export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenera
   buffer += decoder.decode();
   if (buffer.trim()) yield JSON.parse(buffer) as WireEvent;
 }
-
-export const TOOL_PROGRESS: Record<string, string> = {
-  search_knowledge_base: "Searching the WEF report…",
-  search_jobs: "Searching job listings…",
-  compare_earnings: "Looking up Eurostat earnings…",
-  analyze_resume: "Analysing your résumé…",
-  get_skills_outlook: "Looking up the skills ranking…",
-  get_jobs_outlook: "Looking up the jobs ranking…",
-};
-
-export const TOOL_LABEL: Record<string, string> = {
-  search_knowledge_base: "WEF report search",
-  search_jobs: "Job search (Bundesagentur für Arbeit)",
-  compare_earnings: "Earnings comparison (Eurostat)",
-  analyze_resume: "Résumé analysis",
-  get_skills_outlook: "Skills outlook (WEF figures)",
-  get_jobs_outlook: "Jobs outlook (WEF figures)",
-};

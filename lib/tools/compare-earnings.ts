@@ -4,7 +4,7 @@
 // for e.g. FR and EU27_2020), unit=EUR, time=2022. Confidential cells carry status "|C" and have no value.
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
-import { fail, ok, runTool, type ToolResult } from "@/lib/tools/result";
+import { fail, ok, runTool, type ToolResult, type ToolPresentation } from "@/lib/tools/result";
 
 const DATASET = "earn_ses22_14";
 const YEAR = 2022;
@@ -183,3 +183,16 @@ export const compareEarningsTool = tool((input) => runTool("compare_earnings", (
     "for job openings (use search_jobs), or for job and skill trends (use search_knowledge_base).",
   schema: compareEarningsSchema,
 });
+
+export const compareEarningsPresentation: ToolPresentation = {
+  label: "Earnings comparison (Eurostat)",
+  progress: "Looking up Eurostat earnings…",
+  summarize: (d) => {
+    const rows = (d.earnings as { occupationGroup: string; country: string; hourlyEarningsEur: number | null }[] | undefined) ?? [];
+    const groups = [...new Set(rows.map((r) => r.occupationGroup))];
+    return `${groups
+      .map((g) => `${g}: ${rows.filter((r) => r.occupationGroup === g).map((r) => `${r.country} ${r.hourlyEarningsEur ?? "n/a"} EUR/h`).join(", ")}`)
+      .join("; ")} (2022)`;
+  },
+  details: (d) => ({ year: d.year, unit: d.unit, earnings: d.earnings }),
+};

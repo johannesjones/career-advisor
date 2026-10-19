@@ -8,10 +8,10 @@ import {
   groupSkills,
   MAX_RESUME_CHARS,
   normalizeForMatch,
-  SKILLS,
   verifyAssessments,
   type Extraction,
 } from "@/lib/tools/analyze-resume";
+import { SKILLS } from "@/lib/data/wef";
 
 // Fictional résumé and the real gpt-4o-mini per-skill assessment for it (target role "Supply Chain Analyst"), recorded on 2026-10-12.
 const resume = readFileSync("lib/tools/fixtures/resume-fictional.txt", "utf8");

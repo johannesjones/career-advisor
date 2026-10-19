@@ -2,6 +2,7 @@
 import { ChatPromptTemplate } from "@langchain/core/prompts";
 import { z } from "zod";
 import { getChatModel } from "@/lib/llm";
+import { sanitize } from "@/lib/rag/sanitize";
 import { similaritySearch, type MetadataFilter, type SearchResult } from "@/lib/rag/vectorstore";
 
 export const NO_ANSWER = "I don't know. The Future of Jobs Report 2025 does not contain this information.";
@@ -40,11 +41,6 @@ Rules:
   ],
   ["human", "<context>\n{context}\n</context>\n\nQuestion: {question}"],
 ]);
-
-// Remove anything that looks like our delimiter tags so retrieved text cannot close the data block.
-export function sanitize(text: string): string {
-  return text.replace(/<\/?\s*(context|document)[^>]*>/gi, "");
-}
 
 function formatContext(results: SearchResult[]): string {
   return results

@@ -1,22 +1,17 @@
 // Tool: compare a résumé's skills with the skills data of the WEF Future of Jobs Report 2025 (data/skills/wef_skills_2025.json).
 // The résumé is untrusted input: it is delimited as data in the prompt and never logged or stored by this module.
 // Keep LangSmith tracing (LANGSMITH_TRACING) off, otherwise LangChain would send the résumé to the tracing service.
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { ChatPromptTemplate } from "@langchain/core/prompts";
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { getChatModel } from "@/lib/llm";
-import { SKILLS, type SkillRecord } from "@/lib/skills";
-import { fail, ok, runTool, type ToolResult } from "@/lib/tools/result";
+import { SKILL_SCOPES as SCOPES, SKILLS, type SkillRecord } from "@/lib/data/wef";
+import { fail, ok, runTool, type ToolResult, type ToolPresentation } from "@/lib/tools/result";
 
 export const MAX_RESUME_CHARS = 8000;
 const MAX_EVIDENCE_CHARS = 120;
 
-export { SKILLS, type SkillRecord } from "@/lib/skills";
 const SKILL_NAMES = SKILLS.map((s) => s.name) as [string, ...string[]];
-// One-line scope per skill, written by us (the report lists only names), see data/skills/skill_scopes.json.
-const SCOPES: Record<string, string> = JSON.parse(readFileSync(path.join(process.cwd(), "data/skills/skill_scopes.json"), "utf8")).scopes;
 
 export const analyzeResumeSchema = z.object({
   resumeText: z.string().trim().min(50).max(MAX_RESUME_CHARS).describe(`the résumé or CV as plain text, at most ${MAX_RESUME_CHARS} characters`),
@@ -246,3 +241,30 @@ export const analyzeResumeTool = tool((input) => runTool("analyze_resume", () =>
     "Do NOT use it for general questions about growing skills without a résumé (use search_knowledge_base), for job openings (use search_jobs) or for pay (use compare_earnings).",
   schema: analyzeResumeSchema,
 });
+
+export const analyzeResumePresentation: ToolPresentation = {
+  label: "Résumé analysis",
+  progress: "Analysing your résumé…",
+  summarize: (d) => {
+    const count = (key: string) => ((d[key] as unknown[] | undefined) ?? []).length;
+    return `rising present ${count("skillsOnTheRisePresent")}, rising missing ${count("skillsOnTheRiseMissing")}, net decline ${count("presentWithNetDecline")}, other ${count("otherMatchedSkills")}`;
+  },
+  details: (d) => {
+    type Finding = { skill: string; netIncrease2025_2030: number; evidence?: string; citations?: { page: number }[] };
+    const slim = (key: string) =>
+      ((d[key] as Finding[] | undefined) ?? []).map((f) => ({
+        skill: f.skill,
+        netIncrease: f.netIncrease2025_2030,
+        evidence: f.evidence,
+        pages: [...new Set((f.citations ?? []).map((c) => c.page))].sort((a, b) => a - b),
+      }));
+    return {
+      skillsOnTheRisePresent: slim("skillsOnTheRisePresent"),
+      skillsOnTheRiseMissing: slim("skillsOnTheRiseMissing"),
+      presentWithNetDecline: slim("presentWithNetDecline"),
+      otherMatchedSkills: slim("otherMatchedSkills"),
+    };
+  },
+  // The résumé is user data: tool-call records show only its length.
+  redactArgs: (args) => (typeof args.resumeText === "string" ? { ...args, resumeText: `[résumé, ${args.resumeText.length} characters]` } : args),
+};

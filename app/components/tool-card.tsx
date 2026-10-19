@@ -1,6 +1,5 @@
 "use client";
 // Expandable card for one tool call: arguments, status, summary and tool-specific details.
-import { TOOL_LABEL } from "@/app/lib/stream";
 import type { ToolCallRecord } from "@/lib/contract";
 
 type Job = { title: string; employer?: string; location: string; publishedAt?: string; url: string };
@@ -179,7 +178,7 @@ export function ToolCard({ call }: { call: ToolCallRecord }) {
       <details className="rounded-md border border-zinc-200 bg-zinc-50 text-sm dark:border-zinc-700 dark:bg-zinc-900">
         <summary className="cursor-pointer select-none px-3 py-2">
           <span className={call.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}>{call.ok ? "✓" : "✗"}</span>{" "}
-          <span className="font-medium">{TOOL_LABEL[call.name] ?? call.name}</span>
+          <span className="font-medium">{call.label}</span>
           <span className="text-zinc-600 dark:text-zinc-400"> · {call.ok ? call.summary : call.error}</span>
         </summary>
         <div className="space-y-2 border-t border-zinc-200 px-3 py-2 dark:border-zinc-700">

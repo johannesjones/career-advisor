@@ -36,11 +36,15 @@ test("streamTurn yields tool events in order and a result with tool calls and so
 
   const types = events.map((e) => e.type).filter((t) => t !== "token");
   assert.deepEqual(types, ["tool_start", "tool_end", "done"]);
+  const start = events.find((e) => e.type === "tool_start") as Extract<AgentEvent, { type: "tool_start" }>;
+  assert.equal(start.label, "Job search (Bundesagentur für Arbeit)");
+  assert.equal(start.progress, "Searching job listings…");
   const done = events.at(-1) as Extract<AgentEvent, { type: "done" }>;
   assert.equal(done.result.toolCalls.length, 1);
   assert.deepEqual(done.result.toolCalls[0], {
     id: "call-1",
     name: "search_jobs",
+    label: "Job search (Bundesagentur für Arbeit)",
     args: { what: "Koch", where: "Berlin" },
     ok: true,
     summary: "1 of 12 jobs",
