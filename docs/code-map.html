@@ -131,15 +131,15 @@ svg.focus .edge:not(.on) { opacity: .1; }
 <body>
 <div class="wrap">
 <header>
-  <div class="eyebrow">Sprint 2 · Career advisor chatbot · code map · line counts as of 2026-10-19</div>
+  <div class="eyebrow">Sprint 2 · Career advisor chatbot · code map · line counts as of 2026-10-27</div>
   <h1>How the career advisor fits together</h1>
   <p class="lede">The app is one Next.js page and one API route. Everything else lives in <code>lib/</code>: the agent, its six tools, the retrieval pipeline over the WEF report, and the two security guards. Scripts outside the app build the vector store and run the evaluations.</p>
   <div class="stats">
-    <span><b>2,227</b> lines of app code in lib/</span>
+    <span><b>2,237</b> lines of app code in lib/</span>
     <span><b>1,091</b> lines of tests in lib/</span>
-    <span><b>791</b> lines in app/</span>
+    <span><b>1,051</b> lines in app/</span>
     <span><b>960</b> lines in scripts/</span>
-    <span><b>6</b> tools · <b>74</b> unit tests</span>
+    <span><b>6</b> tools · <b>80</b> unit tests</span>
   </div>
 </header>
 
@@ -218,10 +218,10 @@ svg.focus .edge:not(.on) { opacity: .1; }
 (() => {
 const NODES = [
   // Browser
-  { id: "ui", g: "client", x: 20, y: 40, h: 74, t: "Chat page + components", s: "page.tsx · components/", path: "app/page.tsx · app/components/chat.tsx (341) · tool-card.tsx (201) · markdown.tsx · error-details.tsx", lines: "594 lines",
-    what: "The only page. chat.tsx holds the conversation state, sends each message to /api/chat, reads the event stream and renders messages, tool cards, sources and the cost line. tool-card.tsx has one rendering case per tool." },
-  { id: "libui", g: "client", x: 20, y: 170, t: "app/lib", s: "stream · format · types", path: "app/lib/stream.ts · format.ts · types.ts", lines: "63 lines + 63 test",
-    what: "Browser helpers, moved here from lib/ui/ (A): readEvents() parses the NDJSON stream, format.ts builds the token and cost line, and types.ts holds the chat state (ChatMessage). The streamed types come from lib/contract.ts (B); each tool's label and progress text arrive with the stream events (C)." },
+  { id: "ui", g: "client", x: 20, y: 40, h: 74, t: "Chat page + components", s: "page.tsx · components/", path: "app/page.tsx · app/components/chat.tsx (342) · tool-card.tsx (295) · charts.tsx (91) · markdown.tsx · error-details.tsx", lines: "780 lines",
+    what: "The only page. chat.tsx holds the conversation state, sends each message to /api/chat, reads the event stream and renders messages, tool cards, sources and the cost line. tool-card.tsx has one rendering case per tool; charts.tsx draws the bar charts for the rankings and earnings and the résumé summary bar, with the exact values in a collapsible table." },
+  { id: "libui", g: "client", x: 20, y: 170, t: "app/lib", s: "stream · format · types", path: "app/lib/stream.ts · format.ts · types.ts · chart-scale.ts", lines: "89 lines + 111 test",
+    what: "Browser helpers, moved here from lib/ui/ (A): readEvents() parses the NDJSON stream, format.ts builds the token and cost line, types.ts holds the chat state (ChatMessage), and chart-scale.ts maps chart values to bar positions with a zero line. The streamed types come from lib/contract.ts (B); each tool's label and progress text arrive with the stream events (C)." },
   // Server
   { id: "route", g: "server", x: 260, y: 40, t: "API route", s: "app/api/chat/route.ts", path: "app/api/chat/route.ts", lines: "15 lines",
     what: "Wires the real agent and a rate limiter (20 per minute) into the handlers and exports POST (send a message) and DELETE (reset a thread)." },
@@ -247,9 +247,9 @@ const NODES = [
     what: "Fetches mean gross hourly earnings per ISCO occupation group and country for 2022 from Eurostat (earn_ses22_14)." },
   { id: "tres", g: "tools", x: 740, y: 206, t: "analyze_resume", s: "skill gap check", path: "lib/tools/analyze-resume.ts", lines: "270 lines + 143 test",
     what: "Asks the model to assess each WEF skill against the résumé with a verbatim quote, drops claims whose quote is not in the résumé, then groups skills by the report's outlook. Skills and skill scopes come from lib/data/wef.ts (E); its presentation records only the résumé's length. Also keeps the older free-list extractor for the eval." },
-  { id: "tskills", g: "tools", x: 740, y: 268, t: "get_skills_outlook", s: "WEF skills ranking", path: "lib/tools/skills-outlook.ts", lines: "94 lines + 46 test",
+  { id: "tskills", g: "tools", x: 740, y: 268, t: "get_skills_outlook", s: "WEF skills ranking", path: "lib/tools/skills-outlook.ts", lines: "99 lines + 46 test",
     what: "Ranks the WEF skills by core share 2025 or by net increase to 2030, from the extracted figure data." },
-  { id: "tjobsout", g: "tools", x: 740, y: 330, t: "get_jobs_outlook", s: "WEF jobs ranking", path: "lib/tools/jobs-outlook.ts", lines: "103 lines + 54 test",
+  { id: "tjobsout", g: "tools", x: 740, y: 330, t: "get_jobs_outlook", s: "WEF jobs ranking", path: "lib/tools/jobs-outlook.ts", lines: "108 lines + 54 test",
     what: "Looks up the report's fastest-growing and fastest-declining jobs lists, loaded through lib/data/wef.ts (E)." },
   { id: "tres2", g: "tools", x: 740, y: 400, t: "tools/index + result", s: "registry · result shape", path: "lib/tools/index.ts · result.ts", lines: "58 lines + 12 test",
     what: "index.ts lists the six tools for createAgent and maps each tool name to its presentation: label, progress text, one-line summary and tool-card details (C). result.ts defines the shared {ok, data, sources, caveats, error} shape, the presentation type and runTool(), which turns exceptions into error results." },
@@ -391,7 +391,7 @@ function select(id) {
 select("agent");
 
 // Bar chart: lines per lib folder
-const BARS = [["lib/tools", 1056, 602], ["lib/agent", 365, 167], ["lib/rag", 369, 44], ["lib/api", 194, 165], ["lib/security", 111, 113], ["lib/*.ts", 99, 0], ["lib/data", 33, 0]];
+const BARS = [["lib/tools", 1066, 602], ["lib/agent", 365, 167], ["lib/rag", 369, 44], ["lib/api", 194, 165], ["lib/security", 111, 113], ["lib/*.ts", 99, 0], ["lib/data", 33, 0]];
 const bs = document.getElementById("bars");
 const padL = 96, padR = 470, padT = 10, rowH = 38, max = 2000;
 const sx = v => padL + (v / max) * (padR - padL);
