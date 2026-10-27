@@ -90,5 +90,10 @@ export const skillsOutlookPresentation: ToolPresentation = {
     const skills = (d.skills as { skill: string }[] | undefined) ?? [];
     return `${skills.length} skills ranked by ${d.rankBy === "coreShare2025" ? "core share 2025" : "net increase 2025-2030"}${d.only && d.only !== "all" ? ` (${d.only})` : ""}`;
   },
-  details: (d) => ({ rankBy: d.rankBy, only: d.only, skills: d.skills }),
+  details: (d) => ({
+    rankBy: d.rankBy,
+    only: d.only,
+    skills: d.skills,
+    figure: d.rankBy === "coreShare2025" ? { figure: "Figure 3.3", page: 35 } : { figure: "Figure 3.4", page: 37 }, // chart caption, as in the sources
+  }),
 };

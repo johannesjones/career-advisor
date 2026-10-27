@@ -99,5 +99,10 @@ export const jobsOutlookPresentation: ToolPresentation = {
     const entries = (d.entries as { list: string }[] | undefined) ?? [];
     return entries.length ? `${entries.length} jobs from ${[...new Set(entries.map((e) => e.list))].join(", ")}` : "job not in the report's top-15 rankings";
   },
-  details: (d) => ({ list: d.list, title: d.title, entries: d.entries }),
+  // figures: figure number, page and title per ranking shown, for the chart caption
+  details: (d) => {
+    const lists = [...new Set(((d.entries as { list: ListName }[] | undefined) ?? []).map((e) => e.list))];
+    const figures = Object.fromEntries(lists.map((n) => [n, { figure: LIST_INFO[n].figure, page: LIST_INFO[n].page, title: LIST_INFO[n].title }]));
+    return { list: d.list, title: d.title, entries: d.entries, figures };
+  },
 };

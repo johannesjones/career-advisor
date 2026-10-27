@@ -207,7 +207,7 @@ The only topic not covered by any lesson is query translation (see section 3).
 | 4 | User input validation | zod in the API route, tool schemas, UI length limits | API tests (400 cases) | met |
 | 5 | Intuitive interface (Next.js) | `app/page.tsx`, `app/components/chat.tsx` | manual run, screenshots | met |
 | 5 | Show relevant context and sources | sources with section and PDF page link; passages per tool card; filter badge | screenshots 01, 02 | met (PDF page jump not verified in headless browser) |
-| 5 | Display tool call results | expandable tool cards with arguments, status, results | screenshots 02-06 | met |
+| 5 | Display tool call results | expandable tool cards with arguments, status, results; bar charts for rankings and earnings (optional task Medium 6) | screenshots 01-06, 08 | met |
 | 5 | Progress indicators for long operations | streaming tokens plus "Searching the WEF report…" etc. | observed during the browser run | met |
 
 Screenshots: `01-knowledge-base-sources`, `02-country-filter`, `03-job-search`, `04-earnings-caveat`, `05-resume-analysis`, `06-memory-follow-up`, `07-error-knowledge-base-down`.
@@ -350,6 +350,18 @@ Screenshots: `01-knowledge-base-sources`, `02-country-filter`, `03-job-search`, 
 - **Checks:** lint, typecheck, 74/74 tests and the production build in the worktree; after the merge, one question through the running app (report search, correct 63% figure, $0.0011).
 - **Not fixed:** the zod advisory (GHSA-mrhx-c7xc-m3w5) needs zod 4, a major-version change; recorded in `docs/LIMITATIONS.md` with the reasons the exposure is small.
 
+### Follow-up: optional task Medium 6, visualisation of tool call results (2026-10-27)
+
+- **Scope:** charts in the tool cards only; no new dependency, no change to tool logic. The tables stay, in a collapsed "Exact values (table)" under each chart.
+- **Charts (`app/components/charts.tsx`, Tailwind bars, no chart library):**
+  - `get_skills_outlook` and `get_jobs_outlook`: horizontal bars in ranking order, i.e. the order of the report's figure; negative values (net decline, declining jobs) left of a zero line. Job bars are drawn lighter and labelled "≈" when the value was measured from the figure (solid when stated in the text), with the figure number and page under the chart. One chart per ranking when a job lookup returns several.
+  - `compare_earnings`: one bar per country, per ISCO group when there are two (a country's groups next to each other), the country's all-occupations average as a tick marker, EUR per hour and 2022 in the title, the caveat directly under the chart. The always-visible caveat below a closed card stays and is hidden while the card is open, so it is not shown twice.
+  - `analyze_resume`: one stacked bar of skills on the rise found vs. not found, above the grouped lists.
+- **Accessibility:** each chart is one `role="img"` element with an `aria-label` that names every value; text uses the zinc text colours, not the bar colours; light and dark colours per bar.
+- **Data for captions:** the figure number, page and title come from the tools' presentation details (`LIST_INFO` in `jobs-outlook.ts`, the figure per ranking in `skills-outlook.ts`); the tool results are unchanged.
+- **Scaling (`app/lib/chart-scale.ts`):** a pure `barScale(values)` with the domain always including zero, the zero line position, bar left and width in percent, and marker positions. 6 unit tests: positive only, negative only, mixed, a single entry on each side of zero, a marker outside the bars, empty or all-zero input (no NaN).
+- **Checks:** lint and typecheck clean, 80/80 tests, production build; in the browser (production build, headless Chrome, 1280 px): skills (26 incl. two negative), jobs growing and declining (Figure 2.2) and in absolute numbers (Figure 2.4), earnings with two groups in one call and in two calls, the résumé bar (fictional fixture résumé), and one dark-mode run; no console errors, no horizontal scroll. Screenshots 01 (skills) and 04 (earnings) replaced, 08 (jobs, Figure 2.4) added, each taken with the matching "Try it" question.
+
 ## 6. Risks
 
 | Risk | Consequence | Countermeasure |
@@ -377,7 +389,7 @@ Submission is via the provided GitHub repo, then the project review is scheduled
 
 - [x] Knowledge base documented in the repo (sources, licence, ingestion script)
 - [x] Mandatory requirements ticked off against `125.md` (requirements matrix in Phase 3 results)
-- [x] Chosen optional tasks done: token and cost display (medium), prompt-injection protection (medium), RAGAs evaluation (hard)
+- [x] Chosen optional tasks done: token and cost display (medium), prompt-injection protection (medium), RAGAs evaluation (hard); later added: visualisation of tool call results (medium)
 - [x] README with setup, architecture, example dialogues and screenshots (verified from a clean clone, Phase 5)
 - [x] Reflection: known weaknesses and concrete improvement ideas (README, "Known limitations and improvement ideas")
 - [ ] Explanation prepared for the review: RAG flow, tool calling, edge cases (user; README architecture and this plan are the material)

@@ -2,11 +2,11 @@
 
 A career-advice chatbot that answers questions about jobs, skills and the labour market from the World Economic Forum's *Future of Jobs Report 2025*, searches current German job listings, compares earnings across European countries and checks a résumé against the report's skills data. It is a Next.js app with a LangChain.js agent (OpenRouter, `gpt-4o-mini`), advanced RAG (Multi-Query with Reciprocal Rank Fusion, metadata filters) over a local ChromaDB, six tools, and a streaming UI that shows sources, tool results, progress and cost.
 
-| Skills ranking with page sources | Country filter on the knowledge base | Follow-up from memory, tokens and cost |
+| Skills ranking as a chart, with page sources | Country filter on the knowledge base | Follow-up from memory, tokens and cost |
 | --- | --- | --- |
 | ![Skills ranking with sources](docs/screenshots/01-knowledge-base-sources.png) | ![Germany profile filter](docs/screenshots/02-country-filter.png) | ![Memory follow-up with cost](docs/screenshots/06-memory-follow-up.png) |
 
-More screenshots in [`docs/screenshots/`](docs/screenshots/) (job search, earnings caveat, résumé analysis, error state). Details: [architecture](docs/ARCHITECTURE.md) · [code map](docs/code-map.png) · [setup and tests](docs/SETUP.md) · [evaluation](docs/EVALUATION.md) · [limitations](docs/LIMITATIONS.md) · [data sources](data/SOURCES.md) · [implementation plan](IMPLEMENTATION_PLAN.md)
+More screenshots in [`docs/screenshots/`](docs/screenshots/) (job search, earnings chart with caveat, résumé analysis, error state, jobs ranking chart). Details: [architecture](docs/ARCHITECTURE.md) · [code map](docs/code-map.png) · [setup and tests](docs/SETUP.md) · [evaluation](docs/EVALUATION.md) · [limitations](docs/LIMITATIONS.md) · [data sources](data/SOURCES.md) · [implementation plan](IMPLEMENTATION_PLAN.md)
 
 ## Quick start
 
@@ -28,13 +28,13 @@ npm run dev                           # http://localhost:3000
 
 ## Try it
 
-Each tool card can be expanded. The line under each answer shows tokens and cost, for the turn and for the conversation so far.
+Each tool card can be expanded. Rankings and earnings are drawn as bar charts, with the exact values in a table below. The line under each answer shows tokens and cost, for the turn and for the conversation so far.
 
-1. **"Which skills will grow fastest by 2030?"** → `get_skills_outlook`: the report's top skills with page links.
-2. **"Which jobs will decline the most in absolute numbers?"** → `get_jobs_outlook`: Cashiers and Ticket Clerks first, values marked as approximate readings from Figure 2.4.
+1. **"Which skills will grow fastest by 2030?"** → `get_skills_outlook`: the report's top skills as a bar chart, with page links.
+2. **"Which jobs will decline the most in absolute numbers?"** → `get_jobs_outlook`: Cashiers and Ticket Clerks first, drawn left of the zero line, values marked as approximate readings from Figure 2.4 ([screenshot](docs/screenshots/08-jobs-ranking-chart.png)).
 3. **"Mit wie viel Arbeitsmarkt-Fluktuation rechnen Arbeitgeber in Deutschland?"** → `search_knowledge_base` with the Germany profile detected. A filter badge appears, and the answer gives churn of 21% (global 22%), p. 140-141.
 4. **"Finde mir Jobs als Pflegefachkraft in Hamburg."** → `search_jobs`: current listings with links.
-5. **"What do electricians earn in Germany compared to Austria?"**, then **"And in the Netherlands?"** → `compare_earnings`. The ISCO group averages carry the caveat, and the follow-up keeps the occupation group from memory.
+5. **"What do electricians earn in Germany compared to Austria?"**, then **"And in the Netherlands?"** → `compare_earnings`: one bar per country with the all-occupations average as a marker. The ISCO group averages carry the caveat, and the follow-up keeps the occupation group from memory.
 6. **Paste a (fictional) résumé** into the résumé box and ask **"Which skills on the rise am I missing?"** → `analyze_resume`: the skills present, each with a quote from the résumé, and the skills missing.
 
 ## Architecture
@@ -147,6 +147,7 @@ Run 1 (retrieval only) had faithfulness 0.829; the rankings tool fixed invented 
 | --- | --- | --- |
 | Medium 5 | Calculate and display token usage and costs | OpenRouter's `usage.cost` per call, including LLM calls inside tools (`lib/agent/cost.ts`); shown per turn and per conversation in the UI and the CLI, with a price-table fallback marked as "estimated" |
 | Medium 3 | Protect your app against prompt injection | test set and baseline first, then layer 1 (input checks) and layer 2 (output check), measured with `npm run eval:injection` |
+| Medium 6 | Add visualisation of tool call results | bar charts in the tool cards for the skills and jobs rankings (negative values left of a zero line, approximate job values marked, figure and page) and the earnings comparison (all-occupations average as a marker, caveat under the chart), plus a found/missing bar for the résumé analysis; exact values in a collapsible table; no chart library (`app/components/charts.tsx`, scaling in `app/lib/chart-scale.ts` with unit tests) |
 | Hard 7 | Evaluation of the RAG system with RAGAs | `npm run export:ragas` plus the uv project in `eval/ragas/` (faithfulness, answer relevancy, context precision, context recall) |
 
 The UI also covers some easy items (source citations with page links; conversation history in memory, with "New conversation"; tool results as cards and tables), as part of the core work and not counted as optional tasks.
