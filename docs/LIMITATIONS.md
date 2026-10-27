@@ -38,3 +38,6 @@ Back to the [README](../README.md#known-limitations).
   - Indirect injection is tested with two mocked cases.
   - *Idea:* a classifier model as a third layer, if a measured gain justifies the extra latency and cost.
 - **Unofficial job API.** The Jobsuche endpoint and its public key can change without notice (v4 already returns 403).
+- **Open zod advisory.** `npm audit` reports a high-severity advisory for the installed zod 3.25.76 (GHSA-mrhx-c7xc-m3w5: memory exhaustion when validating oversized constrained collections); the `openai` package used by LangChain depends on the same zod. The fix is in zod 4.6.6, a major-version change, so it was not made before the review.
+  - The exposure is small: the only user input zod validates is the chat request, whose schema has no lists, and the request body is capped at 20,000 characters before it is parsed. Tool arguments come from the model and are bounded by its output length.
+  - *Idea:* move to zod 4 once the LangChain packages in use are confirmed to work with it, then re-run the tests and evals.

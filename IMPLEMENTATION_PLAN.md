@@ -343,6 +343,13 @@ Screenshots: `01-knowledge-base-sources`, `02-country-filter`, `03-job-search`, 
 - **WEF data (E):** `lib/skills.ts` and the inline reads of `skill_scopes.json` (résumé tool) and `wef_jobs_2025.json` (jobs outlook) -> `lib/data/wef.ts` (`SKILLS`, `SKILL_SCOPES`, `JOB_LISTS`, `JOBS` and their types).
 - **Checks:** lint and `npm run typecheck` clean, 74/74 tests (new: every tool has a presentation; the agent event test now also checks `label` and `progress`), production build OK; three questions through the UI in headless Chrome (skills ranking, jobs ranking, report search: tool cards with the expected labels, no console errors, $0.0033) and one raw API stream showing `label` and `progress` on `tool_start`. `docs/code-map.html`, `docs/code-map.png` and the code map in `docs/ARCHITECTURE.md` updated.
 
+### Follow-up: Next.js security upgrade (2026-10-27)
+
+- **Why:** `npm audit` and `next dev` flagged next 16.4.0 as critical (GHSA-2464-fhr4-w9xw and GHSA-673q-mjm6-r5xr, remote code execution; GHSA-p3m5-59mp-jv5r, denial of service). 16.4.3 fixes all three.
+- **What:** `next` and `eslint-config-next` 16.4.0 -> 16.4.3, pinned exactly; react and react-dom unchanged at 19.3.0; no codemods (same-major update). Done in a separate git worktree, then fast-forwarded into `main`. The upgrade tool's optional `experimental.agentUpgrade` config setting and its telemetry report were not used.
+- **Checks:** lint, typecheck, 74/74 tests and the production build in the worktree; after the merge, one question through the running app (report search, correct 63% figure, $0.0011).
+- **Not fixed:** the zod advisory (GHSA-mrhx-c7xc-m3w5) needs zod 4, a major-version change; recorded in `docs/LIMITATIONS.md` with the reasons the exposure is small.
+
 ## 6. Risks
 
 | Risk | Consequence | Countermeasure |
