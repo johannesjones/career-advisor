@@ -181,7 +181,7 @@ svg.focus .edge:not(.on) { opacity: .1; }
   <h2>lib/ is where all the logic lives</h2>
   <div class="two">
     <div class="chart">
-      <div class="chart-legend"><span><i style="background:var(--accent)"></i>Code</span><span><i style="background:color-mix(in oklab, var(--accent) 35%, var(--surface))"></i>Tests next to it</span></div>
+      <div class="chart-legend"><span><i style="background:var(--accent)"></i>Code</span><span><i style="background:color-mix(in oklab, var(--accent) 35%, var(--surface))"></i>Its tests</span></div>
       <svg id="bars" viewBox="0 0 520 330" role="img" aria-label="Lines of code and tests per folder in lib"></svg>
     </div>
     <div class="prose">
@@ -189,7 +189,7 @@ svg.focus .edge:not(.on) { opacity: .1; }
       <p>So the size of <code>lib/</code> has three causes:</p>
       <ul>
         <li><b>The six tools are 48% of the code.</b> Each one validates its input, calls a source, shapes the result, adds caveats and defines how its calls are shown in the UI. The résumé tool alone is 270 lines.</li>
-        <li><b>A third of lib/ is tests.</b> Every test sits next to the file it tests, and the eight fixture files (recorded API answers, fictional résumés) sit in <code>lib/tools/fixtures/</code>.</li>
+        <li><b>A third of lib/ is tests.</b> Each folder keeps its tests in a <code>__tests__</code> subfolder, and the eight fixture files (recorded API answers, fictional résumés) sit in <code>lib/tools/fixtures/</code>.</li>
         <li><b>Experiments stay in the code.</b> HyDE, the "angles" prompt and the older résumé extractor are kept behind options so the evaluation scripts can reproduce the measurements in the plan.</li>
       </ul>
       <p>The folder layout itself is sound: one folder per concern, and dependencies only flow one way (agent → tools → retrieval → shared helpers). Browser code now sits in <code>app/lib/</code>, and the types the server streams to the browser live in one shared file, <code>lib/contract.ts</code>.</p>
@@ -206,7 +206,7 @@ svg.focus .edge:not(.on) { opacity: .1; }
     <h3>Kept on purpose</h3>
     <ul>
       <li><b><code>lib/api/</code> apart from the route.</b> The route file has to export <code>POST</code> and <code>DELETE</code>; keeping the logic in <code>createChatHandlers</code> lets <code>chat.test.ts</code> test it with a fake agent.</li>
-      <li><b>Tests next to their files.</b> This is the common TypeScript convention, and <code>npm test</code> finds them with two globs.</li>
+      <li><b>Tests in a <code>__tests__</code> folder per code folder.</b> Each test stays close to the code it checks, and <code>npm test</code> finds them with two globs. In <code>app/</code>, the leading underscore makes it a private folder that Next.js leaves out of routing.</li>
       <li><b><code>lib/security/</code> as its own folder.</b> The two guards are a project requirement, and a reviewer looks for them by name.</li>
       <li><b>The experiments behind options.</b> They back the numbers in the evaluation docs. Removing them would make those numbers impossible to reproduce.</li>
     </ul>

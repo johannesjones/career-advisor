@@ -1,6 +1,6 @@
 // The fictional sample résumé behind the "Try with a sample résumé" chip on the start page.
 // A copy of lib/tools/fixtures/resume-fictional-developer.txt: the browser bundle cannot import a .txt file without a
-// bundler rule, so the text is duplicated here; sample-resume.test.ts fails if the two drift apart.
+// bundler rule, so the text is duplicated here; __tests__/sample-resume.test.ts fails if the two drift apart.
 export const SAMPLE_RESUME = `Sam Sample (fictional) - Junior Software Developer, Berlin
 
 Experience

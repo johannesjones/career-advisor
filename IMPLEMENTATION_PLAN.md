@@ -369,6 +369,11 @@ Screenshots: `01-skills-ranking-sources` (renamed from `01-knowledge-base-source
 - **Optional task Easy 4 claimed:** the grouped chips with the follow-up hint, the sample-résumé chip and the edge-case note serve as the chatbot guide; added to the README's optional-tasks table.
 - **Docs fixed:** `docs/SETUP.md` said 73 unit tests (now 81); the screenshot list above now includes 08 and 09; screenshot 01 renamed to `01-skills-ranking-sources.png`, since it shows the skills ranking, not a report search.
 
+### Follow-up: tests in `__tests__` folders (2026-10-28)
+
+- **Move:** the 17 test files moved from next to their code into a `__tests__` subfolder of the same folder (`app/lib/__tests__/`, `lib/agent/__tests__/`, `lib/api/__tests__/`, `lib/rag/__tests__/`, `lib/security/__tests__/`, `lib/tools/__tests__/`), with `git mv`. `app/components/` has no tests. No test changed: all import through the `@/` alias and read fixtures by repo-relative paths; `lib/tools/fixtures/` stays where it is, since the eval scripts use it too. The `npm test` globs (`lib/**/*.test.ts`, `app/**/*.test.ts`) already match the subfolders. In `app/`, the leading underscore makes `__tests__` a private folder that the router ignores (Next.js docs, project structure).
+- **Checks:** lint and typecheck clean, 81/81 tests, production build with the same routes (`/`, `/_not-found`, `/api/chat`). Code map and review map updated.
+
 ## 6. Risks
 
 | Risk | Consequence | Countermeasure |
