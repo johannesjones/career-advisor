@@ -160,12 +160,13 @@ Run 1 (retrieval only) had faithfulness 0.829; the rankings tool fixed invented 
 
 | Level (task description) | Task | Implementation |
 | --- | --- | --- |
+| Easy 4 | Add an interactive help feature or chatbot guide | grouped example chips on the start page (from the report, jobs and pay, résumé, edge cases) that send a question with one click; a hint for the memory follow-up; a sample-résumé chip that fills in a fictional résumé and a question without sending; a note on what the edge cases show (`app/components/chat.tsx`, screenshot 09) |
 | Medium 5 | Calculate and display token usage and costs | OpenRouter's `usage.cost` per call, including LLM calls inside tools (`lib/agent/cost.ts`); shown per turn and per conversation in the UI and the CLI, with a price-table fallback marked as "estimated" |
 | Medium 3 | Protect your app against prompt injection | test set and baseline first, then layer 1 (input checks) and layer 2 (output check), measured with `npm run eval:injection` |
 | Medium 6 | Add visualisation of tool call results | bar charts in the tool cards for the skills and jobs rankings (negative values left of a zero line, approximate job values marked, figure and page) and the earnings comparison (all-occupations average as a marker, caveat under the chart), plus a found/missing bar for the résumé analysis; exact values in a collapsible table; no chart library (`app/components/charts.tsx`, scaling in `app/lib/chart-scale.ts` with unit tests) |
 | Hard 7 | Evaluation of the RAG system with RAGAs | `npm run export:ragas` plus the uv project in `eval/ragas/` (faithfulness, answer relevancy, context precision, context recall) |
 
-The UI also covers some easy items (source citations with page links; conversation history in memory, with "New conversation"; tool results as cards and tables), as part of the core work and not counted as optional tasks.
+The UI also covers other easy items (source citations with page links; conversation history in memory, with "New conversation"; tool results as cards and tables), as part of the core work and not counted as optional tasks.
 
 ## Data sources
 
