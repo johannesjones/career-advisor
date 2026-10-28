@@ -4,9 +4,11 @@ A career-advice chatbot that answers questions about jobs, skills and the labour
 
 | Skills ranking as a chart, with page sources | Country filter on the knowledge base | Follow-up from memory, tokens and cost |
 | --- | --- | --- |
-| ![Skills ranking with sources](docs/screenshots/01-knowledge-base-sources.png) | ![Germany profile filter](docs/screenshots/02-country-filter.png) | ![Memory follow-up with cost](docs/screenshots/06-memory-follow-up.png) |
+| ![Skills ranking with sources](docs/screenshots/01-skills-ranking-sources.png) | ![Germany profile filter](docs/screenshots/02-country-filter.png) | ![Memory follow-up with cost](docs/screenshots/06-memory-follow-up.png) |
 
 More screenshots in [`docs/screenshots/`](docs/screenshots/) (start page, job search, earnings chart with caveat, résumé analysis, error state, jobs ranking chart). Details: [architecture](docs/ARCHITECTURE.md) · [code map](docs/code-map.png) · [setup and tests](docs/SETUP.md) · [evaluation](docs/EVALUATION.md) · [limitations](docs/LIMITATIONS.md) · [data sources](data/SOURCES.md) · [implementation plan](IMPLEMENTATION_PLAN.md)
+
+**For reviewers:** [`docs/review-map.html`](docs/review-map.html) maps every requirement and optional task of the task description to the code that implements it, the tests that check it and the screenshot that shows it, with a clickable module map and the gaps in the evidence. GitHub shows only its source: download it (or clone the repo) and open it in a browser.
 
 ## Quick start
 

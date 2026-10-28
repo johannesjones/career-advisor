@@ -45,7 +45,7 @@ npm run dev                           # http://localhost:3000
 ## Tests
 
 ```bash
-npm test                 # 73 unit tests (Node test runner via tsx), no network and no API key needed
+npm test                 # 81 unit tests (Node test runner via tsx), no network and no API key needed
 npm run lint
 npm run typecheck        # next typegen (generates Next.js types such as LayoutProps) + tsc --noEmit
 ```
