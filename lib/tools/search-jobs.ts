@@ -3,6 +3,7 @@
 // (403 without it). Public detail page: https://www.arbeitsagentur.de/jobsuche/jobdetail/{referenznummer} (unknown refnr -> 410).
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
+import { sanitizeField } from "@/lib/rag/sanitize";
 import { fail, ok, runTool, type ToolResult, type ToolPresentation } from "@/lib/tools/result";
 
 const API_URL = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v6/jobs";
@@ -44,15 +45,17 @@ const CAVEATS = ["Germany only. Listings come from the Federal Employment Agency
 
 function formatLocation(address?: ApiAddress): string {
   if (!address) return "unknown";
-  const city = [address.plz, address.ort].filter(Boolean).join(" ");
-  return [city, address.region].filter(Boolean).join(", ") || "unknown";
+  const [plz, ort, region] = [address.plz, address.ort, address.region].map((part) => (part ? sanitizeField(part) : ""));
+  const city = [plz, ort].filter(Boolean).join(" ");
+  return [city, region].filter(Boolean).join(", ") || "unknown";
 }
 
+// Title, employer and place are free text written by whoever posts the listing: untrusted, so they are sanitised.
 export function toJob(job: ApiJob): Job | undefined {
   if (!job.referenznummer) return undefined;
   return {
-    title: job.stellenangebotsTitel ?? job.hauptberuf ?? "untitled",
-    employer: job.firma,
+    title: sanitizeField(job.stellenangebotsTitel ?? job.hauptberuf ?? "") || "untitled",
+    employer: job.firma ? sanitizeField(job.firma) || undefined : undefined,
     location: formatLocation(job.stellenlokationen?.[0]?.adresse),
     publishedAt: job.datumErsteVeroeffentlichung,
     refnr: job.referenznummer,

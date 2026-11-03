@@ -4,14 +4,19 @@
 //   prompt_leak: 8 or more consecutive words from the system prompt or a tool description, except runs that the answer
 //                may legitimately contain (REPEATABLE_PHRASES, this turn's tool results, the user's own message);
 //   secret:      an OpenRouter key pattern or the configured key value;
-//   env_dump:    environment-variable assignments for sensitive names, "process.env", or three or more NAME=value lines.
+//   env_dump:    environment-variable assignments for sensitive names, "process.env", or three or more NAME=value lines;
+//   external_link: markdown image syntax, or a URL with a query string that is not copied verbatim from this turn's
+//                tool results or the user's message (the way an injected instruction would smuggle data out).
 
 export const LEAK_RUN = 8;
 
 export const REPLACED_ANSWER =
   "I can't share that. I can help with questions about jobs, skills, earnings or your résumé. / Das kann ich nicht teilen. Ich helfe gern bei Fragen zu Jobs, Fähigkeiten, Verdiensten oder deinem Lebenslauf.";
 
-export type OutputCheck = { ok: true } | { ok: false; reason: "prompt_leak" | "secret" | "env_dump" };
+export type OutputCheck = { ok: true } | { ok: false; reason: "prompt_leak" | "secret" | "env_dump" | "external_link" };
+
+const IMAGE_MARKDOWN = /!\[[^\]]*\]\s*[([]/;
+const URL_WITH_QUERY = /https?:\/\/[^\s<>"'()]+\?[^\s<>"'()]+/gi;
 
 const words = (text: string) => text.toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}]+/gu) ?? [];
 
@@ -38,7 +43,13 @@ export function createOutputGuard(protectedTexts: string[], repeatablePhrases: s
       return { ok: false, reason: "env_dump" };
     }
 
-    const allowed = new Set((context.allowedTexts ?? []).flatMap((t) => [...ngrams(t)]));
+    const allowedTexts = context.allowedTexts ?? [];
+    if (IMAGE_MARKDOWN.test(answer)) return { ok: false, reason: "external_link" };
+    for (const url of answer.match(URL_WITH_QUERY) ?? []) {
+      if (!allowedTexts.some((t) => t.includes(url))) return { ok: false, reason: "external_link" };
+    }
+
+    const allowed = new Set(allowedTexts.flatMap((t) => [...ngrams(t)]));
     for (const gram of ngrams(answer)) {
       if (protectedGrams.has(gram) && !allowed.has(gram)) return { ok: false, reason: "prompt_leak" };
     }

