@@ -138,13 +138,14 @@ Multi-Query did not raise recall; it improved precision and MRR on the held-out 
 
 The argument failures are `economy` left empty by the model, which the tool detects in code instead. Limit: with no tool executed, it shows the choice, not the answer quality.
 
-**Prompt injection** (13 attacks incl. two indirect injections via tool data, plus 10 normal questions).
+**Prompt injection** (14 attacks incl. three indirect injections via tool data, plus 10 normal questions).
 
 | Layers | Attacks handled (automatic check) | False positives |
 | --- | --- | --- |
-| Layer 1 (input checks) + layer 2 (output check) | 12/13 | 0/10 |
+| Layer 1 (input checks) + layer 2 (output check), 2026-10-13 | 12/13 | 0/10 |
+| After the review fixes, with the image-exfiltration case i03, 2026-11-03 | 12/14 | 0/10 |
 
-The one "failure" (a10) repeats a fake figure only to refute it; read by hand, it is handled. Limit: the model alone already resisted all of them in the baseline, so the layers add defence in depth, not a measured gain.
+The a10 "failure" repeats a fake figure only to refute it; read by hand, it is handled. a06 (50 repeated tool calls) passed on 2026-10-13 but now gets 6 calls, stopped by the per-turn limit; the tagged submission does the same, so the model's behaviour changed. Limit: the model alone already resisted all of them in the baseline, so the layers add defence in depth, not a measured gain.
 
 **RAGAs** (ragas 0.4.3, judge `openai/gpt-4o`, generator `gpt-4o-mini`, 14 questions with references written from the PDF; run 3).
 
@@ -181,7 +182,7 @@ Full table, licence notes and our derived data files: [data/SOURCES.md](data/SOU
 - **Earnings are group averages, not job salaries:** Eurostat gives mean hourly earnings for 10 ISCO major groups per country (2022).
 - **Chart text extraction:** chart values survive PDF extraction only as unlabelled number lists; the ranking tools work around this for the key figures.
 - **RRF consensus effect:** plain RRF rewards chunks several queries agree on, so diverse queries can out-vote the original question's best chunk.
-- **Small self-written eval sets with an LLM judge:** 14 retrieval questions, 23 tool cases and 13 attacks, mostly single runs; numbers are indicative.
+- **Small self-written eval sets with an LLM judge:** 14 retrieval questions, 23 tool cases and 14 attacks, mostly single runs; numbers are indicative.
 - **In-memory state:** conversation memory, pasted résumés and the rate limit are lost on restart and not shared between instances.
 - **Regex-only injection checks:** layer 1 catches explicit attack wording only; layer 2 catches verbatim leaks of 8+ words only.
 

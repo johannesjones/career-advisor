@@ -374,6 +374,32 @@ Screenshots: `01-skills-ranking-sources` (renamed from `01-knowledge-base-source
 - **Move:** the 17 test files moved from next to their code into a `__tests__` subfolder of the same folder (`app/lib/__tests__/`, `lib/agent/__tests__/`, `lib/api/__tests__/`, `lib/rag/__tests__/`, `lib/security/__tests__/`, `lib/tools/__tests__/`), with `git mv`. `app/components/` has no tests. No test changed: all import through the `@/` alias and read fixtures by repo-relative paths; `lib/tools/fixtures/` stays where it is, since the eval scripts use it too. The `npm test` globs (`lib/**/*.test.ts`, `app/**/*.test.ts`) already match the subfolders. In `app/`, the leading underscore makes `__tests__` a private folder that the router ignores (Next.js docs, project structure).
 - **Checks:** lint and typecheck clean, 81/81 tests, production build with the same routes (`/`, `/_not-found`, `/api/chat`). Code map and review map updated.
 
+### Post-review changes, round 1 (2026-11-03)
+
+The reviewed state is tagged `v1.0-submission`; these changes are on top of it, one commit per point.
+
+- **Review point 1, markdown image exfiltration:**
+  - no images in `app/components/markdown.tsx`;
+  - a CSP with a per-request nonce (`proxy.ts`, `lib/security/csp.ts`; `img-src 'self' data:`, `connect-src 'self'`);
+  - output-check reason `external_link`;
+  - `toJob` fields sanitised with `sanitizeField`;
+  - injection case i03.
+  - With `cacheComponents`, the bundled guide's warning held: the prerendered page and a partial prerender (5 of 16 scripts) had no nonce on their scripts. So `app/page.tsx` and a new `app/not-found.tsx` render per request (`instant = false`, `await connection()`).
+  - Checked in the production build: 13 of 13 scripts carry the nonce, no CSP errors, chat and 404 page work, and an external image and fetch are blocked.
+  - Injection eval: 12/14, 0/10 false positives (a10 known; a06 also fails on the tag).
+- **Review point 2, timeouts and degradation:**
+  - 30 s timeout and 2 retries for the chat model and the embeddings;
+  - `multiQueryRetrieve` falls back to the original question with a caveat;
+  - one jittered retry for 429 and 5xx in `searchJobs` and `loadEarnings` (`lib/tools/http.ts`);
+  - `similaritySearch` checks the API key before contacting Chroma, so the no-key test still makes no network call.
+  - Checked in the production build: the sample-résumé turn (17 s) and the Germany churn question (21% vs. 22%, p. 140) work.
+- **Review point 4, quick parts:**
+  - `.github/workflows/ci.yml`;
+  - `CHAT_MODEL`, `EMBEDDING_MODEL`, `CHROMA_HOST` and `CHROMA_PORT` with the old values as defaults;
+  - the 14 `^` ranges pinned, with only the lockfile's root entry changed.
+  - A clean clone with `npm ci`, no API key and Chroma on an unused port passes lint, typecheck and the tests.
+- **Checks:** lint and typecheck clean, 103/103 tests, production build with `/` and `/_not-found` now dynamic. Not yet updated: `docs/code-map.html` and `docs/review-map.html` (still the 2026-10-28 numbers).
+
 ## 6. Risks
 
 | Risk | Consequence | Countermeasure |

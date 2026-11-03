@@ -39,16 +39,19 @@ npm run dev                           # http://localhost:3000
 - **Environment variables** (`.env.example`):
   - `OPENROUTER_API_KEY` (required).
   - `RAG_QUERY_MODE`: `multi` by default, or `single` for plain similarity search.
+  - `CHAT_MODEL`, `EMBEDDING_MODEL`, `CHROMA_HOST`, `CHROMA_PORT`: optional, empty means the defaults in `lib/config.ts`. A different embedding model needs a new ingest; a different Chroma port needs `npm run chroma -- --port <port>`.
 
   The key is used only on the server and is never sent to the browser.
 
 ## Tests
 
 ```bash
-npm test                 # 81 unit tests (Node test runner via tsx), no network and no API key needed
+npm test                 # 103 unit tests (Node test runner via tsx), no network and no API key needed
 npm run lint
 npm run typecheck        # next typegen (generates Next.js types such as LayoutProps) + tsc --noEmit
 ```
+
+GitHub Actions runs `npm ci`, lint, typecheck and the tests on every push and pull request (`.github/workflows/ci.yml`).
 
 Other CLIs:
 
