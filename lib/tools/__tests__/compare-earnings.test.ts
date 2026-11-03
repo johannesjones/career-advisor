@@ -6,14 +6,19 @@ import { compareEarnings, compareEarningsSchema, earningsUrl, resetEarningsCache
 // Real response for earningsUrl(), recorded on 2026-10-12.
 const fixture = readFileSync("lib/tools/fixtures/eurostat-earn_ses22_14.json", "utf8");
 
-function countingFetch(status = 200, body = fixture) {
+// statuses: one per call in turn, the last one repeats (e.g. [503, 200] = fails once, then works).
+function countingFetch(status: number | number[] = 200, body = fixture) {
   const calls: string[] = [];
+  const statuses = Array.isArray(status) ? status : [status];
   const fetchImpl = (async (url: string | URL | Request) => {
     calls.push(String(url));
-    return new Response(body, { status });
+    const current = statuses[Math.min(calls.length - 1, statuses.length - 1)];
+    return new Response(current === 200 ? body : "unavailable", { status: current });
   }) as typeof fetch;
   return { fetchImpl, calls };
 }
+
+const noWait = { delayMs: () => 0 };
 
 beforeEach(() => resetEarningsCache());
 
@@ -65,10 +70,11 @@ test("compare_earnings validates inputs and does not cache failures", async () =
   assert.equal(compareEarningsSchema.safeParse({ occupationGroups: ["Professionals"], countries: ["DE", "FR", "ES", "IT", "PL", "NL"] }).success, false);
   assert.equal(compareEarningsSchema.safeParse({ occupationGroups: ["Professionals"], countries: ["US"] }).success, false);
 
-  const failing = countingFetch(503, "unavailable");
-  const result = await compareEarnings({ occupationGroups: ["Professionals"], countries: ["DE"] }, failing.fetchImpl);
+  const failing = countingFetch(503);
+  const result = await compareEarnings({ occupationGroups: ["Professionals"], countries: ["DE"] }, failing.fetchImpl, noWait);
   assert.equal(result.ok, false);
   assert.match(result.error!, /HTTP 503/);
+  assert.equal(failing.calls.length, 2, "one retry, then the error");
 
   const working = countingFetch();
   const retry = await compareEarnings({ occupationGroups: ["Professionals"], countries: ["DE"] }, working.fetchImpl);
@@ -98,4 +104,18 @@ test("compare_earnings answers two groups in one call with summary sentences tha
     "ISCO group 'Professionals', Germany, 2022: mean gross hourly earnings €32.37 (all occupations: €22.23). This is a group average, not the pay for a specific job.",
   );
   assert.ok(result.data!.earnings.every((e) => e.summary.startsWith(`ISCO group '${e.occupationGroup}'`)));
+});
+
+test("compare_earnings retries once after a 429 or 5xx and then answers normally", async () => {
+  for (const status of [429, 502]) {
+    resetEarningsCache();
+    const flaky = countingFetch([status, 200]);
+    const result = await compareEarnings({ occupationGroups: ["Professionals"], countries: ["DE"] }, flaky.fetchImpl, noWait);
+    assert.equal(result.ok, true, String(status));
+    assert.equal(flaky.calls.length, 2);
+  }
+  resetEarningsCache();
+  const badRequest = countingFetch([400, 200]);
+  assert.equal((await compareEarnings({ occupationGroups: ["Professionals"], countries: ["DE"] }, badRequest.fetchImpl, noWait)).ok, false);
+  assert.equal(badRequest.calls.length, 1, "400 is not retried");
 });

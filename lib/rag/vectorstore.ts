@@ -97,8 +97,9 @@ export async function similaritySearch(
   filter?: MetadataFilter,
   collectionName?: string,
 ): Promise<SearchResult[]> {
+  const embeddings = getEmbeddings(); // checks the API key before any network call
   const collection = await getCollection(collectionName);
-  const queryVector = await getEmbeddings().embedQuery(query);
+  const queryVector = await embeddings.embedQuery(query);
   const result = await collection.query<ChunkMetadata>({
     queryEmbeddings: [queryVector],
     nResults: k,

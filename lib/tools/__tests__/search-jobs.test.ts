@@ -113,7 +113,7 @@ test("search_jobs turns HTTP errors and timeouts into ok: false", async () => {
     [503, /unavailable/],
     [400, /HTTP 400/],
   ] as const) {
-    const result = await searchJobs({ what: "Koch", where: "Berlin" }, fakeFetch(status, "forbidden"));
+    const result = await searchJobs({ what: "Koch", where: "Berlin" }, fakeFetch(status, "forbidden"), { delayMs: () => 0 });
     assert.equal(result.ok, false);
     assert.match(result.error!, pattern);
   }
@@ -141,4 +141,24 @@ test("toJob sanitises the free-text fields of a listing", () => {
     url: "https://www.arbeitsagentur.de/jobsuche/jobdetail/1-S",
   });
   assert.equal(toJob({ referenznummer: "2-S", stellenangebotsTitel: "\u200b" })!.title, "untitled");
+});
+
+test("search_jobs retries once after a 429 or 5xx and returns the listings of the second answer", async () => {
+  for (const status of [429, 503]) {
+    let calls = 0;
+    const flaky = (async () => {
+      calls++;
+      return calls === 1 ? new Response("busy", { status }) : new Response(fixture, { status: 200 });
+    }) as typeof fetch;
+    const result = await searchJobs({ what: "Pflegefachkraft", where: "München" }, flaky, { delayMs: () => 0 });
+    assert.equal(result.ok, true, String(status));
+    assert.equal(calls, 2);
+  }
+  let calls = 0;
+  const forbidden = (async () => {
+    calls++;
+    return new Response("forbidden", { status: 403 });
+  }) as typeof fetch;
+  assert.equal((await searchJobs({ what: "Koch", where: "Berlin" }, forbidden, { delayMs: () => 0 })).ok, false);
+  assert.equal(calls, 1, "403 is not retried");
 });

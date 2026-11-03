@@ -118,3 +118,12 @@ test("zero or several detected economies keep the plain retrieval without a filt
     assert.equal(result.data!.filter, null);
   }
 });
+
+test("search_knowledge_base passes a retriever's caveat (e.g. query translation failed) into the tool result", async () => {
+  const result = await searchKnowledgeBase({ query: "skills on the rise" }, async (_q, _filter, caveats) => {
+    caveats?.add("Query translation unavailable, searched with the original question only.");
+    return [new Document({ pageContent: "AI and big data", metadata: meta(36) })];
+  });
+  assert.equal(result.ok, true);
+  assert.ok(result.caveats!.includes("Query translation unavailable, searched with the original question only."));
+});

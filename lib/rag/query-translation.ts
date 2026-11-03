@@ -134,20 +134,35 @@ export type QueryMatch = { query: number; rank: number; distance: number }; // q
 export type FusedResult = { document: Document<ChunkMetadata>; score: number; matches: QueryMatch[] };
 
 // hydeIndex: position of the HyDE passage in queries, if HyDE was used. llmCalls: chat calls made for query translation.
-export type MultiQueryResult = { queries: string[]; hydeIndex?: number; llmCalls: number; results: FusedResult[] };
+// caveat: set when query translation failed and only the original question was searched.
+export type MultiQueryResult = { queries: string[]; hydeIndex?: number; llmCalls: number; results: FusedResult[]; caveat?: string };
 
+export const QUERY_TRANSLATION_CAVEAT = "Query translation unavailable, searched with the original question only.";
+
+type MultiQueryDeps = { generate?: typeof generateQueries; hydePassage?: typeof generateHypotheticalPassage; search?: typeof similaritySearch };
+
+// Query translation is an optional improvement: if the LLM call fails or returns malformed output, the search
+// still runs with the original question (plain similarity search) and the result says so. Search errors still throw.
 export async function multiQueryRetrieve(
   question: string,
   options: { topK?: number; perQuery?: number; style?: QueryStyle; hyde?: boolean; filter?: MetadataFilter } = {},
+  deps: MultiQueryDeps = {},
 ): Promise<MultiQueryResult> {
   const { topK = 5, perQuery = 10, style = "paraphrase", hyde = false, filter } = options;
-  const [alternatives, passage] = await Promise.all([
-    generateQueries(question, { style }),
-    hyde ? generateHypotheticalPassage(question) : undefined,
+  const { generate = generateQueries, hydePassage = generateHypotheticalPassage, search = similaritySearch } = deps;
+  let translationFailed = false;
+  const fallback = () => {
+    translationFailed = true;
+    return undefined;
+  };
+  const [generated, passage] = await Promise.all([
+    generate(question, { style }).then((qs) => (Array.isArray(qs) && qs.every((q) => typeof q === "string") ? qs : fallback()), fallback),
+    hyde ? hydePassage(question).catch(fallback) : undefined,
   ]);
+  const alternatives = generated ?? [question.trim()];
   const queries = passage ? [...alternatives, passage] : alternatives;
   // Same metadata filter for every query, so a country filter cannot be lost by a rephrasing.
-  const lists = await Promise.all(queries.map((q) => similaritySearch(q, perQuery, filter)));
+  const lists = await Promise.all(queries.map((q) => search(q, perQuery, filter)));
 
   const byId = new Map<string, { document: Document<ChunkMetadata>; matches: QueryMatch[] }>();
   lists.forEach((list, query) =>
@@ -165,5 +180,6 @@ export async function multiQueryRetrieve(
     hydeIndex: passage ? queries.length - 1 : undefined,
     llmCalls: hyde ? 2 : 1,
     results: fused.slice(0, topK).map(({ id, score }) => ({ ...byId.get(id)!, score })),
+    ...(translationFailed ? { caveat: QUERY_TRANSLATION_CAVEAT } : {}),
   };
 }

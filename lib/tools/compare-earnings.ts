@@ -4,6 +4,7 @@
 // for e.g. FR and EU27_2020), unit=EUR, time=2022. Confidential cells carry status "|C" and have no value.
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
+import { fetchWithRetry, type RetryOptions } from "@/lib/tools/http";
 import { fail, ok, runTool, type ToolResult, type ToolPresentation } from "@/lib/tools/result";
 
 const DATASET = "earn_ses22_14";
@@ -115,8 +116,8 @@ export function resetEarningsCache(): void {
   cache = undefined;
 }
 
-async function loadEarnings(fetchImpl: typeof fetch): Promise<JsonStat> {
-  const response = await fetchImpl(earningsUrl(), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+async function loadEarnings(fetchImpl: typeof fetch, retry?: RetryOptions): Promise<JsonStat> {
+  const response = await fetchWithRetry(fetchImpl, earningsUrl(), () => ({ headers: { Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) }), retry);
   if (!response.ok) throw new Error(`Eurostat returned HTTP ${response.status}`);
   const data = (await response.json()) as JsonStat;
   if (!Array.isArray(data.id) || !data.dimension?.geo || !data.dimension?.isco08) throw new Error("Unexpected Eurostat response format");
@@ -124,8 +125,8 @@ async function loadEarnings(fetchImpl: typeof fetch): Promise<JsonStat> {
 }
 
 // The dataset is small (one request covers all countries and groups), so it is fetched once per process.
-function getEarnings(fetchImpl: typeof fetch): Promise<JsonStat> {
-  cache ??= loadEarnings(fetchImpl).catch((error) => {
+function getEarnings(fetchImpl: typeof fetch, retry?: RetryOptions): Promise<JsonStat> {
+  cache ??= loadEarnings(fetchImpl, retry).catch((error) => {
     cache = undefined; // do not cache failures
     throw error;
   });
@@ -135,11 +136,12 @@ function getEarnings(fetchImpl: typeof fetch): Promise<JsonStat> {
 export async function compareEarnings(
   input: z.input<typeof compareEarningsSchema>,
   fetchImpl: typeof fetch = fetch,
+  retry?: RetryOptions,
 ): Promise<ToolResult<{ year: number; unit: string; occupationGroups: { label: string; iscoCode: string }[]; earnings: GroupCountryEarnings[] }>> {
   const { occupationGroups, countries } = compareEarningsSchema.parse(input);
   let data: JsonStat;
   try {
-    data = await getEarnings(fetchImpl);
+    data = await getEarnings(fetchImpl, retry);
   } catch (error) {
     const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
     return fail(timedOut ? `Eurostat did not answer within ${TIMEOUT_MS / 1000} s.` : `Could not load Eurostat earnings data (${(error as Error).message}).`);

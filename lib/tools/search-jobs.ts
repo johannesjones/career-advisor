@@ -4,6 +4,7 @@
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { sanitizeField } from "@/lib/rag/sanitize";
+import { fetchWithRetry, type RetryOptions } from "@/lib/tools/http";
 import { fail, ok, runTool, type ToolResult, type ToolPresentation } from "@/lib/tools/result";
 
 const API_URL = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v6/jobs";
@@ -97,6 +98,7 @@ function httpError(status: number): string {
 export async function searchJobs(
   input: z.input<typeof searchJobsSchema>,
   fetchImpl: typeof fetch = fetch,
+  retry?: RetryOptions,
 ): Promise<ToolResult<{ totalFound: number; jobs: Job[] }>> {
   const { what, where, radiusKm, maxResults } = searchJobsSchema.parse(input);
   const params = new URLSearchParams({ was: what, wo: where, size: String(maxResults), page: "1" });
@@ -104,10 +106,12 @@ export async function searchJobs(
 
   let response: Response;
   try {
-    response = await fetchImpl(`${API_URL}?${params}`, {
-      headers: { "X-API-Key": API_KEY, Accept: "application/json" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    response = await fetchWithRetry(
+      fetchImpl,
+      `${API_URL}?${params}`,
+      () => ({ headers: { "X-API-Key": API_KEY, Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) }),
+      retry,
+    );
   } catch (error) {
     const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
     return fail(timedOut ? `Jobsuche API did not answer within ${TIMEOUT_MS / 1000} s.` : "Could not reach the Jobsuche API.", CAVEATS);
