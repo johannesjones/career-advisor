@@ -15,7 +15,7 @@ Tested on macOS (Apple Silicon) with the versions below. The ingestion script us
 **Steps**
 
 ```bash
-git clone https://github.com/TuringCollegeSubmissions/jjones-AE.AFA.updated0209.2.5.git career-advisor
+git clone https://github.com/johannesjones/career-advisor.git
 cd career-advisor
 npm ci                                # exact versions from package-lock.json
 

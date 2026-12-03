@@ -279,7 +279,7 @@ table.req .note { color: var(--muted); font-size: 12.5px; margin-top: 6px; max-w
 <section id="try">
   <div class="eyebrow">Try it and limits</div>
   <h2>Five inputs that show the main features and the edge cases</h2>
-  <p>All are chips on the start page (<a href="https://github.com/TuringCollegeSubmissions/jjones-AE.AFA.updated0209.2.5/blob/main/docs/screenshots/09-start-page.png">screenshot</a>). Setup: <code>npm run chroma</code>, then <code>npm run dev</code>; see <code>docs/SETUP.md</code>. Open the tool card above each answer to see the result.</p>
+  <p>All are chips on the start page (<a href="https://github.com/johannesjones/career-advisor/blob/main/docs/screenshots/09-start-page.png">screenshot</a>). Setup: <code>npm run chroma</code>, then <code>npm run dev</code>; see <code>docs/SETUP.md</code>. Open the tool card above each answer to see the result.</p>
   <div class="tries">
     <div class="try"><q>How much labour-market churn do employers in Germany expect?</q><span>A filter badge shows that the Germany profile was detected. The answer gives 21% (global 22%) with a link to p. 140.</span><span class="tool">search_knowledge_base · Multi-Query + RRF + profile filter</span></div>
     <div class="try"><q>What do electricians earn in Germany compared to Austria?</q><span>One bar per country, a tick for the all-occupations average, and the caveat that these are group averages. Then ask <q>And in the Netherlands?</q>: memory keeps the occupation group.</span><span class="tool">compare_earnings · Eurostat 2022</span></div>
@@ -303,7 +303,7 @@ table.req .note { color: var(--muted); font-size: 12.5px; margin-top: 6px; max-w
 
 <script>
 (() => {
-const GH = "https://github.com/TuringCollegeSubmissions/jjones-AE.AFA.updated0209.2.5/blob/main/";
+const GH = "https://github.com/johannesjones/career-advisor/blob/main/";
 const NODES = [
   { id: "ui", g: "client", x: 20, y: 40, h: 74, t: "Chat page + components", s: "page.tsx · components/", path: "app/page.tsx · app/components/chat.tsx (387) · tool-card.tsx (295) · charts.tsx (91) · markdown.tsx · error-details.tsx · app/error.tsx", lines: "835 lines, no tests", flags: ["G", "H"],
     what: "The only page. chat.tsx holds the conversation state, sends each message to /api/chat, reads the event stream and renders messages, tool cards, sources, the cost line and the start page with its example chips. tool-card.tsx has one rendering case per tool; charts.tsx draws the bar charts with the exact values in a collapsible table." },

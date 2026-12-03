@@ -15,7 +15,7 @@ More screenshots in [`docs/screenshots/`](docs/screenshots/) (start page, job se
 Needs Node.js ≥ 20.9 and an [OpenRouter](https://openrouter.ai) API key. Full setup, notes and tests: [docs/SETUP.md](docs/SETUP.md).
 
 ```bash
-git clone https://github.com/TuringCollegeSubmissions/jjones-AE.AFA.updated0209.2.5.git career-advisor
+git clone https://github.com/johannesjones/career-advisor.git
 cd career-advisor
 npm ci                                # exact versions from package-lock.json
 cp .env.example .env.local            # then set OPENROUTER_API_KEY in .env.local
