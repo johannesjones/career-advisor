@@ -131,15 +131,15 @@ svg.focus .edge:not(.on) { opacity: .1; }
 <body>
 <div class="wrap">
 <header>
-  <div class="eyebrow">Sprint 2 · Career advisor chatbot · code map · line counts as of 2026-10-28</div>
+  <div class="eyebrow">Sprint 2 · Career advisor chatbot · code map · line counts as of 2026-12-03</div>
   <h1>How the career advisor fits together</h1>
   <p class="lede">The app is one Next.js page and one API route. Everything else lives in <code>lib/</code>: the agent, its six tools, the retrieval pipeline over the WEF report, and the two security guards. Scripts outside the app build the vector store and run the evaluations.</p>
   <div class="stats">
-    <span><b>2,237</b> lines of app code in lib/</span>
-    <span><b>1,091</b> lines of tests in lib/</span>
-    <span><b>1,126</b> lines in app/</span>
-    <span><b>960</b> lines in scripts/</span>
-    <span><b>6</b> tools · <b>81</b> unit tests</span>
+    <span><b>2,361</b> lines of app code in lib/</span>
+    <span><b>1,357</b> lines of tests in lib/</span>
+    <span><b>1,180</b> lines in app/</span>
+    <span><b>983</b> lines in scripts/</span>
+    <span><b>6</b> tools · <b>103</b> unit tests, run by CI on every push</span>
   </div>
 </header>
 
@@ -165,14 +165,14 @@ svg.focus .edge:not(.on) { opacity: .1; }
   <div class="eyebrow">02 · One chat turn</div>
   <h2>What happens when someone sends a message</h2>
   <ol class="steps">
-    <li><span>The chat page posts the message, a thread id and an optional résumé to <code>/api/chat</code>.</span><span class="where">app/components/chat.tsx</span></li>
+    <li><span>The page is rendered per request with a Content Security Policy and a fresh nonce: scripts need the nonce, images and requests may only go to this site. The chat page posts the message, a thread id and an optional résumé to <code>/api/chat</code>.</span><span class="where">proxy.ts, lib/security/csp.ts → app/components/chat.tsx</span></li>
     <li><span>The route hands over to the handler, which checks the body with zod (2,000 / 8,000 characters) and applies 20 requests per minute per IP.</span><span class="where">app/api/chat/route.ts → lib/api/chat.ts, rate-limit.ts</span></li>
     <li><span>Guard layer 1 strips invisible characters and rejects known injection phrases before any model call.</span><span class="where">lib/security/input-guard.ts</span></li>
-    <li><span>The agent loads the thread's memory and lets gpt-4o-mini pick tools: at most 6 model calls and 6 tool calls per turn.</span><span class="where">lib/agent/agent.ts, prompts.ts</span></li>
-    <li><span>Each tool returns <code>{ok, data, sources, caveats, error}</code> and never throws. Each tool's presentation turns the result into a short summary for the tool card.</span><span class="where">lib/tools/* → lib/rag/*, external APIs</span></li>
+    <li><span>The agent loads the thread's memory and lets gpt-4o-mini pick tools: at most 6 model calls and 6 tool calls per turn. Each model call has a 30 s timeout and 2 retries.</span><span class="where">lib/agent/agent.ts, prompts.ts, lib/llm.ts</span></li>
+    <li><span>Each tool returns <code>{ok, data, sources, caveats, error}</code> and never throws. The job search and the earnings tool retry once after a 429 or 5xx; job fields are sanitised; if query translation fails, the report search falls back to the original question and says so. Each tool's presentation turns the result into a short summary for the tool card.</span><span class="where">lib/tools/* → lib/tools/http.ts, lib/rag/*, external APIs</span></li>
     <li><span>Answer tokens stream out as they arrive. The cost tracker adds up OpenRouter's reported cost, including model calls inside tools.</span><span class="where">lib/agent/cost.ts</span></li>
-    <li><span>Guard layer 2 checks the finished answer for prompt leaks, keys and environment dumps, and replaces it if one is found.</span><span class="where">lib/security/output-guard.ts</span></li>
-    <li><span>The browser reads the NDJSON stream line by line and renders tool cards, sources and the token and cost line.</span><span class="where">app/lib/stream.ts, format.ts → tool-card.tsx</span></li>
+    <li><span>Guard layer 2 checks the finished answer for prompt leaks, keys, environment dumps, image links and unknown URLs with a query string, and replaces it if one is found.</span><span class="where">lib/security/output-guard.ts</span></li>
+    <li><span>The browser reads the NDJSON stream line by line and renders tool cards, sources and the token and cost line. The markdown renderer shows no images, so streamed tokens cannot load an outside URL.</span><span class="where">app/lib/stream.ts, format.ts → tool-card.tsx, markdown.tsx</span></li>
   </ol>
 </section>
 
@@ -188,8 +188,8 @@ svg.focus .edge:not(.on) { opacity: .1; }
       <p>In a Next.js project, <code>app/</code> holds routes and pages. Everything else goes in a plain folder, and <code>lib/</code> is the usual name. This project keeps <code>app/</code> thin on purpose: the API route is 15 lines and only wires things together, so the logic can be unit-tested without starting a server.</p>
       <p>So the size of <code>lib/</code> has three causes:</p>
       <ul>
-        <li><b>The six tools are 48% of the code.</b> Each one validates its input, calls a source, shapes the result, adds caveats and defines how its calls are shown in the UI. The résumé tool alone is 270 lines.</li>
-        <li><b>A third of lib/ is tests.</b> Each folder keeps its tests in a <code>__tests__</code> subfolder, and the eight fixture files (recorded API answers, fictional résumés) sit in <code>lib/tools/fixtures/</code>.</li>
+        <li><b>The six tools are 47% of the code.</b> Each one validates its input, calls a source, shapes the result, adds caveats and defines how its calls are shown in the UI. The résumé tool alone is 270 lines.</li>
+        <li><b>More than a third of lib/ is tests.</b> Each folder keeps its tests in a <code>__tests__</code> subfolder, and the eight fixture files (recorded API answers, fictional résumés) sit in <code>lib/tools/fixtures/</code>.</li>
         <li><b>Experiments stay in the code.</b> HyDE, the "angles" prompt and the older résumé extractor are kept behind options so the evaluation scripts can reproduce the measurements in the plan.</li>
       </ul>
       <p>The folder layout itself is sound: one folder per concern, and dependencies only flow one way (agent → tools → retrieval → shared helpers). Browser code now sits in <code>app/lib/</code>, and the types the server streams to the browser live in one shared file, <code>lib/contract.ts</code>.</p>
@@ -218,8 +218,8 @@ svg.focus .edge:not(.on) { opacity: .1; }
 (() => {
 const NODES = [
   // Browser
-  { id: "ui", g: "client", x: 20, y: 40, h: 74, t: "Chat page + components", s: "page.tsx · components/", path: "app/page.tsx · app/components/chat.tsx (387) · tool-card.tsx (295) · charts.tsx (91) · markdown.tsx · error-details.tsx", lines: "825 lines",
-    what: "The only page. chat.tsx holds the conversation state, sends each message to /api/chat, reads the event stream and renders messages, tool cards, sources, the cost line and the start page with its grouped example chips. tool-card.tsx has one rendering case per tool; charts.tsx draws the bar charts for the rankings and earnings and the résumé summary bar, with the exact values in a collapsible table." },
+  { id: "ui", g: "client", x: 20, y: 40, h: 74, t: "Chat page + components", s: "page.tsx · components/", path: "app/page.tsx · app/not-found.tsx · app/components/chat.tsx (387) · tool-card.tsx (295) · charts.tsx (91) · markdown.tsx · error-details.tsx", lines: "854 lines + 25 test",
+    what: "The only page. chat.tsx holds the conversation state, sends each message to /api/chat, reads the event stream and renders messages, tool cards, sources, the cost line and the start page with its grouped example chips. tool-card.tsx has one rendering case per tool; charts.tsx draws the bar charts for the rankings and earnings and the résumé summary bar, with the exact values in a collapsible table. markdown.tsx renders answers without images (tested). The start and 404 pages render per request so that their scripts carry the CSP nonce." },
   { id: "libui", g: "client", x: 20, y: 170, t: "app/lib", s: "stream · format · types", path: "app/lib/stream.ts · format.ts · types.ts · chart-scale.ts · sample-resume.ts", lines: "110 lines + 120 test",
     what: "Browser helpers, moved here from lib/ui/ (A): readEvents() parses the NDJSON stream, format.ts builds the token and cost line, types.ts holds the chat state (ChatMessage), and chart-scale.ts maps chart values to bar positions with a zero line, and sample-resume.ts holds the fictional résumé behind the start-page chip (a copy of a test fixture, kept identical by a test). The streamed types come from lib/contract.ts (B); each tool's label and progress text arrive with the stream events (C)." },
   // Server
@@ -229,6 +229,8 @@ const NODES = [
     what: "createChatHandlers() validates the request with zod, applies the rate limit, runs the input guard, appends the résumé to the message, streams the agent's events as NDJSON and turns errors into readable error events." },
   { id: "inguard", g: "server", x: 260, y: 200, t: "Input guard", s: "lib/security/input-guard.ts", path: "lib/security/input-guard.ts", lines: "64 lines + 57 test",
     what: "Layer 1 of the injection protection. Removes invisible characters and checks the message and résumé against regular expressions for phrases like \"ignore previous instructions\". Runs before any model call." },
+  { id: "proxy", g: "server", x: 260, y: 280, t: "Proxy + CSP", s: "proxy.ts · csp.ts", path: "proxy.ts · lib/security/csp.ts", lines: "49 lines + 22 test",
+    what: "Runs before every page request (not the API) and sets a Content Security Policy with a fresh nonce: scripts and styles need the nonce, images and fetches may only go to this site (img-src 'self' data:, connect-src 'self'). Added after the review against image exfiltration." },
   // Agent
   { id: "agent", g: "agent", x: 500, y: 40, h: 74, t: "Agent", s: "lib/agent/agent.ts", path: "lib/agent/agent.ts", lines: "242 lines + 117 test",
     what: "Builds the LangChain agent (createAgent + MemorySaver for thread memory), with history trimming and the 6+6 call limits. streamTurn() runs one turn and emits tool_start, tool_end, token, answer_replaced and done. How a tool call is labelled, summarised and shown comes from each tool's presentation through the registry (C), so the agent knows no tool names." },
@@ -236,37 +238,37 @@ const NODES = [
     what: "The system prompt that tells the model which tool to use for what, plus the stock phrases the answers may repeat without the output guard flagging them as a leak." },
   { id: "cost", g: "agent", x: 500, y: 220, t: "Cost tracker", s: "lib/agent/cost.ts", path: "lib/agent/cost.ts", lines: "85 lines + 50 test",
     what: "A LangChain callback that adds up tokens and OpenRouter's usage.cost for every model call, including the ones inside tools. Falls back to list prices when OpenRouter reports no cost." },
-  { id: "outguard", g: "agent", x: 500, y: 290, t: "Output guard", s: "lib/security/output-guard.ts", path: "lib/security/output-guard.ts", lines: "47 lines + 56 test",
-    what: "Layer 2. Checks the finished answer for long runs of the system prompt or tool descriptions, the API key and environment-variable dumps. On a hit the answer is replaced." },
+  { id: "outguard", g: "agent", x: 500, y: 290, t: "Output guard", s: "lib/security/output-guard.ts", path: "lib/security/output-guard.ts", lines: "58 lines + 67 test",
+    what: "Layer 2. Checks the finished answer for long runs of the system prompt or tool descriptions, the API key, environment-variable dumps, image markdown and URLs with a query string that no tool returned. On a hit the answer is replaced." },
   // Tools
-  { id: "tkb", g: "tools", x: 740, y: 20, t: "search_knowledge_base", s: "WEF report search", path: "lib/tools/search-knowledge-base.ts", lines: "188 lines + 120 test",
-    what: "Searches the WEF report. Detects an economy named in the query (55 country profiles), runs Multi-Query retrieval, fuses with a country-filtered search when needed, and returns the top 5 passages wrapped as data. Delimiter tags in the report text are removed by lib/rag/sanitize.ts (D)." },
-  { id: "tjobs", g: "tools", x: 740, y: 82, t: "search_jobs", s: "Bundesagentur listings", path: "lib/tools/search-jobs.ts", lines: "145 lines + 126 test",
-    what: "Queries the Bundesagentur für Arbeit Jobsuche API v6 and rejects places the API does not confirm as German (the Vienna fix)." },
-  { id: "tearn", g: "tools", x: 740, y: 144, t: "compare_earnings", s: "Eurostat earnings", path: "lib/tools/compare-earnings.ts", lines: "198 lines + 101 test",
-    what: "Fetches mean gross hourly earnings per ISCO occupation group and country for 2022 from Eurostat (earn_ses22_14)." },
+  { id: "tkb", g: "tools", x: 740, y: 20, t: "search_knowledge_base", s: "WEF report search", path: "lib/tools/search-knowledge-base.ts", lines: "191 lines + 129 test",
+    what: "Searches the WEF report. Detects an economy named in the query (55 country profiles), runs Multi-Query retrieval, fuses with a country-filtered search when needed, and returns the top 5 passages wrapped as data. Delimiter tags in the report text are removed by lib/rag/sanitize.ts (D). Passes on a caveat when query translation failed." },
+  { id: "tjobs", g: "tools", x: 740, y: 82, t: "search_jobs", s: "Bundesagentur listings", path: "lib/tools/search-jobs.ts", lines: "152 lines + 164 test",
+    what: "Queries the Bundesagentur für Arbeit Jobsuche API v6 (one retry after 429 or 5xx) and rejects places the API does not confirm as German (the Vienna fix). Title, employer and place are sanitised: no URLs, image syntax, delimiter tags or invisible characters." },
+  { id: "tearn", g: "tools", x: 740, y: 144, t: "compare_earnings", s: "Eurostat earnings", path: "lib/tools/compare-earnings.ts", lines: "200 lines + 121 test",
+    what: "Fetches mean gross hourly earnings per ISCO occupation group and country for 2022 from Eurostat (earn_ses22_14), with one retry after 429 or 5xx." },
   { id: "tres", g: "tools", x: 740, y: 206, t: "analyze_resume", s: "skill gap check", path: "lib/tools/analyze-resume.ts", lines: "270 lines + 143 test",
     what: "Asks the model to assess each WEF skill against the résumé with a verbatim quote, drops claims whose quote is not in the résumé, then groups skills by the report's outlook. Skills and skill scopes come from lib/data/wef.ts (E); its presentation records only the résumé's length. Also keeps the older free-list extractor for the eval." },
   { id: "tskills", g: "tools", x: 740, y: 268, t: "get_skills_outlook", s: "WEF skills ranking", path: "lib/tools/skills-outlook.ts", lines: "99 lines + 46 test",
     what: "Ranks the WEF skills by core share 2025 or by net increase to 2030, from the extracted figure data." },
   { id: "tjobsout", g: "tools", x: 740, y: 330, t: "get_jobs_outlook", s: "WEF jobs ranking", path: "lib/tools/jobs-outlook.ts", lines: "108 lines + 54 test",
     what: "Looks up the report's fastest-growing and fastest-declining jobs lists, loaded through lib/data/wef.ts (E)." },
-  { id: "tres2", g: "tools", x: 740, y: 400, t: "tools/index + result", s: "registry · result shape", path: "lib/tools/index.ts · result.ts", lines: "58 lines + 12 test",
-    what: "index.ts lists the six tools for createAgent and maps each tool name to its presentation: label, progress text, one-line summary and tool-card details (C). result.ts defines the shared {ok, data, sources, caveats, error} shape, the presentation type and runTool(), which turns exceptions into error results." },
+  { id: "tres2", g: "tools", x: 740, y: 400, t: "tools/index + result", s: "registry · result · retry", path: "lib/tools/index.ts · result.ts · http.ts", lines: "87 lines + 62 test",
+    what: "index.ts lists the six tools for createAgent and maps each tool name to its presentation: label, progress text, one-line summary and tool-card details (C). result.ts defines the shared {ok, data, sources, caveats, error} shape, the presentation type and runTool(), which turns exceptions into error results. http.ts retries a request once after 429 or 5xx, with 250-750 ms jitter." },
   // Retrieval
-  { id: "qt", g: "rag", x: 980, y: 20, t: "Multi-Query + RRF", s: "lib/rag/query-translation.ts", path: "lib/rag/query-translation.ts", lines: "169 lines + 44 test",
-    what: "Generates 3 paraphrases of the question, retrieves 10 chunks for each of the 4 queries and fuses them with Reciprocal Rank Fusion (k = 60). Also contains the HyDE and \"angles\" experiments, off by default." },
-  { id: "vs", g: "rag", x: 980, y: 90, t: "Vector store", s: "lib/rag/vectorstore.ts", path: "lib/rag/vectorstore.ts", lines: "117 lines",
-    what: "Thin wrapper around the Chroma client: get the collection, add documents with embeddings, similarity search with metadata filters." },
+  { id: "qt", g: "rag", x: 980, y: 20, t: "Multi-Query + RRF", s: "lib/rag/query-translation.ts", path: "lib/rag/query-translation.ts", lines: "185 lines + 89 test",
+    what: "Generates 3 paraphrases of the question, retrieves 10 chunks for each of the 4 queries and fuses them with Reciprocal Rank Fusion (k = 60). If generating the paraphrases fails, it searches with the original question only and returns a caveat. Also contains the HyDE and \"angles\" experiments, off by default." },
+  { id: "vs", g: "rag", x: 980, y: 90, t: "Vector store", s: "lib/rag/vectorstore.ts", path: "lib/rag/vectorstore.ts · sanitize.ts", lines: "139 lines + 22 test",
+    what: "Thin wrapper around the Chroma client: get the collection, add documents with embeddings, similarity search with metadata filters. sanitize.ts removes delimiter tags from report text and cleans short fields from external APIs (tested)." },
   { id: "chain", g: "rag", x: 980, y: 160, t: "Phase 1 RAG chain", s: "lib/rag/chain.ts", path: "lib/rag/chain.ts", lines: "78 lines",
     what: "The first, non-agent RAG chain: retrieve, prompt, structured answer. Only scripts/ask.ts uses it; the live app no longer imports it, since sanitize() moved to lib/rag/sanitize.ts (D)." },
   // Shared
   { id: "contract", g: "shared", x: 980, y: 230, t: "lib/contract.ts", s: "stream event + result types", path: "lib/contract.ts", lines: "45 lines",
     what: "The /api/chat wire contract: the events the server streams and the result of a turn. Types only and no imports, so the browser can import it with import type and no server code lands in its bundle. Replaces the hand-made copy that used to live in lib/ui/types.ts (B)." },
-  { id: "llm", g: "shared", x: 980, y: 300, t: "lib/llm.ts", s: "chat model · embeddings", path: "lib/llm.ts", lines: "20 lines",
-    what: "Creates the gpt-4o-mini chat model and the text-embedding-3-small client, both pointed at OpenRouter." },
-  { id: "config", g: "shared", x: 980, y: 362, t: "lib/config.ts", s: "models · Chroma · prices", path: "lib/config.ts", lines: "34 lines",
-    what: "Model names, Chroma address, collection name, retrieval defaults, fallback prices and requireEnv(). Used by most modules; edges to it are left out of the map to keep it readable." },
+  { id: "llm", g: "shared", x: 980, y: 300, t: "lib/llm.ts", s: "chat model · embeddings", path: "lib/llm.ts", lines: "29 lines + 19 test",
+    what: "Creates the gpt-4o-mini chat model and the text-embedding-3-small client, both pointed at OpenRouter, with a 30 s timeout and 2 retries." },
+  { id: "config", g: "shared", x: 980, y: 362, t: "lib/config.ts", s: "models · Chroma · prices", path: "lib/config.ts", lines: "45 lines + 30 test",
+    what: "Model names and Chroma address (overridable with CHAT_MODEL, EMBEDDING_MODEL, CHROMA_HOST, CHROMA_PORT), collection name, retrieval defaults, fallback prices and requireEnv(). Used by most modules; edges to it are left out of the map to keep it readable." },
   { id: "skills", g: "shared", x: 980, y: 424, t: "lib/data/wef.ts", s: "WEF data loader", path: "lib/data/wef.ts", lines: "33 lines",
     what: "Loads the data extracted from the report once: the skills list, the skill scopes and the job rankings, with their types (E). Used by three tools." },
   // External
@@ -279,7 +281,7 @@ const NODES = [
   // Offline
   { id: "cli", g: "offline", x: 260, y: 560, t: "Dev CLIs", s: "ask · chat · try-tool", path: "scripts/ask.ts · chat.ts · try-tool.ts · chroma-smoke.mts", lines: "162 lines", flags: ["F"],
     what: "Terminal helpers: ask a question through the Phase 1 chain, chat with the agent, call one tool, smoke-test Chroma." },
-  { id: "evals", g: "offline", x: 500, y: 560, h: 60, t: "Eval scripts", s: "eval-*.ts · export-ragas.ts", path: "scripts/eval-*.ts · export-ragas.ts", lines: "601 lines", flags: ["F"],
+  { id: "evals", g: "offline", x: 500, y: 560, h: 60, t: "Eval scripts", s: "eval-*.ts · export-ragas.ts", path: "scripts/eval-*.ts · export-ragas.ts", lines: "625 lines", flags: ["F"],
     what: "Run the evaluation sets in data/eval/ against the real modules and write the results to data/eval/results/. export-ragas.ts writes the input for the Python RAGAs run." },
   { id: "ingest", g: "offline", x: 980, y: 560, t: "Ingestion", s: "scripts/ingest.ts", path: "scripts/ingest.ts", lines: "196 lines", flags: ["F"],
     what: "Run once: reads the WEF PDF from data/raw/, splits it per page into 1000/200 chunks with a context header, embeds them and writes them to Chroma." },
@@ -391,7 +393,7 @@ function select(id) {
 select("agent");
 
 // Bar chart: lines per lib folder
-const BARS = [["lib/tools", 1066, 602], ["lib/agent", 365, 167], ["lib/rag", 369, 44], ["lib/api", 194, 165], ["lib/security", 111, 113], ["lib/*.ts", 99, 0], ["lib/data", 33, 0]];
+const BARS = [["lib/tools", 1107, 719], ["lib/rag", 402, 111], ["lib/agent", 365, 167], ["lib/api", 194, 165], ["lib/security", 141, 146], ["lib/*.ts", 119, 49], ["lib/data", 33, 0]];
 const bs = document.getElementById("bars");
 const padL = 96, padR = 470, padT = 10, rowH = 38, max = 2000;
 const sx = v => padL + (v / max) * (padR - padL);

@@ -8,8 +8,6 @@ A career-advice chatbot that answers questions about jobs, skills and the labour
 
 More screenshots in [`docs/screenshots/`](docs/screenshots/) (start page, job search, earnings chart with caveat, résumé analysis, error state, jobs ranking chart). Details: [architecture](docs/ARCHITECTURE.md) · [code map](docs/code-map.png) · [setup and tests](docs/SETUP.md) · [evaluation](docs/EVALUATION.md) · [limitations](docs/LIMITATIONS.md) · [data sources](data/SOURCES.md) · [implementation plan](IMPLEMENTATION_PLAN.md)
 
-**For reviewers:** [`docs/review-map.html`](docs/review-map.html) maps every requirement and optional task of the task description to the code that implements it, the tests that check it and the screenshot that shows it, with a clickable module map and the gaps in the evidence. GitHub shows only its source: download it (or clone the repo) and open it in a browser.
-
 ## Quick start
 
 Needs Node.js ≥ 20.9 and an [OpenRouter](https://openrouter.ai) API key. Full setup, notes and tests: [docs/SETUP.md](docs/SETUP.md).

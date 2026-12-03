@@ -398,7 +398,7 @@ The reviewed state is tagged `v1.0-submission`; these changes are on top of it, 
   - `CHAT_MODEL`, `EMBEDDING_MODEL`, `CHROMA_HOST` and `CHROMA_PORT` with the old values as defaults;
   - the 14 `^` ranges pinned, with only the lockfile's root entry changed.
   - A clean clone with `npm ci`, no API key and Chroma on an unused port passes lint, typecheck and the tests.
-- **Checks:** lint and typecheck clean, 103/103 tests, production build with `/` and `/_not-found` now dynamic. Not yet updated: `docs/code-map.html` and `docs/review-map.html` (still the 2026-10-28 numbers).
+- **Checks:** lint and typecheck clean, 103/103 tests, production build with `/` and `/_not-found` now dynamic. `docs/code-map.html` and `docs/code-map.png` updated on 2026-12-03: new Proxy + CSP box, retry and fallback in the module descriptions and request steps, line and test counts; checked in headless Chrome (light and dark, desktop and phone, no script errors, no horizontal scroll). `docs/review-map.html` removed: it served the review, which is over; the repo is now kept as a portfolio project.
 
 ## 6. Risks
 
