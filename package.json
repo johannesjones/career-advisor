@@ -18,6 +18,7 @@
     "export:ragas": "tsx --env-file=.env.local scripts/export-ragas.ts",
     "try-tool": "tsx --env-file=.env.local scripts/try-tool.ts",
     "chat": "tsx --env-file=.env.local scripts/chat.ts",
+    "db:set-app-password": "tsx --env-file=.env.local scripts/set-app-role-password.ts",
     "test": "tsx --test \"lib/**/*.test.ts\" \"app/**/*.test.ts\""
   },
   "dependencies": {
@@ -28,6 +29,7 @@
     "chromadb": "3.5.0",
     "langchain": "1.5.14",
     "next": "16.4.3",
+    "pg": "8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-markdown": "10.1.0",
@@ -35,8 +37,11 @@
     "zod": "3.25.76"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite-pgvector": "0.1.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "20.19.43",
+    "@types/pg": "8.23.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",

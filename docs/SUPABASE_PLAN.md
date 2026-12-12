@@ -322,3 +322,14 @@ Each step is one commit on this branch and ends with a stop for your review. Lin
 **A4. Rate limiter without a database (step 6).** If the database is unreachable or times out, the limiter fails closed: POST and DELETE answer 503 `service_unavailable` with "The service is temporarily unavailable. Please try again in a minute." and nothing is sent to the model. The chat cannot work without the database anyway (conversation state), so failing open would only let requests through that fail later.
 
 **A5. Functions.** Every function sets an explicit `search_path` (empty, with fully qualified names, including the pgvector operator as `operator(extensions.<=>)`). This is required for every `security definer` function and done for the others too. `execute` is revoked from `public` on every function before any grant, and default privileges in the three schemas revoke it for future functions. A PGlite test checks both for every function in the three schemas.
+
+## Step 1, half A: notes (2026-12-12)
+
+- **`supabase init` writes `supabase/config.jsonc`, not `config.toml`.** I used CLI 3.4.0; the plan assumed `config.toml`. Its `project_id` is the folder name. It only matters for a local stack and is left as generated.
+- **CLI version:** 3.4.0 (2026-11-24) rather than 3.6.0 (2026-12-10), so no package younger than two weeks is used. The same holds for PGlite 0.6.1 (2026-11-27).
+- **PGlite:** pgvector is a separate package now, `@electric-sql/pglite-pgvector` 0.1.1, pinned to PGlite 0.6.1.
+  - The tests run PostgreSQL **19** with pgvector **0.8.7**; a new Supabase project runs Postgres 17 (`major_version` in `config.jsonc`). Half B records the project's real versions.
+  - The Supabase stubs are 5 lines: the `extensions` schema, the `anon`, `authenticated` and `service_role` roles, and their usage on `extensions`.
+- **Found by the tests:** `career_app` needs `usage` on schema `extensions` to use the vector type and its operator; the migration grants it.
+- **Third, optional variable:** `DATABASE_CA_CERT`, the path to a CA file. It is needed only if Node's built-in CAs do not verify the pooler's certificate, which half B checks. TLS is never switched off for a remote host, and SSL options in a URL are removed, because `pg` lets them override the code's TLS settings (`node_modules/pg/lib/connection-parameters.js:59-60`).
+- **Password script:** `npm run db:set-app-password` reads the password from the keyboard and sends only a SCRAM-SHA-256 verifier. A test compares it with the verifier Postgres computes itself. Passwords must have at least 24 characters from `A-Z a-z 0-9 . _ ~ -`, so they need no encoding in the URL.
