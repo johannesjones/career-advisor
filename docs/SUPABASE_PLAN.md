@@ -1,0 +1,298 @@
+# Plan: storage on Supabase Postgres
+
+Status: step 0 (survey and plan), 2026-12-12, branch `feat/supabase-storage`. Nothing below is built yet.
+
+Goal: pgvector replaces the local ChromaDB, and the conversation state and rate limit leave the server process, so the app can be hosted later. The schema exists only as files under `supabase/migrations/`, RLS is on for every table, and retrieval parity is measured. Out of scope: hybrid search, reranking, deployment, new evals, user login.
+
+## 1. Inventory
+
+**Chroma, code**
+
+| Where | What |
+| --- | --- |
+| `lib/rag/vectorstore.ts:3` | `chromadb` client import; the only module that talks to Chroma |
+| `lib/rag/vectorstore.ts:22-44` | client singleton, `withConnectionHint` ("Cannot reach Chroma…"), `getCollection` with `hnsw: { space: "cosine" }` |
+| `lib/rag/vectorstore.ts:46-54` | `countDocuments`, `deleteCollection` (ingest only) |
+| `lib/rag/vectorstore.ts:69-92` | `addDocuments`: embeds in batches of 100, `upsert` with deterministic ids |
+| `lib/rag/vectorstore.ts:94-118` | `similaritySearch(query, k, filter)`: embed, `query` with `where`, returns `Document` + `distance` |
+| `lib/rag/vectorstore.ts:8-18` | `ChunkMetadata` (source, report, year, page, section?, subsection?, profile?) and `MetadataFilter` |
+| `lib/config.ts:1-2, 17-18` | `CHROMA_HOST`, `CHROMA_PORT`, `collectionName` |
+| `lib/tools/search-knowledge-base.ts:7, 95` | single mode calls `similaritySearch` |
+| `lib/rag/query-translation.ts:2, 7, 142, 152` | Multi-Query calls `similaritySearch` (injectable `search`) |
+| `lib/rag/chain.ts:6, 59` | Phase 1 chain (used by `scripts/ask.ts` only) |
+| `lib/api/chat.ts:49-50` | maps "Cannot reach Chroma" to `knowledge_base_unavailable` |
+| `app/components/chat.tsx:110, 120` | UI matches the same text and says "npm run chroma" |
+| `app/api/chat/route.ts:2` | comment: Node runtime needed for the Chroma client |
+
+**Chroma, scripts, config, CI, docs**
+
+- `scripts/ingest.ts:1-4, 12, 103-119, 183-190`: writes to Chroma, checks with `lsof` that one Chroma server runs. Chunk ids `wef-fojr-2025-p<page>-c<i>` at `:152`, metadata at `:145`.
+- `scripts/eval-retrieval.ts:2, 10, 67`, `scripts/chroma-smoke.mts` (whole file), comments in `scripts/chat.ts:2`, `scripts/export-ragas.ts:3`, `scripts/eval-injection.ts:3`.
+- `package.json:11` (`npm run chroma`), `:28` (`chromadb` 3.5.0). `.gitignore:45` (`/data/chroma/`). `.env.example:6, 9-10`.
+- `.github/workflows/ci.yml:2`: comment "no Chroma"; CI itself never needs a database.
+- Docs: `README.md:24, 62, 76, 99, 108, 184`; `docs/SETUP.md:7, 29, 37, 42`; `docs/ARCHITECTURE.md:12, 26, 53, 63`; `docs/EVALUATION.md:48, 52, 54, 56`; `docs/LIMITATIONS.md:34-35, 63`; `IMPLEMENTATION_PLAN.md:38`; `data/SOURCES.md:34`; `docs/code-map.html` (Vector store and ChromaDB boxes); screenshot `docs/screenshots/07-error-knowledge-base-down.png` shows the Chroma error text.
+- Tests: `lib/__tests__/config.test.ts:11` (Chroma defaults), `lib/api/__tests__/chat.test.ts:115-124` (Chroma error mapping). `query-translation.test.ts:6` and `search-knowledge-base.test.ts:4` import only types from `vectorstore.ts`.
+
+**The stored collection** (read from a copy of `data/chroma/chroma.sqlite3`): one collection `wef_future_of_jobs_2025`, 895 vectors of 1536 dimensions, cosine space, HNSW with `max_neighbors` 16, `ef_construction` 100, `ef_search` 100. Metadata counts: page, section, report, source, year on 895 chunks; profile on 494; subsection on 306. `data/chroma/` also holds six stale segment folders from deleted collections.
+
+**In-process state**
+
+- `lib/agent/agent.ts:57-60`: one `MemorySaver` on `globalThis`, shared by `getAgent()` (`:64-67`). `:46`: `createCareerAgent` defaults to a fresh `MemorySaver` (tests, `eval-injection`, `export-ragas` rely on that). `:38`: the `checkpointer` type is `MemorySaver`. `:69-72`: `resetThread` → `deleteThread`. `:152`: `thread_id` per turn.
+- `lib/api/rate-limit.ts:1-22`: sliding-window log in a `Map`, `check()` is synchronous. Wired in `app/api/chat/route.ts:6, 11` (20 per 60 s); key from `x-forwarded-for` / `x-real-ip` (`lib/api/chat.ts:36`); called at `lib/api/chat.ts:79` for POST and DELETE. Also `lib/api/__tests__/chat.test.ts:5`, `scripts/eval-injection.ts:17, 134`.
+- Threads never expire today: they live until reset or restart. The browser keeps the thread id only in a React ref (`app/components/chat.tsx:142, 164`), so every page reload starts a new thread and leaves the old one in memory.
+
+**Where pasted résumé text goes**
+
+1. Browser state (`app/components/chat.tsx:145`), cleared after sending (`:171`); the chat shows only its length (`:175, 312`).
+2. `lib/api/chat.ts:17` (zod, max 8,000), `:112` input guard, `:40-42` appended to the message inside `<resume>` tags.
+3. That `HumanMessage` is stored in the checkpointer for the thread. So are the model's `analyze_resume` tool-call arguments (the full text) and the tool result, which holds evidence quotes of up to 12 words each.
+4. Sent to OpenRouter twice: in the agent's model input and in `analyze_resume`'s own model call.
+5. Not in logs: the log line records only `resume: true/false` (`lib/api/chat.ts:139`); tool records show only the length (`lib/tools/analyze-resume.ts:269`). The evidence quotes reach the browser in the tool card.
+
+## 2. Schema
+
+Three schemas that the Supabase Data API does not expose: `rag`, `agent_state`, `app`. `public` stays empty. RLS is enabled on every table. `anon` and `authenticated` get no grants and no policies.
+
+### `rag.source_documents`: one row per ingested version of a file
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | `bigint generated always as identity` | primary key |
+| `source_file` | `text not null` | `WEF_Future_of_Jobs_Report_2025.pdf` (today's `metadata.source`) |
+| `report` | `text not null` | `Future of Jobs Report 2025` |
+| `year` | `int not null` | 2025 |
+| `version` | `int not null check (version > 0)` | unique with `source_file` |
+| `checksum_sha256` | `text not null check (checksum_sha256 ~ '^[0-9a-f]{64}$')` | of the PDF, see `data/SOURCES.md:14` |
+| `embedding_model` | `text not null` | e.g. `openai/text-embedding-3-small` |
+| `embedding_dimensions` | `int not null check (embedding_dimensions = 1536)` | must match the vector column |
+| `chunk_count` | `int` | set on activation |
+| `status` | `text not null default 'loading' check (status in ('loading','active','retired'))` | |
+| `ingested_at`, `activated_at` | `timestamptz` | |
+| `note` | `text` | e.g. "copied from Chroma" |
+
+Indexes: `unique (source_file, version)`; a partial unique index on `(source_file) where status = 'active'`, so only one version of a file can be active.
+
+### `rag.chunks`
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `document_id` | `bigint not null references rag.source_documents on delete cascade` | |
+| `chunk_id` | `text not null` | today's deterministic id, `wef-fojr-2025-p140-c0` |
+| `content` | `text not null` | with the context header, as in Chroma |
+| `embedding` | `extensions.vector(1536) not null` | |
+| `page` | `int not null check (page > 0)` | |
+| `section`, `subsection`, `profile` | `text` | null where Chroma had no key |
+
+- **Keys and indexes:** primary key `(document_id, chunk_id)`. The same chunk id exists once per version, which the atomic swap needs. Also a partial b-tree index on `profile`.
+- **Fields that move:** `source`, `report` and `year` come from the document row. The search returns them, so `ChunkMetadata` keeps its shape.
+
+**The query that uses both tables** is `rag.match_chunks(query_embedding vector(1536), match_count int, filter jsonb)`, `stable`, `security invoker`:
+
+```sql
+select c.chunk_id, c.content, d.source_file, d.report, d.year, c.page, c.section, c.subsection, c.profile,
+       c.embedding <=> query_embedding as distance
+from rag.chunks c
+join rag.source_documents d on d.id = c.document_id and d.status = 'active'
+where (filter->>'profile' is null or c.profile = filter->>'profile')   -- same for source, year, page, section, subsection
+order by distance, c.chunk_id
+limit match_count;
+```
+
+`<=>` is cosine distance (1 − cosine similarity), the same measure Chroma returns, so `SearchResult.distance` keeps its meaning. The `chunk_id` tie-break makes the order deterministic.
+
+**Which index reproduces Chroma's setting.** `create index on rag.chunks using hnsw (embedding vector_cosine_ops) with (m = 16, ef_construction = 100)`, plus `hnsw.ef_search = 100` at query time. Chroma's `max_neighbors` corresponds to `m`.
+
+- **Caveat:** pgvector applies the `where` filter after the index scan. A profile filter (a few chunks per economy) would then return fewer than `k` rows. Chroma does not have this problem.
+- **pgvector 0.8 fix:** `hnsw.iterative_scan = strict_order` solves it. I have not checked which pgvector version the Supabase project gets; step 1 checks `select extversion from pg_extension where extname = 'vector'`.
+- **Recommendation: no ANN index in this package.** An exact scan over 895 rows (1,790 during a re-ingest) takes a few milliseconds. It always returns the full `k` with filters, and it is the exact ranking that Chroma's HNSW approximates. The HNSW index above goes in a later package, when the corpus grows. Decision D3.
+
+**How a re-ingest replaces a chunk set without a half-visible state**
+
+1. Insert a new `source_documents` row with `status = 'loading'`.
+2. Insert its chunks in batches. Search ignores them, because it joins on `status = 'active'`.
+3. Call `rag.activate_document(id)`. In one transaction it sets the old active row to `retired` and the new row to `active`, then sets `chunk_count`.
+4. Delete the retired row; its chunks go with it through the cascade.
+
+A single search statement sees either the old set or the new one, never a mix. The one remaining edge: the four parallel queries of one Multi-Query search can straddle the switch. Chunk ids are stable across versions, so the effect is at most a mixed fusion for one request.
+
+### `agent_state.*`: conversation state
+
+**Checkpointer:** `@langchain/langgraph-checkpoint-postgres` **1.0.6**.
+
+- **Why that version:** its peer dependency is `@langchain/langgraph-checkpoint ^1.1.4`, and the installed one is 1.1.6, which the pinned `@langchain/langgraph` 1.4.18 brings. Versions 1.1.0–1.2.0 need `^1.2.0`, which would replace the checkpoint package under the pinned LangGraph.
+- **How it works:** it uses `pg`, accepts a `schema` option, and runs no named prepared statements.
+- **Its tables** (from its `dist/migrations.js`):
+  - `checkpoint_migrations(v int primary key)`
+  - `checkpoints(thread_id, checkpoint_ns, checkpoint_id, parent_checkpoint_id, type, checkpoint jsonb, metadata jsonb)`, primary key on `(thread_id, checkpoint_ns, checkpoint_id)`
+  - `checkpoint_blobs(thread_id, checkpoint_ns, channel, version, type, blob bytea)`
+  - `checkpoint_writes(thread_id, checkpoint_ns, checkpoint_id, task_id, idx, channel, type, blob bytea)`
+
+**Getting them into a migration:**
+
+- The migration copies those five statements into schema `agent_state` and inserts `v = 0..4` into `checkpoint_migrations`, so the package's `setup()` would find nothing to do.
+- The app never calls `setup()`, and its role has no `CREATE`.
+- A later package upgrade means diffing its migration list and writing a new migration.
+
+**Our own table** `agent_state.threads`:
+
+- **Columns:** `thread_id uuid primary key`, `created_at`, `last_active_at`, `expires_at timestamptz not null`, `has_resume boolean not null default false`.
+- **Index:** on `expires_at`.
+- **Why it's needed:** the checkpointer tables have no timestamp column outside the JSON.
+
+**How threads expire.** Each turn upserts the thread row with `expires_at = now() + TTL` (D2). Expiry happens two ways:
+
+- **On load:** before a turn, an expired thread is deleted and the turn starts fresh, so the TTL holds even if cleanup lags.
+- **Sweep:** `agent_state.purge_expired_threads()` deletes expired rows from the three checkpointer tables and `threads` in one transaction. pg_cron runs it every 15 minutes. If pg_cron is not wanted, the app calls it on every 50th request.
+- **Reset:** "New conversation" (`resetThread`) deletes the thread at once, as today.
+
+### `app.rate_limit_hits`: rate limit
+
+- **Columns:** `key_hash text not null`, `hit_at timestamptz not null default clock_timestamp()`.
+- **Index:** on `(key_hash, hit_at)`.
+- **Function:** `app.check_rate_limit(key_hash, limit, window interval)` returns `(allowed, retry_after_seconds)`.
+  1. It takes `pg_advisory_xact_lock(hashtextextended(key_hash, 0))`, so parallel requests from one key cannot both slip through.
+  2. It deletes that key's hits older than the window and counts the rest.
+  3. It inserts a hit only if the count is below the limit, exactly like today's sliding log.
+- **Why this shape:** a log rather than a fixed-window counter keeps today's behaviour (no double burst at window edges); at 20 hits per key it stays tiny.
+- **IP addresses:** they are personal data, so the app stores an HMAC of the IP with a server-side secret (`RATE_LIMIT_SECRET`), never the IP itself.
+- **Cleanup:** the same pg_cron job deletes all rows older than an hour.
+
+### Why the schema does not block the later packages
+
+- **Hybrid search:** a generated `tsvector` column on `rag.chunks` plus a GIN index, with no change to existing columns.
+- **Reranking:** no schema needed.
+- **User login:** a nullable `user_id uuid references auth.users` on `agent_state.threads`, with RLS policies for `authenticated`.
+- **A second document:** another row in `source_documents`.
+- **A different embedding model:** a new vector column or table. The dimension is fixed in the column type, and the `check` on `embedding_dimensions` makes a mismatch fail loudly.
+
+## 3. Access
+
+- **Connection for the server:** Supabase's pooler (Supavisor) in **transaction mode**, port 6543. On a serverless host each instance opens its own connections, and transaction mode shares a few real connections among many short-lived ones.
+  - It forbids session state: no session-level `SET`, no named prepared statements. `pg` uses none unless asked. `match_chunks` would set its own settings through `set` clauses on the function, if an index is added later.
+  - The checkpointer's `deleteThread` uses `BEGIN`/`COMMIT` on one client, which works in transaction mode.
+  - Pool size 1–3 per instance.
+- **Connection for scripts:** copy, ingest and the parity check run on this machine through the pooler's **session mode** (port 5432). The direct host `db.<ref>.supabase.co` is IPv6-only without the paid IPv4 add-on.
+- **Next.js:** `pg` is on Next's default `serverExternalPackages` list (`node_modules/next/dist/docs/02-pages/04-api-reference/04-config/01-next-config-js/serverExternalPackages.md`), so `next.config.ts` needs no change.
+- **Role (decision D4).** Recommended: a dedicated role `career_app` with `LOGIN NOBYPASSRLS`. The migration creates it without a password. Its privileges:
+
+  | Schema | Grants |
+  | --- | --- |
+  | `rag` | `select` on both tables; `execute` on `match_chunks` |
+  | `agent_state` | `select, insert, update, delete` on its tables |
+  | `app` | `execute` on `check_rate_limit` (`security definer`, owned by `postgres`) |
+
+  - **RLS:** on every table. The only policies are `to career_app` (for `rag`: `using (true)` for select). `anon` and `authenticated`, the roles behind the browser-facing Data API, match no policy and hold no grant, so they see nothing even if a schema were exposed by mistake.
+  - **Scripts:** they write `rag.*` as `postgres`, the table owner. That role bypasses RLS, so its connection string lives only in `.env.local` on this machine, as `INGEST_DATABASE_URL`.
+  - **Setting the password:** this happens outside the migrations. A small script sends a SCRAM verifier computed locally, not the plain password, so the password does not show up in the database logs.
+  - **To verify in step 1:** that Supavisor accepts a custom role (`career_app.<project-ref>` as the user name). I believe it does, but have not checked.
+  - **Simpler alternative:** the server connects as `postgres`. That role bypasses RLS, so RLS would then only guard the Data API.
+- **What reaches the browser:** nothing. The browser keeps talking only to `/api/chat`. No Supabase URL, anon key or service key goes to the client, and no `NEXT_PUBLIC_` variable is added.
+- **User login:** not needed for this package; your assumption holds. A thread id is a random UUID made in the browser that works as a bearer token, as today. There is no endpoint that reads a thread back.
+
+## 4. Moving the vectors
+
+| | Copy from Chroma | Re-embed |
+| --- | --- | --- |
+| Feasible | yes: Chroma's `collection.get({ include: ["embeddings", "documents", "metadatas"] })` with the local server running | yes: the ingest script with a Postgres writer |
+| Cost | $0 | about 230k tokens with `text-embedding-3-small`, roughly half a cent (estimate) |
+| Parity | same vectors on both sides, so any difference comes from the store | embeddings can differ in the last digits, so ties may swap and differences are harder to attribute |
+| Caveat | Chroma's cosine HNSW may store vectors normalised. OpenAI embeddings already have unit length, so the effect is rounding only; the copy script prints the norms. | – |
+
+**Recommendation: copy.** The rewritten `ingest.ts` is still checked without cost: its `--dry-run` compares ids, text and metadata of the chunks it would write against the copied rows. A real re-ingest (half a cent) runs only with your OK.
+
+**Parity check**, in this order:
+
+1. **Store-level check (free, exact).** A script uses each stored vector as a query, all 895 of them, and asks both stores for the top 10.
+   - Also with a profile filter, for every economy that has a profile.
+   - Expected: identical ids in identical order, and distances within 1e-6.
+   - Allowed: order swaps among equal distances; differences that Chroma's approximate HNSW causes, which the script reports separately by comparing against an exact computation in Node.
+2. **Behaviour check.** `npm run eval:retrieval` in `single` and `multi` mode on the `main` set (9 questions with ground truth, plus one without) and the `heldout` set (5).
+   - **Before:** on Chroma, before any code switches. A temporary `VECTOR_STORE=chroma|postgres` switch, removed in the last step, lets the same code run against both stores. A new `--out` option saves per-question ids, because the script only prints to the console today.
+   - **After:** the same runs against Postgres.
+   - **Single mode:** must be identical in pages, ids and metrics. The only allowed difference is a tie swap caused by query embeddings that differ in the last bits between calls.
+   - **Multi mode:** may differ because gpt-4o-mini's paraphrases are not deterministic even at temperature 0. So multi runs twice on Chroma to measure that noise, and a difference counts against the store only where the generated queries were identical (`--verbose` prints them).
+   - **Cost:** single mode is embeddings only. Each multi run makes one small chat call per question. All six runs together should stay under one cent; I will report OpenRouter's figures.
+
+## 5. Client library
+
+| Option | For | Against |
+| --- | --- | --- |
+| **`pg` (node-postgres) 8.23.1** | Already required by the checkpointer, so one driver and one pool. Plain SQL, transactions, works with the pooler. On Next's external list. No zod. | Hand-written SQL and a small vector-literal helper (`[x,y,…]`). |
+| `postgres` (postgres.js) | Nicer API | A second driver next to `pg`; transaction mode needs `prepare: false`. |
+| `@supabase/supabase-js` 2.120 | Official | Goes through the HTTP Data API: tables must be exposed and the search becomes an RPC. No transactions across calls, so the atomic ingest needs more functions. Adds a service key to the server. Does nothing for the checkpointer. |
+| LangChain `PGVectorStore` / `SupabaseVectorStore` | Ready-made | `@langchain/community` (the project already moved off its deprecated Chroma store), its own table layout, a new dependency surface. |
+| Drizzle / Kysely | Typed queries | More than the handful of queries here needs. |
+
+**Recommendation:** `pg` pinned exactly, `@types/pg` pinned, and `@langchain/langgraph-checkpoint-postgres` 1.0.6 pinned. None of them depends on zod, so the open advisory (`docs/LIMITATIONS.md:45-47`) is neither touched nor fixed.
+
+## 6. Tests
+
+**Offline, in `npm test`, as today:**
+
+- **Storage interface:** storage modules take a `Queryable` (`{ query(text, params) }`), and tests pass a fake that records SQL and parameters.
+- **Covered by the fakes:** filter-to-parameter mapping, vector literal, row-to-`Document` mapping, error mapping ("cannot reach the knowledge base"), the rate limiter adapter, thread expiry on load, `resetThread`, and the ingest batching and activation order.
+- **What stays the same:** the agent and API tests keep `MemorySaver` and the in-memory limiter as injected fakes, so existing tests change only where an interface becomes async (`RateLimiter.check`).
+
+**SQL tests (decision D5).** `@electric-sql/pglite` (0.6.3, devDependency) runs Postgres with pgvector inside the Node process. It needs no server and no network, so CI stays as it is.
+
+- **What it would run:** every migration file from scratch. Then `match_chunks` against vectors computed by hand, `activate_document` (old set visible until the switch), `check_rate_limit` (limit, window, retry-after), `purge_expired_threads`, and the grants (`anon` sees nothing).
+- **What it cannot do:** Supabase-only parts (pg_cron, the `extensions` schema, built-in roles) need small stubs in the test setup; pg_cron goes in its own migration that the tests skip.
+- **Open check:** whether PGlite's pgvector matches Supabase's version.
+
+**Untested offline:**
+
+- the real Supabase project: pooler, SSL, custom-role login, pg_cron;
+- the network path;
+- retrieval quality, which is covered by the parity check;
+- the copy script, which is checked by its own counts and the store-level parity.
+
+## 7. Local development
+
+**Recommendation: a cloud project only**, with the SQL tests from section 6.
+
+- **Why:** Docker is installed but not running, and `npx supabase start` pulls several GB of images for a full stack. There is a single developer and no user data yet. Every table can be rebuilt from the migrations plus the copy or ingest scripts, so a broken migration is fixed with a new migration, or `npx supabase db reset --linked` before launch.
+- **When to switch:** if you answer no on PGlite (D5), or once real users' threads exist. Then `supabase start` and `supabase db reset` locally before every push are worth the Docker setup.
+- **Free tier:** a free project pauses after a week without activity. It can be resumed from the dashboard and its data is kept.
+
+## 8. Steps
+
+Each step is one commit on this branch and ends with a stop for your review. Lint, typecheck, the unit tests and the build run in every step. No paid call without your OK; costs are stated with each.
+
+| # | Changes | Verified by | You do by hand |
+| --- | --- | --- | --- |
+| 1 | `supabase/config.toml` (from `supabase init`), migration `…_rag.sql` (extension, three schemas, `career_app`, `rag` tables, `match_chunks`, `activate_document`, RLS, grants), `lib/db.ts` (pool from `DATABASE_URL`), `pg` and `@types/pg` pinned, `.env.example` gets `DATABASE_URL=`, `INGEST_DATABASE_URL=`, PGlite tests if D5 is yes | unit and SQL tests; after your push: the version check and a grants check with a script (free) | create the project (EU region, see D6); `npx supabase@3.6.0 login`; `npx supabase@3.6.0 link --project-ref <ref>`; `npx supabase@3.6.0 db push`; set the `career_app` password with the script; put both connection strings into `.env.local` |
+| 2 | `scripts/copy-chroma-to-postgres.ts`, `scripts/check-store-parity.ts`, `VECTOR_STORE` switch in `vectorstore.ts`, `--out` for `eval:retrieval` | copy counts (895, norms); store-level parity (free); "before" eval runs on Chroma (under 1 cent, with your OK) | `npm run chroma`; run the copy once |
+| 3 | `vectorstore.ts` searches Postgres; error text and the UI message (`lib/api/chat.ts`, `app/components/chat.tsx`, after reading the Next docs on route handlers and client components) | "after" eval runs (under 1 cent, OK), parity report into `data/eval/results/`, one report question in the browser | run the app with `npm run dev` |
+| 4 | `scripts/ingest.ts` writes a versioned set and switches it atomically; checksum from the PDF; `lsof` check removed | `--dry-run` compares against the stored rows (free); a real re-ingest only with your OK (about half a cent) | – |
+| 5 | migration `…_agent_state.sql` (checkpointer tables, `threads`, `purge_expired_threads`, pg_cron job in its own migration), `@langchain/langgraph-checkpoint-postgres` 1.0.6 pinned, `agent.ts` uses it in `getAgent()`, expiry on load, résumé handling per D1 | tests; two-turn memory survives a dev-server restart; "New conversation" removes the rows (checked by a script); one chat turn costs about $0.001, with your OK | `db push` |
+| 6 | migration `…_rate_limit.sql`, async `RateLimiter`, HMAC key, `RATE_LIMIT_SECRET=` in `.env.example`; in-memory limiter kept for tests and `eval-injection` | tests; 21 quick requests give one 429, also after a restart (the limit is hit before any model call, so free) | `db push`; set `RATE_LIMIT_SECRET` |
+| 7 | remove Chroma: `chromadb`, `npm run chroma`, `chroma-smoke.mts`, the `VECTOR_STORE` switch, `CHROMA_*` config and tests; update the README, SETUP, ARCHITECTURE, EVALUATION, LIMITATIONS ("In-memory state" entry), `IMPLEMENTATION_PLAN.md`, the code map, the CI comment; new screenshot 07 | full check; a final single and multi retrieval run (under 1 cent, OK); a clean-clone check | stop Chroma; optionally delete `data/chroma/` |
+
+## 9. Risks, open questions, what I would leave out
+
+**Decisions for you**
+
+- **D1 Résumé at rest.** `IMPLEMENTATION_PLAN.md:151` says the résumé is "never logged or stored", and that is your standing rule. A Postgres checkpointer stores it in the database with the thread: the message, the tool-call arguments, and the evidence quotes. In memory today, it is already held until reset. Options:
+  - (a) Store it with a short TTL and document the change. Recommended, with D2.
+  - (b) Redact it after the turn. LangGraph keeps every earlier checkpoint of a thread, so redaction also means pruning the thread's history. Follow-up questions about the résumé would then no longer work.
+  - (c) Keep threads with a résumé in memory only, which does not survive hosting.
+
+  I will not build any of these before you decide.
+- **D2 TTL:** 24 hours after the last message for all threads, or shorter (e.g. 2 hours) for threads with a résumé.
+- **D3 Index:** exact search now (recommended), or HNSW with iterative scan.
+- **D4 Role:** a dedicated `career_app` role (recommended), or `postgres` for the server.
+- **D5 PGlite** for SQL tests in CI: in-process, no server or network. Yes or no.
+- **D6 Region:** EU (e.g. Frankfurt) recommended, since threads may hold résumés.
+- **D7 Expiry job:** pg_cron (recommended), or app-triggered cleanup.
+
+**Risks**
+
+- **pgvector version and filtered search:** only an issue with an HNSW index (D3).
+- **Supavisor and custom roles:** acceptance of the custom role, and SSL verification (whether Supabase's CA must be configured for `pg`), are unverified until step 1.
+- **Checkpointer version:** 1.0.6 is older than the current 1.2.0. Upgrading LangGraph later means upgrading both, plus a migration.
+- **Thread growth:** checkpoint history grows with every step of a turn. Expiry bounds it; size per thread is not measured yet.
+- **Rate-limit key:** `x-forwarded-for` is spoofable unless the host overwrites it. That belongs to the hosting package; nothing changes here.
+- **Database latency:** every request now needs the database. If it is down, the whole chat fails, not only report search (today only `search_knowledge_base` fails without Chroma). The error message has to say so.
+- **Local scripts writing to the cloud database:** `scripts/chat.ts` uses `getAgent()` and would write threads there. `eval-injection` and `export-ragas` keep their own `MemorySaver`.
+
+**What I would leave out:** supabase-js and the Data API, an ORM, LangChain's vector store classes, Supabase Auth, storing the PDF in Supabase Storage, a `tsvector` column (that belongs to hybrid search), the HNSW index (D3), and cleaning the stale Chroma segment folders.
