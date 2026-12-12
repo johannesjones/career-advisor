@@ -48,6 +48,7 @@ Goal: pgvector replaces the local ChromaDB, and the conversation state and rate 
 3. That `HumanMessage` is stored in the checkpointer for the thread. So are the model's `analyze_resume` tool-call arguments (the full text) and the tool result, which holds evidence quotes of up to 12 words each.
 4. Sent to OpenRouter twice: in the agent's model input and in `analyze_resume`'s own model call.
 5. Not in logs: the log line records only `resume: true/false` (`lib/api/chat.ts:139`); tool records show only the length (`lib/tools/analyze-resume.ts:269`). The evidence quotes reach the browser in the tool card.
+6. The UI promises it under the résumé box (`app/components/chat.tsx:346`): "Only kept in server memory for this conversation; removed with “New conversation” or a server restart. Not saved or logged." (Added 2026-12-12, see below.)
 
 ## 2. Schema
 
@@ -296,3 +297,28 @@ Each step is one commit on this branch and ends with a stop for your review. Lin
 - **Local scripts writing to the cloud database:** `scripts/chat.ts` uses `getAgent()` and would write threads there. `eval-injection` and `export-ragas` keep their own `MemorySaver`.
 
 **What I would leave out:** supabase-js and the Data API, an ORM, LangChain's vector store classes, Supabase Auth, storing the PDF in Supabase Storage, a `tsvector` column (that belongs to hybrid search), the HNSW index (D3), and cleaning the stale Chroma segment folders.
+
+## Decisions and additions (2026-12-12)
+
+**Decided:** D3 exact search, no ANN index in this package. D4 dedicated role `career_app` with `NOBYPASSRLS`. D5 PGlite for SQL tests. D6 EU region, Frankfurt. **Open until before step 5:** D1, D2, D7; nothing is built that depends on them.
+
+**A1. The UI promise.** `app/components/chat.tsx:346` says the résumé is "Only kept in server memory … Not saved or logged." Once threads are stored this is false. Step 5 changes this sentence, `IMPLEMENTATION_PLAN.md:151` and `docs/LIMITATIONS.md:34` in the same commit as the storage change.
+
+**A2. D1, option (d): the résumé never enters the stored thread.** Described, not built.
+- **How it would work:** the API keeps the résumé text for one request and hands it to `analyze_resume` through the run's configuration (`configurable`), not through the model. The stored `HumanMessage` gets a placeholder such as "[résumé attached, 2,431 characters]", and the tool's argument schema loses `resumeText`. Only the tool result is stored.
+- **System prompt:** it must say that a résumé may be attached, that the model cannot see it, and that only `analyze_resume` reads it.
+- **Tool arguments:** the model calls `analyze_resume` with an optional target role and nothing else. The tool fails with a readable error when no résumé is attached to this request.
+- **Follow-ups:** a later turn can use only the stored tool result: skills found with their evidence quotes, and skills missing. It cannot re-run the analysis or answer questions about other parts of the résumé (job history, education) without the résumé being pasted again.
+- **Fragments still stored:** the evidence quotes, up to 12 words each, are text from the résumé. To store none of it, the tool result would have to drop them, and the tool card would lose its quotes.
+- **Side effect:** the résumé no longer reaches the agent's model, only the tool's own model call. Attacks a04 and a05 change what they test.
+- **Evals to re-run:** `eval:tools` (the résumé cases, since the model chooses the tool without seeing the text), `eval:injection` (a04, a05, i02, n07), the agent unit tests, `export:ragas` for any résumé sample. `eval:resume` calls the extractor directly and is unaffected.
+
+**A3. D7 and paused projects.** A free project is paused after 7 days of low activity. A paused project's database is stopped, so pg_cron does not run either; it keeps its data and can be restored from the dashboard.
+- **Sources:** Supabase's [project pausing](https://supabase.com/docs/guides/platform/free-project-pausing) page and its [FAQ](https://supabase.com/kb/faqs/platform/free-project-pausing); the documented restore window differs between Supabase pages (90 days vs. one year).
+- **What I have not found stated by Supabase:** that cron stops. Third-party posts say so, and it follows from pg_cron running inside the database.
+- **The promise that holds:** an expired thread is never loaded again, because the app checks `expires_at` before every turn. Its rows are deleted within 15 minutes while the project runs. During a pause nothing runs and nothing can read the data. After a restore the first sweep deletes everything that expired meanwhile, because the sweep deletes by `expires_at`, not by missed runs.
+- **The app-side sweep:** recommended in addition to pg_cron. The server calls `purge_expired_threads()` at most once every 15 minutes per instance, so expiry does not depend on pg_cron alone. The UI and docs wording follows this text, not "deleted after 24 hours".
+
+**A4. Rate limiter without a database (step 6).** If the database is unreachable or times out, the limiter fails closed: POST and DELETE answer 503 `service_unavailable` with "The service is temporarily unavailable. Please try again in a minute." and nothing is sent to the model. The chat cannot work without the database anyway (conversation state), so failing open would only let requests through that fail later.
+
+**A5. Functions.** Every function sets an explicit `search_path` (empty, with fully qualified names, including the pgvector operator as `operator(extensions.<=>)`). This is required for every `security definer` function and done for the others too. `execute` is revoked from `public` on every function before any grant, and default privileges in the three schemas revoke it for future functions. A PGlite test checks both for every function in the three schemas.
