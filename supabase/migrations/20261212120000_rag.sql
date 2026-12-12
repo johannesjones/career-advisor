@@ -15,10 +15,9 @@ revoke all on schema rag, agent_state, app from public;
 -- Supabase's Data API roles: explicit, so no default privilege on the project can open these schemas to them.
 revoke all on schema rag, agent_state, app from anon, authenticated, service_role;
 
--- Functions are executable by PUBLIC by default; switch that off for every function created later in these schemas.
-alter default privileges in schema rag revoke execute on functions from public;
-alter default privileges in schema agent_state revoke execute on functions from public;
-alter default privileges in schema app revoke execute on functions from public;
+-- Every function is executable by PUBLIC by default. A per-schema ALTER DEFAULT PRIVILEGES cannot remove that
+-- (per-schema defaults only add to the global ones), so each function below, and in every later migration, revokes
+-- EXECUTE explicitly right after it is created. lib/__tests__/sql-rag.test.ts fails on any function that does not.
 
 -- The server's role. No password here: it is set once with `npm run db:set-app-password` (a SCRAM verifier,
 -- so the password itself never reaches the database or its logs).

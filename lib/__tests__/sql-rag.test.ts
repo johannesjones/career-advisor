@@ -67,20 +67,47 @@ test("every table in our schemas has row level security enabled", async () => {
   assert.deepEqual(rows.filter((r) => !r.rls), []);
 });
 
-test("every function in our schemas sets search_path and is not executable by PUBLIC or the API roles", async () => {
-  const { rows } = await db.query<{ name: string; config: string[] | null; definer: boolean }>(
-    "select p.oid::regprocedure::text as name, p.proconfig as config, p.prosecdef as definer from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = any($1)",
+// Problems with the functions in our schemas: no explicit search_path, or EXECUTE for PUBLIC or an API role. PUBLIC has
+// EXECUTE on every new function unless it is revoked explicitly (a per-schema default privilege cannot remove it).
+async function functionProblems(database: PGlite): Promise<string[]> {
+  const { rows } = await database.query<{ name: string; config: string[] | null }>(
+    "select p.oid::regprocedure::text as name, p.proconfig as config from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = any($1)",
     [OUR_SCHEMAS],
   );
-  assert.ok(rows.length >= 2);
+  const problems: string[] = [];
   for (const r of rows) {
-    assert.ok(r.config?.some((c) => c.startsWith("search_path=")), `${r.name} has no explicit search_path`);
-    const { rows: acl } = await db.query<{ grantee: string }>(
+    if (!r.config?.some((c) => c.startsWith("search_path="))) problems.push(`${r.name} has no explicit search_path`);
+    const { rows: acl } = await database.query<{ grantee: string }>(
       "select coalesce(g.rolname, 'PUBLIC') as grantee from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a left join pg_roles g on g.oid = a.grantee where p.oid = $1::regprocedure and a.privilege_type = 'EXECUTE'",
       [r.name],
     );
     const grantees = acl.map((a) => a.grantee);
-    for (const role of ["PUBLIC", ...API_ROLES]) assert.ok(!grantees.includes(role), `${r.name} is executable by ${role}`);
+    for (const role of ["PUBLIC", ...API_ROLES]) if (grantees.includes(role)) problems.push(`${r.name} is executable by ${role}`);
+  }
+  return problems;
+}
+
+// Runs over every migration in supabase/migrations/, so a later migration that adds a function without the revoke fails here.
+test("every function in our schemas sets search_path and is not executable by PUBLIC or the API roles", async () => {
+  const { rows } = await db.query<{ n: number }>(
+    "select count(*)::int as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = any($1)",
+    [OUR_SCHEMAS],
+  );
+  assert.ok(rows[0].n >= 2, "expected at least match_chunks and activate_document");
+  assert.deepEqual(await functionProblems(db), []);
+});
+
+test("the function check catches a function added without an explicit revoke or search_path", async () => {
+  await db.exec("create function agent_state.added_later() returns int language sql as 'select 1'");
+  await db.exec("create function app.added_later_with_revoke() returns int language sql set search_path = '' as 'select 1'");
+  await db.exec("revoke execute on function app.added_later_with_revoke() from public");
+  try {
+    assert.deepEqual((await functionProblems(db)).filter((p) => p.includes("added_later")).sort(), [
+      "agent_state.added_later() has no explicit search_path",
+      "agent_state.added_later() is executable by PUBLIC",
+    ]);
+  } finally {
+    await db.exec("drop function agent_state.added_later(); drop function app.added_later_with_revoke()");
   }
 });
 

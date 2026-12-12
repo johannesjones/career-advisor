@@ -321,7 +321,7 @@ Each step is one commit on this branch and ends with a stop for your review. Lin
 
 **A4. Rate limiter without a database (step 6).** If the database is unreachable or times out, the limiter fails closed: POST and DELETE answer 503 `service_unavailable` with "The service is temporarily unavailable. Please try again in a minute." and nothing is sent to the model. The chat cannot work without the database anyway (conversation state), so failing open would only let requests through that fail later.
 
-**A5. Functions.** Every function sets an explicit `search_path` (empty, with fully qualified names, including the pgvector operator as `operator(extensions.<=>)`). This is required for every `security definer` function and done for the others too. `execute` is revoked from `public` on every function before any grant, and default privileges in the three schemas revoke it for future functions. A PGlite test checks both for every function in the three schemas.
+**A5. Functions.** Every function sets an explicit `search_path` (empty, with fully qualified names, including the pgvector operator as `operator(extensions.<=>)`). This is required for every `security definer` function and done for the others too. `execute` is revoked from `public` on every function before any grant. A PGlite test checks both for every function in the three schemas.
 
 ## Step 1, half A: notes (2026-12-12)
 
@@ -333,3 +333,10 @@ Each step is one commit on this branch and ends with a stop for your review. Lin
 - **Found by the tests:** `career_app` needs `usage` on schema `extensions` to use the vector type and its operator; the migration grants it.
 - **Third, optional variable:** `DATABASE_CA_CERT`, the path to a CA file. It is needed only if Node's built-in CAs do not verify the pooler's certificate, which half B checks. TLS is never switched off for a remote host, and SSL options in a URL are removed, because `pg` lets them override the code's TLS settings (`node_modules/pg/lib/connection-parameters.js:59-60`).
 - **Password script:** `npm run db:set-app-password` reads the password from the keyboard and sends only a SCRAM-SHA-256 verifier. A test compares it with the verifier Postgres computes itself. Passwords must have at least 24 characters from `A-Z a-z 0-9 . _ ~ -`, so they need no encoding in the URL.
+
+## Correction: default privileges (2026-12-12)
+
+The first version of the `rag` migration (`e56c7ae`) had three `alter default privileges in schema … revoke execute on functions from public` lines, meant to remove PUBLIC's `EXECUTE` from future functions in our schemas. They did nothing, as the Postgres documentation for `ALTER DEFAULT PRIVILEGES` says: per-schema defaults only add to the global ones, so a per-schema `REVOKE` cannot remove a privilege that is granted by default.
+- **Shown in PGlite:** a function created in `rag` without its own revoke was executable by PUBLIC, and `pg_default_acl` stayed empty.
+- **Fix:** the lines are removed (the migration had not been applied anywhere). The alternative that does work, a global `alter default privileges for role postgres revoke execute on functions from public`, would change the default for every function `postgres` creates anywhere in the project, Supabase's own included.
+- **The rule for steps 5 and 6:** every new function needs its own `revoke execute … from public, anon, authenticated, service_role` right after it is created. The test "every function in our schemas…" applies all migrations and fails on any function that lacks the revoke or an explicit `search_path`. That was checked with a temporary later migration, which made the test fail.
