@@ -19,6 +19,7 @@
     "try-tool": "tsx --env-file=.env.local scripts/try-tool.ts",
     "chat": "tsx --env-file=.env.local scripts/chat.ts",
     "db:set-app-password": "tsx --env-file=.env.local scripts/set-app-role-password.ts",
+    "db:check": "tsx --env-file=.env.local scripts/check-db-setup.ts",
     "test": "tsx --test \"lib/**/*.test.ts\" \"app/**/*.test.ts\""
   },
   "dependencies": {

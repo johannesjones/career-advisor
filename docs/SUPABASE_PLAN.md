@@ -261,12 +261,12 @@ Each step is one commit on this branch and ends with a stop for your review. Lin
 
 | # | Changes | Verified by | You do by hand |
 | --- | --- | --- | --- |
-| 1 | `supabase/config.toml` (from `supabase init`), migration `…_rag.sql` (extension, three schemas, `career_app`, `rag` tables, `match_chunks`, `activate_document`, RLS, grants), `lib/db.ts` (pool from `DATABASE_URL`), `pg` and `@types/pg` pinned, `.env.example` gets `DATABASE_URL=`, `INGEST_DATABASE_URL=`, PGlite tests if D5 is yes | unit and SQL tests; after your push: the version check and a grants check with a script (free) | create the project (EU region, see D6); `npx supabase@3.6.0 login`; `npx supabase@3.6.0 link --project-ref <ref>`; `npx supabase@3.6.0 db push`; set the `career_app` password with the script; put both connection strings into `.env.local` |
+| 1 | `supabase/config.toml` (from `supabase init`), migration `…_rag.sql` (extension, three schemas, `career_app`, `rag` tables, `match_chunks`, `activate_document`, RLS, grants), `lib/db.ts` (pool from `DATABASE_URL`), `pg` and `@types/pg` pinned, `.env.example` gets `DATABASE_URL=`, `INGEST_DATABASE_URL=`, PGlite tests if D5 is yes | unit and SQL tests; after your push: the version check and a grants check with a script (free) | create the project (EU region, see D6); `npx supabase@3.4.0 login`; `npx supabase@3.4.0 link --project-ref <ref>`; `npx supabase@3.4.0 db push --remote` (see the half B notes); set the `career_app` password with the script; put both connection strings into `.env.local` |
 | 2 | `scripts/copy-chroma-to-postgres.ts`, `scripts/check-store-parity.ts`, `VECTOR_STORE` switch in `vectorstore.ts`, `--out` for `eval:retrieval` | copy counts (895, norms); store-level parity (free); "before" eval runs on Chroma (under 1 cent, with your OK) | `npm run chroma`; run the copy once |
 | 3 | `vectorstore.ts` searches Postgres; error text and the UI message (`lib/api/chat.ts`, `app/components/chat.tsx`, after reading the Next docs on route handlers and client components) | "after" eval runs (under 1 cent, OK), parity report into `data/eval/results/`, one report question in the browser | run the app with `npm run dev` |
 | 4 | `scripts/ingest.ts` writes a versioned set and switches it atomically; checksum from the PDF; `lsof` check removed | `--dry-run` compares against the stored rows (free); a real re-ingest only with your OK (about half a cent) | – |
-| 5 | migration `…_agent_state.sql` (checkpointer tables, `threads`, `purge_expired_threads`, pg_cron job in its own migration), `@langchain/langgraph-checkpoint-postgres` 1.0.6 pinned, `agent.ts` uses it in `getAgent()`, expiry on load, résumé handling per D1 | tests; two-turn memory survives a dev-server restart; "New conversation" removes the rows (checked by a script); one chat turn costs about $0.001, with your OK | `db push` |
-| 6 | migration `…_rate_limit.sql`, async `RateLimiter`, HMAC key, `RATE_LIMIT_SECRET=` in `.env.example`; in-memory limiter kept for tests and `eval-injection` | tests; 21 quick requests give one 429, also after a restart (the limit is hit before any model call, so free) | `db push`; set `RATE_LIMIT_SECRET` |
+| 5 | migration `…_agent_state.sql` (checkpointer tables, `threads`, `purge_expired_threads`, pg_cron job in its own migration), `@langchain/langgraph-checkpoint-postgres` 1.0.6 pinned, `agent.ts` uses it in `getAgent()`, expiry on load, résumé handling per D1 | tests; two-turn memory survives a dev-server restart; "New conversation" removes the rows (checked by a script); one chat turn costs about $0.001, with your OK | `npx supabase@3.4.0 db push --remote` |
+| 6 | migration `…_rate_limit.sql`, async `RateLimiter`, HMAC key, `RATE_LIMIT_SECRET=` in `.env.example`; in-memory limiter kept for tests and `eval-injection` | tests; 21 quick requests give one 429, also after a restart (the limit is hit before any model call, so free) | `npx supabase@3.4.0 db push --remote`; set `RATE_LIMIT_SECRET` |
 | 7 | remove Chroma: `chromadb`, `npm run chroma`, `chroma-smoke.mts`, the `VECTOR_STORE` switch, `CHROMA_*` config and tests; update the README, SETUP, ARCHITECTURE, EVALUATION, LIMITATIONS ("In-memory state" entry), `IMPLEMENTATION_PLAN.md`, the code map, the CI comment; new screenshot 07 | full check; a final single and multi retrieval run (under 1 cent, OK); a clean-clone check | stop Chroma; optionally delete `data/chroma/` |
 
 ## 9. Risks, open questions, what I would leave out
@@ -340,3 +340,49 @@ The first version of the `rag` migration (`e56c7ae`) had three `alter default pr
 - **Shown in PGlite:** a function created in `rag` without its own revoke was executable by PUBLIC, and `pg_default_acl` stayed empty.
 - **Fix:** the lines are removed (the migration had not been applied anywhere). The alternative that does work, a global `alter default privileges for role postgres revoke execute on functions from public`, would change the default for every function `postgres` creates anywhere in the project, Supabase's own included.
 - **The rule for steps 5 and 6:** every new function needs its own `revoke execute … from public, anon, authenticated, service_role` right after it is created. The test "every function in our schemas…" applies all migrations and fails on any function that lacks the revoke or an explicit `search_path`. That was checked with a temporary later migration, which made the test fail.
+
+## Step 1, half B: results on the project (2026-12-16)
+
+Project `hipxqbiayljhicizgafx`, Frankfurt (`aws-0-eu-central-1`). Checked with `npm run db:check` (free: no model calls, no writes) as `postgres` through the session pooler and as `career_app` through the transaction pooler. All checks passed.
+
+**How the hand steps really went**
+
+- **`login` and `link`:** worked; `link` asked for no database password.
+- **`db push` needs `--remote`.** With CLI 3.4.0, `db push` targets a local Docker stack by default; it failed to connect and changed nothing. `db push --remote --dry-run` listed only `20261212120000_rag.sql`, and `db push --remote` applied it. Every later step uses `npx supabase@3.4.0 db push --remote`.
+- **`INGEST_DATABASE_URL`** must be the session-pooler string (user `postgres.<ref>`, host `aws-0-eu-central-1.pooler.supabase.com`, port 5432). The direct string (`db.<ref>.supabase.co`, user `postgres`) is refused by `--generate`. The CLI keeps the pooler address in `supabase/.temp/pooler-url`, without a password.
+- **`career_app`'s password** was set with `npm run db:set-app-password -- --generate`. It is a random 32-character password, sent as a SCRAM verifier and written into `DATABASE_URL` (transaction pooler, port 6543, user `career_app.<ref>`); nobody has seen it.
+
+**SSL verification**
+
+- **Without a CA file it fails.** Node's built-in CAs do not verify the pooler: `--generate` stopped with "self-signed certificate in certificate chain" before changing anything.
+- **The chain is Supabase's own**, the same on ports 5432 and 6543: `*.pooler.supabase.com` (valid until 2030-03-11) ← Supabase Intermediate 2021 CA (until 2033-10-21) ← Supabase Root 2021 CA (self-signed, until 2031-04-26).
+- **The root certificate** came from the dashboard download (Project Settings → Database → SSL Configuration), not from the connection. It is a single PEM certificate with `CA:TRUE`, and its SHA-256 fingerprint `80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA` is identical to the root the pooler sends.
+- **Where it lives:** `supabase/certs/prod-ca-2021.crt`, committed (a public CA certificate, not a secret; the hosted server will need it). `DATABASE_CA_CERT=supabase/certs/prod-ca-2021.crt` is in `.env.local`. With it, both connections are `TLSv1.3, authorized=true`, with Node's host-name check against `*.pooler.supabase.com`.
+- **So `DATABASE_CA_CERT` is required for Supabase, not optional.** The hosting package has to ship the file or pass the certificate another way.
+
+**Versions:** Postgres **17.12**; pgvector **0.8.2** in schema `extensions`. The PGlite tests run Postgres 19 with pgvector 0.8.7; nothing in the migration depends on the difference.
+
+**Database state:** migration `20261212120000` recorded in `supabase_migrations.schema_migrations`. Schemas `rag`, `agent_state` and `app` exist; RLS is on for `rag.chunks` and `rag.source_documents`. Both functions set `search_path`; `match_chunks` is executable only by `career_app` and `postgres`, `activate_document` only by `postgres`.
+
+**The `career_app` role:** `LOGIN`, no `BYPASSRLS`, `SUPERUSER`, `CREATEROLE` or `CREATEDB`, connection limit 20.
+
+**Privileges** (true = allowed):
+
+| | career_app | anon | authenticated | service_role |
+| --- | --- | --- | --- | --- |
+| usage on schema `rag` | true | false | false | false |
+| usage on `agent_state`, `app` | false | false | false | false |
+| usage on `extensions` | true | true | true | true (Supabase default) |
+| select `rag.chunks`, `rag.source_documents` | true | false | false | false |
+| insert, update, delete on `rag.*` | false | false | false | false |
+| execute `rag.match_chunks` | true | false | false | false |
+| execute `rag.activate_document` | false | false | false | false |
+
+**Login as `career_app`** through the transaction pooler (port 6543) worked on the first try, so no retry was needed. Supavisor accepts the custom role as `career_app.<ref>`. As `career_app`:
+- `match_chunks` runs (0 rows; the tables are empty until the copy in step 2);
+- both tables can be read;
+- these are refused with "permission denied": insert into `source_documents` (table), delete from `chunks` (table), `activate_document` (function), create a table in `rag` (schema), read `auth.users` (schema `auth`).
+
+**Data API exposure:** not checkable from SQL. On hosted Supabase the exposed schemas are a project setting; no `pgrst.db_schemas` is set on the `authenticator` role. The privilege matrix is what protects the data: the API roles have no usage on our schemas and no grants. A check over HTTP would need the anon key and is left out.
+
+**Hand steps done:** project created (Frankfurt), `login`, `link`, `db push --remote`, `INGEST_DATABASE_URL` in `.env.local`, CA certificate downloaded. **Done by me with your OK:** `db push`, the generated `career_app` password and `DATABASE_URL`, the certificate copied into the repo, `DATABASE_CA_CERT` in `.env.local`.
