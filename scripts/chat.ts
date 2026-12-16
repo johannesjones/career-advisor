@@ -1,5 +1,5 @@
 // Multi-turn CLI chat with the career advisor agent.
-//   npm run chroma          (second terminal; needed for search_knowledge_base)
+//   search_knowledge_base uses Postgres (DATABASE_URL in .env.local); VECTOR_STORE=chroma needs npm run chroma
 //   npm run chat [-- --thread my-thread]
 // Type "exit" to quit. Résumé text is never printed back; tool arguments show only its length.
 import { randomUUID } from "node:crypto";

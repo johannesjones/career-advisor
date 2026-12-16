@@ -7,7 +7,7 @@ import { runningCost, usageLine } from "@/app/lib/format";
 import { SAMPLE_RESUME } from "@/app/lib/sample-resume";
 import { readEvents } from "@/app/lib/stream";
 import type { ChatMessage } from "@/app/lib/types";
-import type { ToolCallRecord, ToolSource } from "@/lib/contract";
+import { KNOWLEDGE_BASE_UNREACHABLE, type ToolCallRecord, type ToolSource } from "@/lib/contract";
 
 const MAX_MESSAGE_CHARS = 2000;
 const MAX_RESUME_CHARS = 8000;
@@ -107,7 +107,7 @@ function ErrorBox({ message }: { message: string }) {
 function AssistantBubble({ message, conversationCostUsd }: { message: AssistantMessage; conversationCostUsd?: number }) {
   const running = message.runningTools.at(-1);
   const progress = running ? running.progress : !message.done && !message.text ? "Thinking…" : undefined;
-  const kbDown = message.toolCalls.some((c) => !c.ok && /Cannot reach Chroma/.test(c.error ?? ""));
+  const kbDown = message.toolCalls.some((c) => !c.ok && (c.error ?? "").includes(KNOWLEDGE_BASE_UNREACHABLE));
   return (
     <div className="space-y-2">
       {filtersOf(message.toolCalls).map((f, i) => (
@@ -117,7 +117,7 @@ function AssistantBubble({ message, conversationCostUsd }: { message: AssistantM
         <ToolCard key={c.id} call={c} />
       ))}
       {kbDown ? (
-        <ErrorBox message="The knowledge base (Chroma) is not reachable, so the WEF report could not be searched. Start it with “npm run chroma”." />
+        <ErrorBox message="The knowledge base is not reachable right now, so the WEF report could not be searched. Please try again in a minute." />
       ) : null}
       {progress ? (
         <div aria-live="polite" className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">

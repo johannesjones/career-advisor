@@ -40,10 +40,11 @@ export function getRagQueryMode(): RagQueryMode {
 
 export type VectorStore = "chroma" | "postgres";
 
-// Temporary switch for the move to Postgres (docs/SUPABASE_PLAN.md, steps 2 and 3): VECTOR_STORE=postgres searches
-// rag.match_chunks instead of Chroma, so the same eval runs against both stores. Removed with Chroma in step 7.
+// Temporary switch for the move to Postgres (docs/SUPABASE_PLAN.md, steps 2 and 3): search uses rag.match_chunks in
+// Postgres; VECTOR_STORE=chroma switches back to Chroma, so the same eval can run against both stores. Removed with
+// Chroma in step 7.
 export function getVectorStore(): VectorStore {
-  const store = process.env.VECTOR_STORE?.trim() || "chroma";
+  const store = process.env.VECTOR_STORE?.trim() || "postgres";
   if (store !== "chroma" && store !== "postgres") throw new Error(`VECTOR_STORE must be "chroma" or "postgres", got "${store}".`);
   return store;
 }

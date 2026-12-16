@@ -1,6 +1,6 @@
 // Runs the 14 answerable retrieval questions (9 Phase 1 + 5 held-out) and the unanswerable q10 through the real agent
 // and writes data/eval/ragas/input.json for the RAGAs evaluation in eval/ragas/.
-//   npm run chroma; npm run export:ragas
+//   npm run export:ragas   (search uses Postgres, DATABASE_URL in .env.local)
 // retrieved_contexts = exactly what the model saw in each tool result of that turn (the JSON string returned to the agent),
 // split at the arrays of its data: one context with the result without those arrays (e.g. ranking title, filter, sources,
 // caveats and notes, or the error), then one context per array element (knowledge-base chunk, ranked skill, ranked job,

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createChatHandlers, describeError, type ChatDeps } from "@/lib/api/chat";
 import type { AgentEvent, TurnResult, WireEvent } from "@/lib/contract";
 import { createRateLimiter } from "@/lib/api/rate-limit";
+import { DATABASE_UNREACHABLE_MESSAGE } from "@/lib/rag/pg-store";
 
 const THREAD = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
 const SECRET = "UNIQUE-USER-CONTENT";
@@ -112,7 +113,7 @@ test("errors during the turn become readable error events without stack traces",
       throw error;
     });
 
-  const chroma = failing(new Error('Cannot reach Chroma at localhost:8000. Start it with "npm run chroma".'));
+  const chroma = failing(new Error(DATABASE_UNREACHABLE_MESSAGE));
   const events = await readEvents(await chroma.POST(post({ threadId: THREAD, message: "Skills?" })));
   assert.deepEqual(
     events.map((e) => e.type),
@@ -122,6 +123,13 @@ test("errors during the turn become readable error events without stack traces",
   assert.equal(error.code, "knowledge_base_unavailable");
   assert.ok(!/at |\.ts:/.test(error.message), "no stack trace");
   assert.deepEqual(chroma.logs.at(-1), { event: "chat_turn", status: "error", code: "knowledge_base_unavailable", ms: chroma.logs.at(-1)!.ms });
+
+  // a database error that mentions ECONNREFUSED is still the knowledge base, not the language model
+  const db = failing(new Error(`${DATABASE_UNREACHABLE_MESSAGE} (connect ECONNREFUSED 127.0.0.1:6543)`));
+  const dbEvents = await readEvents(await db.POST(post({ threadId: THREAD, message: "Skills?" })));
+  const dbError = dbEvents.at(-1) as Extract<WireEvent, { type: "error" }>;
+  assert.equal(dbError.code, "knowledge_base_unavailable");
+  assert.doesNotMatch(dbError.message, /chroma|6543|ECONNREFUSED/i);
 
   const llm = Object.assign(new Error("429 Rate limit exceeded: free-models-per-day"), { status: 429 });
   const llmEvents = await readEvents(await failing(llm).POST(post({ threadId: THREAD, message: "Skills?" })));

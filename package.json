@@ -22,6 +22,7 @@
     "db:check": "tsx --env-file=.env.local scripts/check-db-setup.ts",
     "db:copy-chroma": "tsx --env-file=.env.local scripts/copy-chroma-to-postgres.ts",
     "db:parity": "tsx --env-file=.env.local scripts/check-store-parity.ts",
+    "eval:compare-stores": "tsx --env-file=.env.local scripts/compare-store-runs.ts",
     "test": "tsx --test \"lib/**/*.test.ts\" \"app/**/*.test.ts\""
   },
   "dependencies": {

@@ -1,5 +1,10 @@
 // The /api/chat wire contract: the events the server streams and the result of a turn.
-// Shared by the server (agent, API handler) and the browser (app/), so this file has no imports and holds types only.
+// Shared by the server (agent, API handler) and the browser (app/), so this file has no imports: types, plus one marker
+// string that both sides match on.
+
+// Every error that means "the report search could not reach its store" starts with this text, whether it reaches the
+// browser as a tool error or as a turn error. The UI and lib/api/chat.ts recognise it by this marker only.
+export const KNOWLEDGE_BASE_UNREACHABLE = "Cannot reach the knowledge base";
 
 export type ToolSource = { title: string; url?: string; page?: number; section?: string };
 

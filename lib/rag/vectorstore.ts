@@ -3,6 +3,7 @@
 import { ChromaClient, ChromaConnectionError, type Collection, type Where } from "chromadb";
 import { Document } from "@langchain/core/documents";
 import { config, getVectorStore } from "@/lib/config";
+import { KNOWLEDGE_BASE_UNREACHABLE } from "@/lib/contract";
 import { getEmbeddings } from "@/lib/llm";
 import { getPool } from "@/lib/db";
 import { searchByVector } from "@/lib/rag/pg-store";
@@ -33,7 +34,7 @@ async function withConnectionHint<T>(fn: () => Promise<T>): Promise<T> {
     return await fn();
   } catch (error) {
     if (error instanceof ChromaConnectionError) {
-      throw new Error(`Cannot reach Chroma at ${config.chroma.host}:${config.chroma.port}. Start it with "npm run chroma".`, { cause: error });
+      throw new Error(`${KNOWLEDGE_BASE_UNREACHABLE}: Chroma at ${config.chroma.host}:${config.chroma.port} did not answer. Start it with "npm run chroma".`, { cause: error });
     }
     throw error;
   }
@@ -100,9 +101,14 @@ export async function similaritySearch(
   collectionName?: string,
 ): Promise<SearchResult[]> {
   const embeddings = getEmbeddings(); // checks the API key before any network call
-  if (getVectorStore() === "postgres") return searchByVector(getPool(), await embeddings.embedQuery(query), k, filter);
+  if (getVectorStore() === "postgres") getPool(); // checks DATABASE_URL before the embedding call
+  return searchByQueryVector(await embeddings.embedQuery(query), k, filter, collectionName);
+}
+
+// The search for an already embedded query, in the configured store. The retrieval eval uses it to keep the vector.
+export async function searchByQueryVector(queryVector: number[], k = 5, filter?: MetadataFilter, collectionName?: string): Promise<SearchResult[]> {
+  if (getVectorStore() === "postgres") return searchByVector(getPool(), queryVector, k, filter);
   const collection = await getCollection(collectionName);
-  const queryVector = await embeddings.embedQuery(query);
   const result = await collection.query<ChunkMetadata>({
     queryEmbeddings: [queryVector],
     nResults: k,

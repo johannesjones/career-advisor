@@ -1,7 +1,8 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { PGlite } from "@electric-sql/pglite";
-import { MATCH_CHUNKS_SQL, searchByVector, toFilterJson, type Queryable } from "@/lib/rag/pg-store";
+import { DATABASE_UNREACHABLE_MESSAGE, isUnreachable, MATCH_CHUNKS_SQL, searchByVector, toFilterJson, type Queryable } from "@/lib/rag/pg-store";
+import { KNOWLEDGE_BASE_UNREACHABLE } from "@/lib/contract";
 import { getVectorStore } from "@/lib/config";
 import { asRole, migratedDatabase } from "@/lib/__tests__/helpers/supabase-pglite";
 
@@ -37,18 +38,46 @@ test("searchByVector sends the vector literal, k and the filter, and maps rows l
   await assert.rejects(searchByVector(fake, [1, 2], 5), /1536 dimensions/);
 });
 
-test("VECTOR_STORE defaults to chroma and accepts only chroma or postgres", () => {
+test("VECTOR_STORE defaults to postgres and accepts only postgres or chroma", () => {
   const saved = process.env.VECTOR_STORE;
   try {
     delete process.env.VECTOR_STORE;
-    assert.equal(getVectorStore(), "chroma");
-    process.env.VECTOR_STORE = " postgres ";
     assert.equal(getVectorStore(), "postgres");
+    process.env.VECTOR_STORE = " chroma ";
+    assert.equal(getVectorStore(), "chroma");
     process.env.VECTOR_STORE = "pgvector";
     assert.throws(() => getVectorStore(), /must be "chroma" or "postgres"/);
   } finally {
     if (saved === undefined) delete process.env.VECTOR_STORE;
     else process.env.VECTOR_STORE = saved;
+  }
+});
+
+test("an unreachable database becomes the knowledge-base message without details; our own SQL errors pass through", async () => {
+  const throwing = (error: unknown): Queryable => ({ query: async () => Promise.reject(error) });
+  const unreachable = [
+    Object.assign(new Error("connect ECONNREFUSED 10.0.0.1:6543"), { code: "ECONNREFUSED" }),
+    Object.assign(new Error("getaddrinfo ENOTFOUND aws-0-eu-central-1.pooler.supabase.com"), { code: "ENOTFOUND" }),
+    Object.assign(new Error("self-signed certificate in certificate chain"), { code: "SELF_SIGNED_CERT_IN_CHAIN" }),
+    new Error("Connection terminated due to connection timeout"),
+    Object.assign(new Error('password authentication failed for user "career_app"'), { code: "28P01" }),
+    Object.assign(new Error("sorry, too many clients already"), { code: "53300" }),
+    Object.assign(new Error("Tenant or user not found"), { code: "XX000" }),
+  ];
+  for (const error of unreachable) {
+    assert.ok(isUnreachable(error));
+    await assert.rejects(searchByVector(throwing(error), vec(1), 5), (e: Error) => {
+      assert.equal(e.message, DATABASE_UNREACHABLE_MESSAGE);
+      assert.ok(e.message.startsWith(KNOWLEDGE_BASE_UNREACHABLE));
+      assert.doesNotMatch(e.message, /career_app|pooler|6543|certificate/);
+      assert.equal(e.cause, error);
+      return true;
+    });
+  }
+  for (const code of ["42501", "42883", "22P02", "23505"]) {
+    const error = Object.assign(new Error(`sql error ${code}`), { code });
+    assert.ok(!isUnreachable(error));
+    await assert.rejects(searchByVector(throwing(error), vec(1), 5), (e: Error) => e === error);
   }
 });
 

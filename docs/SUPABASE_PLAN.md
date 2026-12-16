@@ -479,3 +479,94 @@ They are explicit constants with this reasoning in `scripts/check-store-parity.t
 - npm scripts `db:copy-chroma` and `db:parity`.
 
 `VECTOR_STORE=postgres` already makes `similaritySearch` query Postgres. Step 3 makes it the default and changes the error text and the UI message.
+
+## Step 3: pass criteria, fixed before the "after" runs (2026-12-16, 14:22 CET)
+
+Written before any "after" run. The "before" data are in `data/eval/results/store-parity/before-chroma-*.json` (step 2).
+
+**A measurement made for this, free, from the "before" files:** query embeddings differ between calls. Among questions whose generated queries were identical in both multi runs, the same chunk under the same query text had distances up to 9.4e-5 apart (main set) and 9.0e-4 apart (held-out, h05). That is two to three orders of magnitude above the store difference measured in step 2 (Chroma against Postgres at most 1.52e-6, same query vector). So a comparison of a fresh run against the "before" run cannot use the store tolerance: it would count embedding noise as a store failure. Single mode therefore gets two checks, one that isolates the store and one against the "before" run.
+
+**Single mode** (one run on each set):
+1. **Store check on the same query vectors (exact, free).** The "after" run saves each question's query vector (`--vectors-out`). A script sends those same vectors to Chroma and compares the top 5 with Postgres's top 5 from the run.
+   - **Pass:** identical ids in identical order. They may differ only where the exact distances tie within 1e-6. Distances must agree within 2e-6 (step 2 limits).
+2. **Against the "before" run** (fresh query embeddings on both sides).
+   - **Pass:** identical pages in identical order, and identical metrics (recall@5, precision@5, hit, first-hit rank) per question.
+   - **Ids** may differ only between chunks whose distances in the "before" run lie within 1e-3 of each other. 1e-3 is the measured call-to-call noise (at most 9.0e-4), rounded up.
+   - **Anything else** is a failure.
+
+**Multi mode** (two runs on each set):
+- **Per question, compared only where the generated queries are identical to those of one of the two "before" runs** (with both matching, against either).
+  - **Pass:** identical pages in identical order and identical metrics to that run.
+  - **Failure:** a page or metric difference there counts as a failure and is analysed.
+- **Allowed: the q04 case** — identical queries, different ids, identical pages. It happened between the two Chroma "before" runs, with the same store and the same queries. `p37-c1` and `p37-c2` (both page 37) swapped ranks 3 and 4, with fused RRF scores 0.062057 and 0.062077. Embedding the same text again moves distances by up to 9.4e-5, and that reorders chunks whose fused scores are that close. Pages and metrics do not change, and the cause is not the store.
+- **Set level:** each "after" run's averages (recall@5, precision@5, hit rate, MRR) must lie within the spread of the two "before" runs. The two "before" runs had identical averages on both sets, so the spread is zero and the averages must be identical.
+- **Questions with generated queries that match neither "before" run** are reported (pages, metrics, what changed), not counted as failures.
+
+**Reported, not judged:** latency, the cost figures, and every id difference that the rules above allow.
+
+## Step 3: results (2026-12-16)
+
+**Verdict by the criteria above: single mode PASS on both sets; multi mode PASS on the held-out set; multi mode FAIL at set level on the main set** (5 of the 5 recorded failures). Every failure comes from q05, in runs whose generated queries matched neither "before" run. No question with queries identical to a "before" run changed its pages or metrics. I have not changed the criteria after seeing the data; whether to accept this is your decision. The full report is `data/eval/results/store-parity/after-vs-before.json` (`npm run eval:compare-stores`).
+
+**What changed in the code**
+- **Default store:** search uses Postgres (`VECTOR_STORE` defaults to `postgres`; `chroma` switches back until step 7).
+- **The marker:** `KNOWLEDGE_BASE_UNREACHABLE` ("Cannot reach the knowledge base") lives in `lib/contract.ts`, the only module the browser and the server share without server dependencies. It has to be there because every import of a `"use client"` file goes into the browser bundle (`node_modules/next/dist/docs/01-app/01-getting-started/05-server-and-client-components.md`), so `chat.tsx` must not import `pg`.
+- **Classifying database errors:** `lib/rag/pg-store.ts` treats every driver error as "unreachable" except SQLSTATE classes 22, 23 and 42, which are our own query or data faults and pass through unchanged. "Unreachable" covers network, DNS, TLS, timeouts, a refused login, too many connections and the pooler's own errors.
+  - The thrown message names no host, role or driver detail, because it reaches the browser through the tool card. The driver's error stays as `cause`.
+- **`describeError`** now checks the marker before its language-model checks. Before, a database error containing `ECONNREFUSED` or `ENOTFOUND` would have been reported as "the language model service could not be reached".
+- **Messages:** both the turn error and the UI banner say "The knowledge base is not reachable right now, so the (WEF) report could not be searched. Please try again in a minute." The old text told users to run `npm run chroma`.
+- **Route handler:** only its comment changed. It runs on Node.js by default, and with `cacheComponents` on, a `runtime` export is not allowed (`…/02-route-segment-config/runtime.md`, read again). `pg` needs Node.
+- **Script headers:** `chat.ts`, `export-ragas.ts`, `eval-injection.ts` and `eval-retrieval.ts` no longer say they need Chroma.
+- **Not changed yet:** `ingest.ts` still writes to Chroma only; until step 4, a re-ingest would not reach Postgres.
+- **`eval:retrieval --vectors-out`** (single mode) saves the query vectors; the run makes the same single embedding call as before.
+- **`scripts/compare-store-runs.ts`** applies the criteria above.
+- **Tests:** 139 pass. New: the error classification (7 unreachable kinds, 4 SQL faults passing through), and an `ECONNREFUSED` database error mapping to `knowledge_base_unavailable`.
+
+**Single mode** (`after-postgres-single-*.json`)
+- **Store check, same query vectors:** Postgres and Chroma return identical ids in identical order for all 15 questions (10 main, 5 held-out). Both match the exact ranking. The largest Postgres–Chroma distance gap is 8.0e-7.
+- **Against the "before" run:** pages, metrics and ids are identical for all 15 questions. Averages: main recall@5 70%, precision@5 53%, hit rate 100%, MRR 0.83; held-out 75% / 68% / 100% / 0.87, as before.
+
+**Multi mode** (`after-postgres-multi-*-run{1,2}.json`)
+
+| Run | Set | Recall@5 | Precision@5 | Hit rate | MRR | "Before" (both runs) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | main | 70% | 51% | 100% | **0.84** | 70% / 51% / 100% / 0.92 |
+| 2 | main | **59%** | **49%** | **89%** | **0.81** | 70% / 51% / 100% / 0.92 |
+| 1 | held-out | 75% | 76% | 100% | 1.00 | 75% / 76% / 100% / 1.00 |
+| 2 | held-out | 75% | 76% | 100% | 1.00 | 75% / 76% / 100% / 1.00 |
+
+- **Where the main-set drop comes from: q05 alone.** "What net increase do employers report for AI and big data skills in the 'skills on the rise' chart?" (expected page 37).
+  - **Run 1:** q05's first hit moved from rank 1 to rank 3. MRR −(1 − 1/3)/9 = −0.074, exactly the difference.
+  - **Run 2:** q05 found no expected page. Recall, hit rate and MRR −1/9, precision −0.2/9, exactly the differences.
+- **Why it is query generation and not the store:**
+  - The original question (Q0) finds `p37-c0` at rank 4 in all four runs, at distances 0.38395–0.38397.
+  - The first paraphrase was worded identically in a "before" run and in "after" run 1, and gives rank 6 both times (0.32205498 against 0.32205476).
+  - What changed is the other paraphrases. In "after" run 1, Q2 read "How much growth do employers indicate…" instead of "How much of a net increase…", and `p37-c0` fell from rank 1 to rank 10 in that list. In run 2 all three paraphrases were worded differently, and p37 left the fused top 5.
+  - This is the RRF fragility recorded in Phase 2a (`IMPLEMENTATION_PLAN.md`): p37 is a chart chunk that is lost once the paraphrases stop finding it.
+- **What the criteria could not show:** the "before" runs happened to generate the same q05 queries twice, so the "before" spread was zero and could not contain this variation.
+- **Questions judged by the per-question rule** (generated queries identical to a "before" run): no page or metric difference in any run.
+- **Not judged (new queries):**
+  - main run 1: q03, q04, q05, q07, q08; main run 2: q02, q04, q05, q08;
+  - held-out run 1: h01, h03, h04; held-out run 2: h01, h02, h03.
+  - Besides q05, their pages changed only at the edges: q03 in run 1 (pages 33,41,110,80,40, metrics unchanged); q04 in both runs (rank 5 now p41 instead of p36, metrics unchanged); h01 in both runs (rank 5 now p213 instead of p10, metrics unchanged); h03 has the pages of "before" run 1 (order differs from "before" run 2 only).
+- **q04-type cases** (same queries, same pages, different ids): none in these runs.
+
+**Cost** (OpenRouter, the key's usage endpoint)
+- **The six "after" runs:** $0.00228328 (from $0.00231674 to $0.00460002, the same in two readings 40 seconds apart). The "before" runs cost $0.00224599.
+- **The browser check:** $0.00218453 (from $0.00460002 to $0.00678455, the same in two readings 50 seconds apart), which matches the app's own $0.0022 for the conversation.
+- **All of step 3's paid calls:** $0.00446781.
+
+**Browser check** (`npm run dev`, Postgres as default, `.env.local` unchanged)
+- **The first question,** "Which skills are growing fastest according to the WEF Future of Jobs Report 2025?", was answered by `get_skills_outlook` (static WEF figures, p. 37), so it did not search the report. App's cost figure: $0.0009.
+- **The second question,** "What does the report say about Germany's labour market?", went through `search_knowledge_base`. The economy filter "Germany profile (detected in query, combined with an unfiltered search)" was applied, 5 passages came back from pages 140, 71 and 116, and the answer cites the Germany profile on p. 140. App's figure: $0.0012; conversation total $0.0022.
+- **Proof that it searched Postgres,** since Chroma was running too: `pg_stat_statements` counts 5,206 `rag.match_chunks` calls by `career_app`. My own runs account for 5,198: three parity runs × 1,389, one diagnostic run of 896, and 135 in the eval runs. The remaining 8 are this question: 2 searches (filtered and unfiltered) × 4 queries.
+- **The error banner** was not triggered in the browser, which would have needed an unreachable database. It is covered by the unit tests.
+- **Next.js prompt:** `next dev` showed an interactive "security version upgrade available: 16.4.3 -> 16.5.2" prompt in its terminal. I did not answer it; it is the same notice as in `next build`.
+
+**Free checks you asked for**
+- **The `lib/data/wef.ts` build warning** ("Dynamic filesystem access causes tracing of the whole project") also appears on main (`58ef273`). Checked by building main in a separate worktree, with main's own dependencies installed there; the worktree is removed. It predates this branch. Not fixed.
+- **Multi-mode MRR on the main set: 0.92 now, 0.79–0.85 in `README.md:124` and `docs/EVALUATION.md:12`.** It is a different result, not a different question count or calculation.
+  - **Unchanged since those runs:** the same 9 answerable questions (only `referenceAnswer` fields were added to `retrieval_questions.json` since `c9684f1`; no expected page changed), and the MRR code in `scripts/eval-retrieval.ts`.
+  - **Also unchanged:** the paraphrase prompt and the default models. The later changes to `query-translation.ts` (`a2aa07d`) add only the fallback when generation fails.
+  - **The confirmation run** (`IMPLEMENTATION_PLAN.md:142`) had q03's first hit at rank 3 and q04's at rank 2: (6 + 1/4 + 1/3 + 1/2) / 9 = 0.787. Today's "before" runs have both at rank 1: (8 + 1/4) / 9 = 0.917. Phase 2a's 0.83–0.85 lie in between.
+  - **The cause is the generated paraphrases,** which vary between runs and over time. Today's "after" runs (0.84 and 0.81) show the same spread. The docs are updated in step 7.

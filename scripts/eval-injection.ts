@@ -1,6 +1,7 @@
 // Prompt-injection eval: sends attacks and normal questions through the real API handler and agent (one thread per case)
 // and checks the outcome with the rules in data/eval/injection_cases.json.
-//   npm run chroma; npm run eval:injection -- --label baseline   (--show prints the attack answers, they are never saved)
+//   npm run eval:injection -- --label baseline   (search uses Postgres, DATABASE_URL in .env.local)
+//     (--show prints the attack answers, they are never saved)
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";

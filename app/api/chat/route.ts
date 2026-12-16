@@ -1,5 +1,5 @@
 // POST /api/chat streams the career advisor's events as newline-delimited JSON; DELETE /api/chat?threadId=... resets a conversation.
-// Runs in the Node.js runtime, which the Chroma client and the agent need. Node.js is the default; an explicit
+// Runs in the Node.js runtime, which the Postgres driver (pg) and the agent need. Node.js is the default; an explicit
 // `export const runtime = "nodejs"` is rejected while cacheComponents is enabled (next.config.ts).
 import { resetThread, streamTurn } from "@/lib/agent/agent";
 import { createChatHandlers } from "@/lib/api/chat";

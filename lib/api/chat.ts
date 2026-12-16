@@ -2,7 +2,7 @@
 // POST streams the agent's events as newline-delimited JSON; DELETE resets a conversation.
 // Logs contain only event types, timings, tool names and token counts, never message or résumé text.
 import { z } from "zod";
-import type { AgentEvent, ErrorEvent, TurnResult, WireEvent } from "@/lib/contract";
+import { KNOWLEDGE_BASE_UNREACHABLE, type AgentEvent, type ErrorEvent, type TurnResult, type WireEvent } from "@/lib/contract";
 import type { RateLimiter } from "@/lib/api/rate-limit";
 import { checkInput, REJECTION_MESSAGE } from "@/lib/security/input-guard";
 
@@ -46,8 +46,9 @@ export function composeMessage(message: string, resumeText?: string): string {
 export function describeError(error: unknown): Omit<ErrorEvent, "type"> {
   const e = error as { status?: number; name?: string; message?: string; cause?: unknown };
   const message = typeof e?.message === "string" ? e.message : "";
-  if (message.includes("Cannot reach Chroma")) {
-    return { code: "knowledge_base_unavailable", message: "The knowledge base is not reachable. Please start the Chroma server (npm run chroma) and try again." };
+  // Checked first: a database error can contain ECONNREFUSED or ENOTFOUND, which below would mean the language model.
+  if (message.includes(KNOWLEDGE_BASE_UNREACHABLE)) {
+    return { code: "knowledge_base_unavailable", message: "The knowledge base is not reachable right now, so the report could not be searched. Please try again in a minute." };
   }
   if (message.includes("Missing environment variable")) return { code: "server_config", message: "The server is not configured correctly (missing API key)." };
   if (e?.name === "AbortError") return { code: "aborted", message: "The request was cancelled." };

@@ -1,5 +1,5 @@
 // Page-level retrieval evaluation, following the retrieval-evaluation lab (recall@k / precision@k).
-//   npm run chroma            (exactly one server, collection already ingested)
+//   search uses Postgres (DATABASE_URL in .env.local); VECTOR_STORE=chroma runs against Chroma (npm run chroma)
 //   npm run eval:retrieval                                   (single-query baseline, Phase 1 questions)
 //   npm run eval:retrieval -- --mode multi                   (Multi-Query + RRF)
 //   npm run eval:retrieval -- --mode multi --angles --hyde   (Phase 2a experiments: angle prompt, HyDE passage; off by default)
@@ -7,11 +7,14 @@
 //   add --verbose to print the generated queries and which query found each chunk
 //   add --out <file.json> to save the run: settings, store, models, and per question the generated queries, the hits
 //   with their ids, pages and scores (and in multi mode which query found them at which rank), and the metrics
+//   add --vectors-out <file.json> (single mode) to save each question's query vector, so another store can be queried
+//   with exactly the same vectors without a new embedding call (scripts/compare-store-runs.ts)
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { config, getVectorStore } from "@/lib/config";
-import { similaritySearch, type MetadataFilter } from "@/lib/rag/vectorstore";
+import { getEmbeddings } from "@/lib/llm";
+import { searchByQueryVector, type MetadataFilter } from "@/lib/rag/vectorstore";
 import { multiQueryRetrieve, type QueryStyle } from "@/lib/rag/query-translation";
 
 const K = 5;
@@ -22,7 +25,7 @@ type Mode = "single" | "multi";
 
 // One retrieved chunk, independent of the mode. score = distance (single) or fused RRF score (multi).
 type Hit = { id: string; page: number; score: number; firstLine: string; matches?: { query: number; rank: number; distance: number }[] };
-type Retrieval = { hits: Hit[]; llmCalls: number; embeddingCalls: number; ms: number; queries?: string[]; caveat?: string };
+type Retrieval = { hits: Hit[]; llmCalls: number; embeddingCalls: number; ms: number; queries?: string[]; caveat?: string; queryVector?: number[] };
 
 type EvalQuestion = {
   id: string;
@@ -68,10 +71,12 @@ const firstLine = (text: string) => text.split("\n")[1]?.slice(0, 80) ?? "";
 async function retrieve(q: EvalQuestion, mode: Mode, style: QueryStyle, hyde: boolean, verbose: boolean): Promise<Retrieval> {
   const start = performance.now();
   if (mode === "single") {
-    const results = await similaritySearch(q.question, K, q.filter);
+    // the same steps as similaritySearch, with the query vector kept for --vectors-out
+    const queryVector = await getEmbeddings().embedQuery(q.question);
+    const results = await searchByQueryVector(queryVector, K, q.filter);
     const ms = performance.now() - start;
     const hits = results.map((r) => ({ id: r.document.id!, page: r.document.metadata.page, score: r.distance, firstLine: firstLine(r.document.pageContent) }));
-    return { hits, llmCalls: 0, embeddingCalls: 1, ms };
+    return { hits, llmCalls: 0, embeddingCalls: 1, ms, queryVector };
   }
 
   const { queries, hydeIndex, llmCalls, results, caveat } = await multiQueryRetrieve(q.question, { topK: K, perQuery: PER_QUERY, style, hyde, filter: q.filter });
@@ -95,11 +100,12 @@ async function retrieve(q: EvalQuestion, mode: Mode, style: QueryStyle, hyde: bo
 
 async function main() {
   const { values } = parseArgs({
-    options: { mode: { type: "string", default: "single" }, set: { type: "string", default: "main" }, verbose: { type: "boolean", default: false }, hyde: { type: "boolean", default: false }, angles: { type: "boolean", default: false }, out: { type: "string" } },
+    options: { mode: { type: "string", default: "single" }, set: { type: "string", default: "main" }, verbose: { type: "boolean", default: false }, hyde: { type: "boolean", default: false }, angles: { type: "boolean", default: false }, out: { type: "string" }, "vectors-out": { type: "string" } },
   });
   const mode = values.mode as Mode;
   if (mode !== "single" && mode !== "multi") throw new Error(`--mode must be single or multi, got "${values.mode}"`);
   if ((values.hyde || values.angles) && mode !== "multi") throw new Error("--hyde and --angles only work with --mode multi");
+  if (values["vectors-out"] && mode !== "single") throw new Error("--vectors-out only works with --mode single");
   const style: QueryStyle = values.angles ? "angles" : "paraphrase";
   const file = QUESTION_SETS[values.set as keyof typeof QUESTION_SETS];
   if (!file) throw new Error(`--set must be one of ${Object.keys(QUESTION_SETS).join(", ")}, got "${values.set}"`);
@@ -109,9 +115,11 @@ async function main() {
   console.log(`store: ${store}, mode: ${mode}${mode === "multi" ? ` (${style} prompt)` : ""}${values.hyde ? " + HyDE" : ""}, set: ${values.set} (${file}), k = ${K}${mode === "multi" ? `, ${PER_QUERY} chunks per query, RRF k = 60` : ""}`);
   const rows: Row[] = [];
   const saved: Record<string, unknown>[] = [];
+  const vectors: Record<string, number[]> = {};
 
   for (const q of questions) {
-    const { hits, llmCalls, embeddingCalls, ms, queries, caveat } = await retrieve(q, mode, style, values.hyde, values.verbose);
+    const { hits, llmCalls, embeddingCalls, ms, queries, caveat, queryVector } = await retrieve(q, mode, style, values.hyde, values.verbose);
+    if (queryVector) vectors[q.id] = queryVector;
     const pages = hits.map((h) => h.page);
     saved.push({ id: q.id, type: q.type, question: q.question, filter: q.filter, expectedPages: q.expectedPages, queries, caveat, hits, llmCalls, embeddingCalls, ms: Math.round(ms) });
 
@@ -169,6 +177,11 @@ async function main() {
     await mkdir(path.dirname(values.out), { recursive: true });
     await writeFile(values.out, `${JSON.stringify({ run, averages, questions: saved }, null, 2)}\n`);
     console.log(`Saved to ${values.out}`);
+  }
+  if (values["vectors-out"]) {
+    await mkdir(path.dirname(values["vectors-out"]), { recursive: true });
+    await writeFile(values["vectors-out"], `${JSON.stringify({ embeddingModel: config.embeddingModel, set: values.set, vectors })}\n`);
+    console.log(`Saved query vectors to ${values["vectors-out"]}`);
   }
   console.log(
     `Cost per question: ${avg((r) => r.llmCalls).toFixed(0)} LLM call(s), ${avg((r) => r.embeddingCalls).toFixed(0)} embedding call(s), ` +

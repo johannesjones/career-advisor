@@ -1,0 +1,527 @@
+{
+  "run": {
+    "runAt": "2026-12-16T13:26:25.935Z",
+    "store": "postgres",
+    "mode": "single",
+    "hyde": false,
+    "set": "main",
+    "file": "data/eval/retrieval_questions.json",
+    "k": 5,
+    "embeddingModel": "openai/text-embedding-3-small"
+  },
+  "averages": {
+    "recall": 0.7005291005291004,
+    "precision": 0.5333333333333333,
+    "hitRate": 1,
+    "mrr": 0.8333333333333334,
+    "answerable": 9
+  },
+  "questions": [
+    {
+      "id": "q01",
+      "type": "running-text",
+      "question": "Which jobs are expected to grow fastest in percentage terms by 2030?",
+      "expectedPages": [
+        6,
+        19,
+        20
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p6-c0",
+          "page": 6,
+          "score": 0.29786951394178,
+          "firstLine": "– Frontline job roles are predicted to see the"
+        },
+        {
+          "id": "wef-fojr-2025-p5-c3",
+          "page": 5,
+          "score": 0.326149296770626,
+          "firstLine": "engineers and electric and autonomous vehicle"
+        },
+        {
+          "id": "wef-fojr-2025-p19-c0",
+          "page": 19,
+          "score": 0.332925426493127,
+          "firstLine": "According to the surveyed executives, the fastest-growing job roles by 2030, in "
+        },
+        {
+          "id": "wef-fojr-2025-p19-c1",
+          "page": 19,
+          "score": 0.335230465900522,
+          "firstLine": "Transportation Attendants and Conductors"
+        },
+        {
+          "id": "wef-fojr-2025-p22-c1",
+          "page": 22,
+          "score": 0.337821112493157,
+          "firstLine": "roles that make up the core of many economies."
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 1195,
+      "metrics": {
+        "recall": 0.6666666666666666,
+        "precision": 0.6,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q02",
+      "type": "running-text",
+      "question": "Which jobs will see the largest decline in absolute numbers by 2030?",
+      "expectedPages": [
+        6,
+        22,
+        23
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p31-c2",
+          "page": 31,
+          "score": 0.330788508917679,
+          "firstLine": "by 2030."
+        },
+        {
+          "id": "wef-fojr-2025-p20-c1",
+          "page": 20,
+          "score": 0.336198576084176,
+          "firstLine": "climate change. The growing adoption of energy"
+        },
+        {
+          "id": "wef-fojr-2025-p31-c1",
+          "page": 31,
+          "score": 0.359881034784898,
+          "firstLine": "Nurses, Sales and Hospitality professionals as well"
+        },
+        {
+          "id": "wef-fojr-2025-p22-c3",
+          "page": 22,
+          "score": 0.363071729533336,
+          "firstLine": "as an additional factor."
+        },
+        {
+          "id": "wef-fojr-2025-p23-c1",
+          "page": 23,
+          "score": 0.363616259562038,
+          "firstLine": "Car, Van and Motorcycle Drivers"
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 429,
+      "metrics": {
+        "recall": 0.6666666666666666,
+        "precision": 0.4,
+        "hit": true,
+        "firstHitRank": 4
+      }
+    },
+    {
+      "id": "q03",
+      "type": "running-text",
+      "question": "What share of workers' core skills is expected to change by 2030, and how does that compare to earlier editions?",
+      "expectedPages": [
+        6,
+        32,
+        33
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p33-c0",
+          "page": 33,
+          "score": 0.268233065835969,
+          "firstLine": "44%"
+        },
+        {
+          "id": "wef-fojr-2025-p40-c2",
+          "page": 40,
+          "score": 0.298796031643816,
+          "firstLine": "9. Infrastructure"
+        },
+        {
+          "id": "wef-fojr-2025-p41-c3",
+          "page": 41,
+          "score": 0.306355655313515,
+          "firstLine": "World Economic Forum, Future of Jobs Survey 2024."
+        },
+        {
+          "id": "wef-fojr-2025-p110-c1",
+          "page": 110,
+          "score": 0.313327808311515,
+          "firstLine": "workforce. Churn represents the sum of job losses"
+        },
+        {
+          "id": "wef-fojr-2025-p41-c2",
+          "page": 41,
+          "score": 0.327542869774768,
+          "firstLine": "social influenceTalent managementAnalytical thinkingEnvironmental stewardshipSys"
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 581,
+      "metrics": {
+        "recall": 0.3333333333333333,
+        "precision": 0.2,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q04",
+      "type": "running-text",
+      "question": "Which skills are expected to grow fastest in importance between 2025 and 2030?",
+      "expectedPages": [
+        5,
+        6,
+        37,
+        38,
+        43
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p6-c2",
+          "page": 6,
+          "score": 0.267713400519558,
+          "firstLine": "or upskilling measures, compared to 41% in the"
+        },
+        {
+          "id": "wef-fojr-2025-p40-c2",
+          "page": 40,
+          "score": 0.270270846002175,
+          "firstLine": "9. Infrastructure"
+        },
+        {
+          "id": "wef-fojr-2025-p37-c2",
+          "page": 37,
+          "score": 0.285059384510532,
+          "firstLine": "skills. Among these, AI and big data top the list"
+        },
+        {
+          "id": "wef-fojr-2025-p37-c1",
+          "page": 37,
+          "score": 0.292428487317911,
+          "firstLine": "Curiosity and lifelong learning"
+        },
+        {
+          "id": "wef-fojr-2025-p41-c2",
+          "page": 41,
+          "score": 0.30051686072298,
+          "firstLine": "social influenceTalent managementAnalytical thinkingEnvironmental stewardshipSys"
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 363,
+      "metrics": {
+        "recall": 0.4,
+        "precision": 0.6,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q05",
+      "type": "chart",
+      "question": "What net increase do employers report for AI and big data skills in the 'skills on the rise' chart?",
+      "expectedPages": [
+        37
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p64-c0",
+          "page": 64,
+          "score": 0.352129925663883,
+          "firstLine": "Relative AI job and skill concentration, by industryB O X 4 . 3"
+        },
+        {
+          "id": "wef-fojr-2025-p64-c1",
+          "page": 64,
+          "score": 0.382901569539213,
+          "firstLine": "2016, the relative ranking of industries has stayed"
+        },
+        {
+          "id": "wef-fojr-2025-p126-c3",
+          "page": 126,
+          "score": 0.383410329879587,
+          "firstLine": "Roles most selected by organizations surveyed, ordered by net role growth, and t"
+        },
+        {
+          "id": "wef-fojr-2025-p37-c0",
+          "page": 37,
+          "score": 0.383913734022061,
+          "firstLine": "100"
+        },
+        {
+          "id": "wef-fojr-2025-p148-c3",
+          "page": 148,
+          "score": 0.404422373851099,
+          "firstLine": "technologies"
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 882,
+      "metrics": {
+        "recall": 1,
+        "precision": 0.2,
+        "hit": true,
+        "firstHitRank": 4
+      }
+    },
+    {
+      "id": "q06",
+      "type": "chart",
+      "question": "Which job roles are projected to add the most jobs in absolute numbers by 2030?",
+      "expectedPages": [
+        6,
+        22,
+        23
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p6-c0",
+          "page": 6,
+          "score": 0.294814404121059,
+          "firstLine": "– Frontline job roles are predicted to see the"
+        },
+        {
+          "id": "wef-fojr-2025-p22-c2",
+          "page": 22,
+          "score": 0.299886949748762,
+          "firstLine": "projected net increase in these job roles."
+        },
+        {
+          "id": "wef-fojr-2025-p22-c1",
+          "page": 22,
+          "score": 0.30604727506359,
+          "firstLine": "roles that make up the core of many economies."
+        },
+        {
+          "id": "wef-fojr-2025-p19-c0",
+          "page": 19,
+          "score": 0.332183297500798,
+          "firstLine": "According to the surveyed executives, the fastest-growing job roles by 2030, in "
+        },
+        {
+          "id": "wef-fojr-2025-p22-c0",
+          "page": 22,
+          "score": 0.336619129307696,
+          "firstLine": "To approximate the total impact of job growth"
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 390,
+      "metrics": {
+        "recall": 0.6666666666666666,
+        "precision": 0.8,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q07",
+      "type": "country-profile",
+      "question": "What labour-market churn do employers expect in Germany over the next five years?",
+      "filter": {
+        "profile": "Germany"
+      },
+      "expectedPages": [
+        140
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p140-c0",
+          "page": 140,
+          "score": 0.312184203408327,
+          "firstLine": "Contextual indicators"
+        },
+        {
+          "id": "wef-fojr-2025-p141-c1",
+          "page": 141,
+          "score": 0.394476012480462,
+          "firstLine": "50% 44%"
+        },
+        {
+          "id": "wef-fojr-2025-p140-c3",
+          "page": 140,
+          "score": 0.399382051021439,
+          "firstLine": "technologies"
+        },
+        {
+          "id": "wef-fojr-2025-p140-c2",
+          "page": 140,
+          "score": 0.418222443477581,
+          "firstLine": "28%"
+        },
+        {
+          "id": "wef-fojr-2025-p141-c3",
+          "page": 141,
+          "score": 0.43032165150313,
+          "firstLine": "capability and prevalence"
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 425,
+      "metrics": {
+        "recall": 1,
+        "precision": 0.6,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q08",
+      "type": "country-profile",
+      "question": "What share of employers in Germany plan to reskill and upskill their workforce to work alongside AI?",
+      "filter": {
+        "profile": "Germany"
+      },
+      "expectedPages": [
+        141
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p141-c3",
+          "page": 141,
+          "score": 0.235202552837149,
+          "firstLine": "capability and prevalence"
+        },
+        {
+          "id": "wef-fojr-2025-p141-c0",
+          "page": 141,
+          "score": 0.311594534327411,
+          "firstLine": "Upskilling and reskilling outlook"
+        },
+        {
+          "id": "wef-fojr-2025-p141-c2",
+          "page": 141,
+          "score": 0.317591079898246,
+          "firstLine": "Growing Global Similar Global Declining Global"
+        },
+        {
+          "id": "wef-fojr-2025-p140-c0",
+          "page": 140,
+          "score": 0.336278988199444,
+          "firstLine": "Contextual indicators"
+        },
+        {
+          "id": "wef-fojr-2025-p140-c1",
+          "page": 140,
+          "score": 0.36964193215971,
+          "firstLine": "Organizations with DEI priorities: 93% (global 83%)"
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 399,
+      "metrics": {
+        "recall": 1,
+        "precision": 0.6,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q09",
+      "type": "vocabulary-mismatch",
+      "question": "Will computers make secretaries and office admin staff redundant?",
+      "expectedPages": [
+        6,
+        19,
+        20,
+        21,
+        22,
+        23,
+        26
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p6-c1",
+          "page": 6,
+          "score": 0.437356912222433,
+          "firstLine": "also feature within the top fastest-growing roles."
+        },
+        {
+          "id": "wef-fojr-2025-p20-c1",
+          "page": 20,
+          "score": 0.469376942171469,
+          "firstLine": "climate change. The growing adoption of energy"
+        },
+        {
+          "id": "wef-fojr-2025-p26-c2",
+          "page": 26,
+          "score": 0.475944596053469,
+          "firstLine": "major change from the report’s 2023 edition, when"
+        },
+        {
+          "id": "wef-fojr-2025-p19-c0",
+          "page": 19,
+          "score": 0.500126266493501,
+          "firstLine": "According to the surveyed executives, the fastest-growing job roles by 2030, in "
+        },
+        {
+          "id": "wef-fojr-2025-p27-c2",
+          "page": 27,
+          "score": 0.524017133332857,
+          "firstLine": "to see a reduction in the proportion of work tasks"
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 505,
+      "metrics": {
+        "recall": 0.5714285714285714,
+        "precision": 0.8,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q10",
+      "type": "unanswerable",
+      "question": "What is the average starting salary for a nurse in Munich?",
+      "expectedPages": [],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p140-c0",
+          "page": 140,
+          "score": 0.667614082465258,
+          "firstLine": "Contextual indicators"
+        },
+        {
+          "id": "wef-fojr-2025-p116-c0",
+          "page": 116,
+          "score": 0.698116730184098,
+          "firstLine": "Contextual indicators"
+        },
+        {
+          "id": "wef-fojr-2025-p140-c4",
+          "page": 140,
+          "score": 0.721397005209442,
+          "firstLine": "70%"
+        },
+        {
+          "id": "wef-fojr-2025-p71-c3",
+          "page": 71,
+          "score": 0.722046676262554,
+          "firstLine": "Developers, while jobs such as Material-Recording"
+        },
+        {
+          "id": "wef-fojr-2025-p59-c2",
+          "page": 59,
+          "score": 0.722255698300217,
+          "firstLine": "preparation, usually demanding graduate"
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 381
+    }
+  ]
+}
