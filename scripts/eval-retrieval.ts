@@ -5,8 +5,12 @@
 //   npm run eval:retrieval -- --mode multi --angles --hyde   (Phase 2a experiments: angle prompt, HyDE passage; off by default)
 //   npm run eval:retrieval -- --mode multi --set heldout     (held-out questions)
 //   add --verbose to print the generated queries and which query found each chunk
-import { readFile } from "node:fs/promises";
+//   add --out <file.json> to save the run: settings, store, models, and per question the generated queries, the hits
+//   with their ids, pages and scores (and in multi mode which query found them at which rank), and the metrics
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { parseArgs } from "node:util";
+import { config, getVectorStore } from "@/lib/config";
 import { similaritySearch, type MetadataFilter } from "@/lib/rag/vectorstore";
 import { multiQueryRetrieve, type QueryStyle } from "@/lib/rag/query-translation";
 
@@ -17,8 +21,8 @@ const QUESTION_SETS = { main: "data/eval/retrieval_questions.json", heldout: "da
 type Mode = "single" | "multi";
 
 // One retrieved chunk, independent of the mode. score = distance (single) or fused RRF score (multi).
-type Hit = { id: string; page: number; score: number; firstLine: string };
-type Retrieval = { hits: Hit[]; llmCalls: number; embeddingCalls: number; ms: number };
+type Hit = { id: string; page: number; score: number; firstLine: string; matches?: { query: number; rank: number; distance: number }[] };
+type Retrieval = { hits: Hit[]; llmCalls: number; embeddingCalls: number; ms: number; queries?: string[]; caveat?: string };
 
 type EvalQuestion = {
   id: string;
@@ -70,7 +74,7 @@ async function retrieve(q: EvalQuestion, mode: Mode, style: QueryStyle, hyde: bo
     return { hits, llmCalls: 0, embeddingCalls: 1, ms };
   }
 
-  const { queries, hydeIndex, llmCalls, results } = await multiQueryRetrieve(q.question, { topK: K, perQuery: PER_QUERY, style, hyde, filter: q.filter });
+  const { queries, hydeIndex, llmCalls, results, caveat } = await multiQueryRetrieve(q.question, { topK: K, perQuery: PER_QUERY, style, hyde, filter: q.filter });
   const ms = performance.now() - start;
   if (verbose) {
     console.log(`\n${q.id} "${q.question}"`);
@@ -85,13 +89,13 @@ async function retrieve(q: EvalQuestion, mode: Mode, style: QueryStyle, hyde: bo
       );
     });
   }
-  const hits = results.map((r) => ({ id: r.document.id!, page: r.document.metadata.page, score: r.score, firstLine: firstLine(r.document.pageContent) }));
-  return { hits, llmCalls, embeddingCalls: queries.length, ms };
+  const hits = results.map((r) => ({ id: r.document.id!, page: r.document.metadata.page, score: r.score, firstLine: firstLine(r.document.pageContent), matches: r.matches }));
+  return { hits, llmCalls, embeddingCalls: queries.length, ms, queries, caveat };
 }
 
 async function main() {
   const { values } = parseArgs({
-    options: { mode: { type: "string", default: "single" }, set: { type: "string", default: "main" }, verbose: { type: "boolean", default: false }, hyde: { type: "boolean", default: false }, angles: { type: "boolean", default: false } },
+    options: { mode: { type: "string", default: "single" }, set: { type: "string", default: "main" }, verbose: { type: "boolean", default: false }, hyde: { type: "boolean", default: false }, angles: { type: "boolean", default: false }, out: { type: "string" } },
   });
   const mode = values.mode as Mode;
   if (mode !== "single" && mode !== "multi") throw new Error(`--mode must be single or multi, got "${values.mode}"`);
@@ -101,12 +105,15 @@ async function main() {
   if (!file) throw new Error(`--set must be one of ${Object.keys(QUESTION_SETS).join(", ")}, got "${values.set}"`);
 
   const questions: EvalQuestion[] = JSON.parse(await readFile(file, "utf8"));
-  console.log(`mode: ${mode}${mode === "multi" ? ` (${style} prompt)` : ""}${values.hyde ? " + HyDE" : ""}, set: ${values.set} (${file}), k = ${K}${mode === "multi" ? `, ${PER_QUERY} chunks per query, RRF k = 60` : ""}`);
+  const store = getVectorStore();
+  console.log(`store: ${store}, mode: ${mode}${mode === "multi" ? ` (${style} prompt)` : ""}${values.hyde ? " + HyDE" : ""}, set: ${values.set} (${file}), k = ${K}${mode === "multi" ? `, ${PER_QUERY} chunks per query, RRF k = 60` : ""}`);
   const rows: Row[] = [];
+  const saved: Record<string, unknown>[] = [];
 
   for (const q of questions) {
-    const { hits, llmCalls, embeddingCalls, ms } = await retrieve(q, mode, style, values.hyde, values.verbose);
+    const { hits, llmCalls, embeddingCalls, ms, queries, caveat } = await retrieve(q, mode, style, values.hyde, values.verbose);
     const pages = hits.map((h) => h.page);
+    saved.push({ id: q.id, type: q.type, question: q.question, filter: q.filter, expectedPages: q.expectedPages, queries, caveat, hits, llmCalls, embeddingCalls, ms: Math.round(ms) });
 
     if (q.expectedPages.length === 0) {
       console.log(`\n${q.id} [${q.type}] "${q.question}" -> no ground truth, top-${K} (${mode === "single" ? "distance" : "RRF score"}):`);
@@ -115,7 +122,7 @@ async function main() {
     }
 
     const firstHit = pages.findIndex((p) => q.expectedPages.includes(p));
-    rows.push({
+    const row: Row = {
       id: q.id,
       type: q.type,
       pages,
@@ -128,7 +135,9 @@ async function main() {
       llmCalls,
       embeddingCalls,
       ms,
-    });
+    };
+    rows.push(row);
+    Object.assign(saved[saved.length - 1], { metrics: { recall: row.recall, precision: row.precision, hit: row.hit, firstHitRank: row.firstHitRank } });
   }
 
   const scoreLabel = mode === "single" ? "dist(top1)" : "rrf(top1)";
@@ -148,6 +157,19 @@ async function main() {
       `hit rate ${pct(avg((r) => (r.hit ? 1 : 0)))}, mean first-hit rank ${(hitRanks.reduce((a, b) => a + b, 0) / hitRanks.length).toFixed(2)} (hits only), ` +
       `MRR ${avg((r) => (r.firstHitRank ? 1 / r.firstHitRank : 0)).toFixed(2)}`,
   );
+  if (values.out) {
+    const averages = {
+      recall: avg((r) => r.recall),
+      precision: avg((r) => r.precision),
+      hitRate: avg((r) => (r.hit ? 1 : 0)),
+      mrr: avg((r) => (r.firstHitRank ? 1 / r.firstHitRank : 0)),
+      answerable: rows.length,
+    };
+    const run = { runAt: new Date().toISOString(), store, mode, style: mode === "multi" ? style : undefined, hyde: values.hyde, set: values.set, file, k: K, perQuery: mode === "multi" ? PER_QUERY : undefined, embeddingModel: config.embeddingModel, chatModel: mode === "multi" ? config.chatModel : undefined };
+    await mkdir(path.dirname(values.out), { recursive: true });
+    await writeFile(values.out, `${JSON.stringify({ run, averages, questions: saved }, null, 2)}\n`);
+    console.log(`Saved to ${values.out}`);
+  }
   console.log(
     `Cost per question: ${avg((r) => r.llmCalls).toFixed(0)} LLM call(s), ${avg((r) => r.embeddingCalls).toFixed(0)} embedding call(s), ` +
       `wall-clock mean ${Math.round(avg((r) => r.ms))} ms, max ${Math.round(Math.max(...rows.map((r) => r.ms)))} ms`,

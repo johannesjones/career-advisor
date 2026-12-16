@@ -20,6 +20,8 @@
     "chat": "tsx --env-file=.env.local scripts/chat.ts",
     "db:set-app-password": "tsx --env-file=.env.local scripts/set-app-role-password.ts",
     "db:check": "tsx --env-file=.env.local scripts/check-db-setup.ts",
+    "db:copy-chroma": "tsx --env-file=.env.local scripts/copy-chroma-to-postgres.ts",
+    "db:parity": "tsx --env-file=.env.local scripts/check-store-parity.ts",
     "test": "tsx --test \"lib/**/*.test.ts\" \"app/**/*.test.ts\""
   },
   "dependencies": {

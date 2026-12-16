@@ -205,7 +205,7 @@ A single search statement sees either the old set or the new one, never a mix. T
 
 1. **Store-level check (free, exact).** A script uses each stored vector as a query, all 895 of them, and asks both stores for the top 10.
    - Also with a profile filter, for every economy that has a profile.
-   - Expected: identical ids in identical order, and distances within 1e-6.
+   - Expected: identical ids in identical order, and distances within 1e-6. (Amended 2026-12-16 after measuring, see "Amendment: parity distance limits" below.)
    - Allowed: order swaps among equal distances; differences that Chroma's approximate HNSW causes, which the script reports separately by comparing against an exact computation in Node.
 2. **Behaviour check.** `npm run eval:retrieval` in `single` and `multi` mode on the `main` set (9 questions with ground truth, plus one without) and the `heldout` set (5).
    - **Before:** on Chroma, before any code switches. A temporary `VECTOR_STORE=chroma|postgres` switch, removed in the last step, lets the same code run against both stores. A new `--out` option saves per-question ids, because the script only prints to the console today.
@@ -358,7 +358,7 @@ Project `hipxqbiayljhicizgafx`, Frankfurt (`aws-0-eu-central-1`). Checked with `
 - **The chain is Supabase's own**, the same on ports 5432 and 6543: `*.pooler.supabase.com` (valid until 2030-03-11) ← Supabase Intermediate 2021 CA (until 2033-10-21) ← Supabase Root 2021 CA (self-signed, until 2031-04-26).
 - **The root certificate** came from the dashboard download (Project Settings → Database → SSL Configuration), not from the connection. It is a single PEM certificate with `CA:TRUE`, and its SHA-256 fingerprint `80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA` is identical to the root the pooler sends.
 - **Where it lives:** `supabase/certs/prod-ca-2021.crt`, committed (a public CA certificate, not a secret; the hosted server will need it). `DATABASE_CA_CERT=supabase/certs/prod-ca-2021.crt` is in `.env.local`. With it, both connections are `TLSv1.3, authorized=true`, with Node's host-name check against `*.pooler.supabase.com`.
-- **So `DATABASE_CA_CERT` is required for Supabase, not optional.** The hosting package has to ship the file or pass the certificate another way.
+- **So `DATABASE_CA_CERT` is required for Supabase, not optional.** The hosting package has to ship the file or pass the certificate another way. (Restated as a hosting requirement in the step 2 section.)
 
 **Versions:** Postgres **17.12**; pgvector **0.8.2** in schema `extensions`. The PGlite tests run Postgres 19 with pgvector 0.8.7; nothing in the migration depends on the difference.
 
@@ -386,3 +386,96 @@ Project `hipxqbiayljhicizgafx`, Frankfurt (`aws-0-eu-central-1`). Checked with `
 **Data API exposure:** not checkable from SQL. On hosted Supabase the exposed schemas are a project setting; no `pgrst.db_schemas` is set on the `authenticator` role. The privilege matrix is what protects the data: the API roles have no usage on our schemas and no grants. A check over HTTP would need the anon key and is left out.
 
 **Hand steps done:** project created (Frankfurt), `login`, `link`, `db push --remote`, `INGEST_DATABASE_URL` in `.env.local`, CA certificate downloaded. **Done by me with your OK:** `db push`, the generated `career_app` password and `DATABASE_URL`, the certificate copied into the repo, `DATABASE_CA_CERT` in `.env.local`.
+
+## Amendment: parity distance limits (2026-12-16)
+
+Section 4 expected the store-level check to find "distances within 1e-6". That figure was an estimate made before measuring. Measured on the copied data, it does not hold for Chroma.
+
+**Measured:**
+- **Postgres** against the exact float64 distances (computed in Node over the same vectors): at most 3.7e-7 off.
+- **Chroma** against the exact distances: up to 1.43e-6 off. Its distances also carry an upward offset of about 7e-7: a vector's distance to itself is 7.15e-7 instead of 0.
+- **Chroma against Postgres**, same chunk and same query: 328 of 8,950 pairs differ by more than 1e-6, at most 1.52e-6.
+
+**Cause:** both stores compute cosine distance in float32 arithmetic with different summation orders, and Chroma's result is shifted on top of that. This is rounding, not a different ranking.
+
+**No id or order depends on it:**
+- Rankings are judged by a separate tie limit of 1e-6 on the exact distances, and they agree (results below).
+- The app uses no distance threshold. `search_knowledge_base` and the Multi-Query RRF work on ranks; distances are only passed through to sources (`lib/rag/chain.ts`) and printed by the eval to three decimals.
+
+**New limits, decided by you on 2026-12-16:**
+
+| What | Limit |
+| --- | --- |
+| Postgres's reported distance against exact | 1e-6 (unchanged; met at 3.7e-7) |
+| Chroma's reported distance against exact | 2e-6 |
+| Rankings, both stores | identical to the exact ranking, up to order among chunks whose exact distances differ by at most 1e-6 |
+
+They are explicit constants with this reasoning in `scripts/check-store-parity.ts` (`TIE`, `POSTGRES_DISTANCE_LIMIT`, `CHROMA_DISTANCE_LIMIT`).
+
+## Step 2: results (2026-12-16)
+
+**Copy** (`npm run db:copy-chroma`, free):
+- **Chroma:** 895 chunks, 1536 dimensions, one source file. Its SHA-256 `f25987c0…1271`, computed from `data/raw/`, matches `data/SOURCES.md`.
+- **Norms:** 0.99947 to 1.00054, mean 0.9999942; Chroma keeps the vectors as given, without normalising them.
+- **Metadata:** section on 895 chunks, subsection on 306, profile on 494 (55 profiles); pages 4–221.
+- **Written** in one transaction, as role `postgres`: document row 1 (version 1, `active`, `chunk_count` 895), its 895 chunks, then `rag.activate_document`.
+- **Read back after the commit:** 895 rows, 0 vectors differing at float32, 0 texts or metadata differing.
+- **Guard:** a second run refused ("already has 1 row(s) … Nothing was written"), so the copy cannot run twice.
+- **Note:** Chroma sends float32 values as short decimal text, so the numbers arrive as doubles near a float32 value; pgvector stores float4, the same float32 value (largest relative rounding 5.9e-8).
+
+**Store-level parity** (`npm run db:parity`, free). Report: `data/eval/results/store-parity/store-level.json`. Every stored vector is used as a query, top 10; then every chunk with a profile is used as a query, filtered to its own profile, top 10 (494 queries; the plan said "every economy that has a profile" without fixing the queries). Postgres is queried through `rag.match_chunks` as `career_app` via the transaction pooler, the app's path.
+
+| | Postgres vs exact | Chroma vs exact | Chroma vs Postgres |
+| --- | --- | --- | --- |
+| No filter (895 queries) | 894 identical, 1 tie swap | 895 identical | 894 same ids and order; 1 tie swap |
+| Profile filter (494 queries) | 494 identical | 494 identical | 494 same |
+| Missed exact top-10 neighbours | 0 | 0 | |
+| Largest distance error | 3.7e-7 | 1.43e-6 | |
+| Returned text and metadata differing from Chroma's | 0 | | |
+
+- **The tie swap:** query `p180-c1`, ranks 6 and 7 (`p168-c1`, `p148-c1`), whose exact distances differ by 3.0e-7.
+- **Chroma's HNSW** missed no exact neighbour in any of the 1,389 queries.
+- **Speed:** Postgres took 16 s for 895 queries and 7 s for 494, four at a time through the pooler, round trip included.
+- **Result:** PASS under the amended limits.
+
+**"Before" eval runs on Chroma** (`eval:retrieval --out`, `VECTOR_STORE` unset). Saved in `data/eval/results/store-parity/before-chroma-*.json`, with per question the generated queries, hit ids, pages, scores, the matches per query (multi) and metrics.
+
+| Run | Set | Recall@5 | Precision@5 | Hit rate | MRR |
+| --- | --- | --- | --- | --- | --- |
+| single | main (9 answerable + 1 without ground truth) | 70% | 53% | 100% | 0.83 |
+| single | held-out (5) | 75% | 68% | 100% | 0.87 |
+| multi, run 1 and run 2 | main | 70% | 51% | 100% | 0.92 |
+| multi, run 1 and run 2 | held-out | 75% | 76% | 100% | 1.00 |
+
+**Noise between the two multi runs** (the baseline for step 3). The averages are identical, but individual questions differ:
+- **Main:** the generated queries differ in 3 of 10 questions (q03, q07, q08). Hit ids differ in 3 (q03, q04, q08); pages differ only in q03.
+- **q04:** the generated queries were identical, yet the hit ids changed while the pages stayed the same. Query embeddings differ in the last bits between calls; this is the noise the plan expected in single mode too.
+- **Held-out:** the generated queries differ in 3 of 5 questions (h01, h03, h04). Hit ids and pages differ only in h03.
+- **Query translation:** no run fell back to the original question only.
+
+**Cost** (OpenRouter's figures, from the key's usage endpoint, which is free):
+- **Total for the six runs:** $0.00224599 (about 0.22 cents; stable in two readings a minute apart). The key's spend for the day was $0 before the first run. The figure assumes nothing else used the key during those six minutes, which the endpoint cannot show.
+- **Per run:** OpenRouter books with a delay of half a minute or more, so the readings after each run cannot be split cleanly. Single mode (embeddings only) shows as $2.4e-7 for the main set; the rest is the four multi runs (one gpt-4o-mini call and four embeddings per question).
+- **Failed attempts:** a first attempt at the six runs failed before any call (my shell loop passed the arguments wrongly); usage did not change.
+
+**Hosting requirement:** `DATABASE_CA_CERT` must be set in the hosted environment too, pointing at `supabase/certs/prod-ca-2021.crt` (or an equivalent path in the deployment). Without it every database connection fails with "self-signed certificate in certificate chain", because Supabase's root CA is not among Node's built-in CAs. The hosting package has to ship the file and set the variable.
+
+**What else happened:**
+- **Chroma wasn't running** at the start of the step (nothing on port 8000). I started it with `npm run chroma` in a terminal tab of its own; it is still running and you stop it yourself.
+- **Two bugs in my new scripts, found while running them:**
+  - The copy script's float32 report overflowed the call stack (`Math.max` over 1.4 million values) before it connected to the database.
+  - The parity script counted an allowed tie swap as a failure.
+  
+  Both are fixed and neither wrote anything.
+
+**New in this step:**
+- `scripts/copy-chroma-to-postgres.ts`, with `--dry-run`;
+- `scripts/check-store-parity.ts`, with `--out`;
+- `lib/rag/pg-store.ts` (`searchByVector` over `rag.match_chunks`);
+- `lib/rag/parity.ts`;
+- `readAllChunks` and `queryByVectors` in `vectorstore.ts`;
+- the `VECTOR_STORE` switch in `lib/config.ts` and `.env.example` (default `chroma`; removed in step 7);
+- `--out` for `eval:retrieval`;
+- npm scripts `db:copy-chroma` and `db:parity`.
+
+`VECTOR_STORE=postgres` already makes `similaritySearch` query Postgres. Step 3 makes it the default and changes the error text and the UI message.

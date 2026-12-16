@@ -2,8 +2,10 @@
 // We embed texts ourselves via OpenRouter and pass vectors to Chroma, so Chroma never embeds.
 import { ChromaClient, ChromaConnectionError, type Collection, type Where } from "chromadb";
 import { Document } from "@langchain/core/documents";
-import { config } from "@/lib/config";
+import { config, getVectorStore } from "@/lib/config";
 import { getEmbeddings } from "@/lib/llm";
+import { getPool } from "@/lib/db";
+import { searchByVector } from "@/lib/rag/pg-store";
 
 export type ChunkMetadata = {
   source: string; // file name of the source document
@@ -98,6 +100,7 @@ export async function similaritySearch(
   collectionName?: string,
 ): Promise<SearchResult[]> {
   const embeddings = getEmbeddings(); // checks the API key before any network call
+  if (getVectorStore() === "postgres") return searchByVector(getPool(), await embeddings.embedQuery(query), k, filter);
   const collection = await getCollection(collectionName);
   const queryVector = await embeddings.embedQuery(query);
   const result = await collection.query<ChunkMetadata>({
@@ -115,4 +118,27 @@ export async function similaritySearch(
     }),
     distance: result.distances[0][i] ?? Number.NaN,
   }));
+}
+
+export type StoredChunk = { id: string; content: string; metadata: ChunkMetadata; embedding: number[] };
+
+// Every stored chunk with its vector, for the copy to Postgres and the parity check (scripts only). Fails if the
+// collection does not exist instead of creating it.
+export async function readAllChunks(name: string = config.collectionName, pageSize = 200): Promise<StoredChunk[]> {
+  const collection = await withConnectionHint(() => getClient().getCollection({ name, embeddingFunction: null as never }));
+  const chunks: StoredChunk[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const page = await collection.get<ChunkMetadata>({ limit: pageSize, offset, include: ["documents", "metadatas", "embeddings"] });
+    page.ids.forEach((id, i) =>
+      chunks.push({ id, content: page.documents[i] ?? "", metadata: page.metadatas[i] as ChunkMetadata, embedding: page.embeddings[i] as number[] }),
+    );
+    if (page.ids.length < pageSize) return chunks;
+  }
+}
+
+// Top-k for given vectors (no embedding call), for the parity check.
+export async function queryByVectors(vectors: number[][], k: number, filter?: MetadataFilter, name: string = config.collectionName) {
+  const collection = await withConnectionHint(() => getClient().getCollection({ name, embeddingFunction: null as never }));
+  const result = await collection.query({ queryEmbeddings: vectors, nResults: k, where: toWhere(filter), include: ["distances"] });
+  return result.ids.map((ids, q) => ids.map((id, i) => ({ id, distance: result.distances[q][i] ?? Number.NaN })));
 }

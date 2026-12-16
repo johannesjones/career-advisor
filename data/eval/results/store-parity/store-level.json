@@ -1,0 +1,33 @@
+{
+  "checkedAt": "2026-12-16T12:53:44.590Z",
+  "chunks": 895,
+  "k": 10,
+  "tie": 0.000001,
+  "distanceLimits": {
+    "postgres": 0.000001,
+    "chroma": 0.000002
+  },
+  "queries": 1389,
+  "failures": 0,
+  "notCompletelyIdentical": [
+    {
+      "query": "wef-fojr-2025-p180-c1",
+      "chroma": {
+        "verdict": "identical",
+        "maxDistanceError": 7.388378916589611e-7,
+        "extra": [],
+        "missing": [],
+        "problems": []
+      },
+      "postgres": {
+        "verdict": "tie-equivalent",
+        "maxDistanceError": 2.2892063906987392e-7,
+        "extra": [],
+        "missing": [],
+        "problems": []
+      },
+      "storesAgree": false,
+      "metadataProblems": []
+    }
+  ]
+}
