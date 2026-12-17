@@ -108,6 +108,11 @@ export async function similaritySearch(
 // The search for an already embedded query, in the configured store. The retrieval eval uses it to keep the vector.
 export async function searchByQueryVector(queryVector: number[], k = 5, filter?: MetadataFilter, collectionName?: string): Promise<SearchResult[]> {
   if (getVectorStore() === "postgres") return searchByVector(getPool(), queryVector, k, filter);
+  return searchChroma(queryVector, k, filter, collectionName);
+}
+
+// The Chroma search on its own, so a script can query both stores in one process (scripts/replay-multi-stores.ts).
+export async function searchChroma(queryVector: number[], k = 5, filter?: MetadataFilter, collectionName?: string): Promise<SearchResult[]> {
   const collection = await getCollection(collectionName);
   const result = await collection.query<ChunkMetadata>({
     queryEmbeddings: [queryVector],

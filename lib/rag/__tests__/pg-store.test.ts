@@ -1,7 +1,7 @@
-import { after, before, test } from "node:test";
+import { after, before, mock, test } from "node:test";
 import assert from "node:assert/strict";
 import type { PGlite } from "@electric-sql/pglite";
-import { DATABASE_UNREACHABLE_MESSAGE, isUnreachable, MATCH_CHUNKS_SQL, searchByVector, toFilterJson, type Queryable } from "@/lib/rag/pg-store";
+import { DATABASE_UNREACHABLE_MESSAGE, driverErrorDetails, isUnreachable, MATCH_CHUNKS_SQL, searchByVector, toFilterJson, type Queryable } from "@/lib/rag/pg-store";
 import { KNOWLEDGE_BASE_UNREACHABLE } from "@/lib/contract";
 import { getVectorStore } from "@/lib/config";
 import { asRole, migratedDatabase } from "@/lib/__tests__/helpers/supabase-pglite";
@@ -53,32 +53,80 @@ test("VECTOR_STORE defaults to postgres and accepts only postgres or chroma", ()
   }
 });
 
-test("an unreachable database becomes the knowledge-base message without details; our own SQL errors pass through", async () => {
+test("an unreachable database becomes the knowledge-base message without details and is logged once; our own SQL errors pass through", async () => {
   const throwing = (error: unknown): Queryable => ({ query: async () => Promise.reject(error) });
+  // pg's DatabaseError carries a severity next to the SQLSTATE; Node's network and TLS errors carry only a code
   const unreachable = [
     Object.assign(new Error("connect ECONNREFUSED 10.0.0.1:6543"), { code: "ECONNREFUSED" }),
     Object.assign(new Error("getaddrinfo ENOTFOUND aws-0-eu-central-1.pooler.supabase.com"), { code: "ENOTFOUND" }),
     Object.assign(new Error("self-signed certificate in certificate chain"), { code: "SELF_SIGNED_CERT_IN_CHAIN" }),
     new Error("Connection terminated due to connection timeout"),
-    Object.assign(new Error('password authentication failed for user "career_app"'), { code: "28P01" }),
-    Object.assign(new Error("sorry, too many clients already"), { code: "53300" }),
-    Object.assign(new Error("Tenant or user not found"), { code: "XX000" }),
+    Object.assign(new Error('password authentication failed for user "career_app"'), { code: "28P01", severity: "FATAL" }),
+    Object.assign(new Error("sorry, too many clients already"), { code: "53300", severity: "FATAL" }),
+    Object.assign(new Error("Tenant or user not found"), { code: "XX000", severity: "FATAL" }),
   ];
-  for (const error of unreachable) {
-    assert.ok(isUnreachable(error));
-    await assert.rejects(searchByVector(throwing(error), vec(1), 5), (e: Error) => {
-      assert.equal(e.message, DATABASE_UNREACHABLE_MESSAGE);
-      assert.ok(e.message.startsWith(KNOWLEDGE_BASE_UNREACHABLE));
-      assert.doesNotMatch(e.message, /career_app|pooler|6543|certificate/);
-      assert.equal(e.cause, error);
-      return true;
-    });
+  const logged = mock.method(console, "error", () => {});
+  try {
+    for (const error of unreachable) {
+      assert.ok(isUnreachable(error));
+      const before = logged.mock.callCount();
+      await assert.rejects(searchByVector(throwing(error), vec(1), 5), (e: Error) => {
+        assert.equal(e.message, DATABASE_UNREACHABLE_MESSAGE);
+        assert.ok(e.message.startsWith(KNOWLEDGE_BASE_UNREACHABLE));
+        assert.doesNotMatch(e.message, /career_app|pooler|6543|certificate/);
+        assert.equal(e.cause, error);
+        return true;
+      });
+      assert.equal(logged.mock.callCount(), before + 1);
+      const entry = JSON.parse(logged.mock.calls.at(-1)!.arguments[0] as string);
+      const code = (error as { code?: string }).code;
+      const sqlstate = (error as { severity?: string }).severity ? code : undefined;
+      assert.deepEqual(entry, { event: "knowledge_base_unreachable", store: "postgres", ...(sqlstate ? { sqlstate } : {}), ...(code ? { code } : {}), message: error.message });
+    }
+    const loggedBefore = logged.mock.callCount();
+    for (const code of ["42501", "42883", "22P02", "23505"]) {
+      const error = Object.assign(new Error(`sql error ${code}`), { code, severity: "ERROR" });
+      assert.ok(!isUnreachable(error));
+      await assert.rejects(searchByVector(throwing(error), vec(1), 5), (e: Error) => e === error);
+    }
+    assert.equal(logged.mock.callCount(), loggedBefore, "our own SQL errors are not logged as unreachable");
+  } finally {
+    logged.mock.restore();
   }
-  for (const code of ["42501", "42883", "22P02", "23505"]) {
-    const error = Object.assign(new Error(`sql error ${code}`), { code });
-    assert.ok(!isUnreachable(error));
-    await assert.rejects(searchByVector(throwing(error), vec(1), 5), (e: Error) => e === error);
+});
+
+test("the unreachable log line holds no password and no connection string", async () => {
+  const password = "s3cr%2Fet-Pa55";
+  const url = `postgresql://career_app.ref:${password}@aws-0-eu-central-1.pooler.supabase.com:6543/postgres`;
+  const saved = process.env.DATABASE_URL;
+  process.env.DATABASE_URL = url;
+  const logged = mock.method(console, "error", () => {});
+  try {
+    const errors = [
+      Object.assign(new Error(`could not connect to ${url}`), { code: "ECONNRESET" }),
+      Object.assign(new Error(`bad startup packet near s3cr/et-Pa55 and ${password}`), { code: "08P01", severity: "FATAL" }),
+      Object.assign(new AggregateError([new Error("connect ECONNREFUSED 10.0.0.1:6543"), new Error("connect ECONNREFUSED [::1]:6543")], ""), { code: "ECONNREFUSED" }),
+    ];
+    for (const error of errors) {
+      await assert.rejects(searchByVector({ query: async () => Promise.reject(error) }, vec(1), 5), (e: Error) => e.message === DATABASE_UNREACHABLE_MESSAGE);
+    }
+    const lines = logged.mock.calls.map((c) => c.arguments[0] as string);
+    assert.equal(lines.length, 3);
+    for (const line of lines) {
+      assert.doesNotMatch(line, /s3cr|Pa55|postgresql:\/\//);
+      assert.ok(JSON.parse(line).code);
+    }
+    assert.match(JSON.parse(lines[0]).message, /could not connect to \[url removed\]/);
+    assert.equal(JSON.parse(lines[1]).sqlstate, "08P01");
+    assert.match(JSON.parse(lines[1]).message, /near \[password removed\] and \[password removed\]/);
+    assert.equal(JSON.parse(lines[2]).message, "connect ECONNREFUSED 10.0.0.1:6543; connect ECONNREFUSED [::1]:6543");
+  } finally {
+    logged.mock.restore();
+    if (saved === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = saved;
   }
+  // a password given directly, and an error that is not an Error at all
+  assert.deepEqual(driverErrorDetails("plain failure hunter2", ["hunter2"]), { message: "plain failure [password removed]" });
 });
 
 // The same function against the real migration in PGlite, as career_app.

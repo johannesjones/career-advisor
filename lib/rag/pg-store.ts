@@ -49,8 +49,49 @@ export function isUnreachable(error: unknown): boolean {
 }
 
 // The message names no host, role or driver detail: it reaches the browser through the tool card. The driver's error
-// stays attached as `cause` for the server.
+// stays attached as `cause` and is logged on the server (logUnreachable).
 export const DATABASE_UNREACHABLE_MESSAGE = `${KNOWLEDGE_BASE_UNREACHABLE}: the database did not answer. Please try again in a minute.`;
+
+export type DriverErrorDetails = { sqlstate?: string; code?: string; message: string };
+
+// Passwords of the configured database URLs, raw and URL-decoded, so they can be removed from a log line.
+function configuredPasswords(): string[] {
+  const decode = (s: string) => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return s;
+    }
+  };
+  return ["DATABASE_URL", "INGEST_DATABASE_URL"].flatMap((name) => {
+    let password = "";
+    try {
+      password = new URL(process.env[name] ?? "").password;
+    } catch {
+      return [];
+    }
+    return password ? [password, decode(password)] : [];
+  });
+}
+
+// What the server log keeps of a driver error: the SQLSTATE (errors from Postgres or the pooler carry a severity), the
+// code (SQLSTATE or Node's, e.g. ECONNREFUSED) and the message. Any URL in the message is cut, and so is any password
+// of a configured database URL, so neither a password nor a connection string reaches the log.
+export function driverErrorDetails(error: unknown, passwords: string[] = configuredPasswords()): DriverErrorDetails {
+  const e = (error ?? {}) as { code?: unknown; severity?: unknown; message?: unknown; errors?: unknown };
+  const code = typeof e.code === "string" ? e.code : undefined;
+  const sqlstate = code && typeof e.severity === "string" && /^[0-9A-Z]{5}$/.test(code) ? code : undefined;
+  // Node reports a refused connection to several addresses as an AggregateError with an empty message.
+  const inner = Array.isArray(e.errors) ? e.errors.map((x) => (x as { message?: unknown })?.message).filter((m) => typeof m === "string" && m) : [];
+  let message = typeof e.message === "string" && e.message ? e.message : inner.join("; ") || String(error);
+  message = message.replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, "[url removed]");
+  for (const password of passwords) if (password) message = message.split(password).join("[password removed]");
+  return { ...(sqlstate ? { sqlstate } : {}), ...(code ? { code } : {}), message };
+}
+
+export function logUnreachable(error: unknown, log: (line: string) => void = (line) => console.error(line)): void {
+  log(JSON.stringify({ event: "knowledge_base_unreachable", store: "postgres", ...driverErrorDetails(error) }));
+}
 
 export async function searchByVector(db: Queryable, vector: readonly number[], k: number, filter?: MetadataFilter): Promise<SearchResult[]> {
   const params = [toVectorLiteral(vector), k, toFilterJson(filter)];
@@ -58,8 +99,9 @@ export async function searchByVector(db: Queryable, vector: readonly number[], k
   try {
     ({ rows } = await db.query(MATCH_CHUNKS_SQL, params));
   } catch (error) {
-    if (isUnreachable(error)) throw new Error(DATABASE_UNREACHABLE_MESSAGE, { cause: error });
-    throw error;
+    if (!isUnreachable(error)) throw error;
+    logUnreachable(error);
+    throw new Error(DATABASE_UNREACHABLE_MESSAGE, { cause: error });
   }
   return (rows as MatchRow[]).map(toSearchResult);
 }

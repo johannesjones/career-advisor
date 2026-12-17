@@ -570,3 +570,49 @@ Written before any "after" run. The "before" data are in `data/eval/results/stor
   - **Also unchanged:** the paraphrase prompt and the default models. The later changes to `query-translation.ts` (`a2aa07d`) add only the fallback when generation fails.
   - **The confirmation run** (`IMPLEMENTATION_PLAN.md:142`) had q03's first hit at rank 3 and q04's at rank 2: (6 + 1/4 + 1/3 + 1/2) / 9 = 0.787. Today's "before" runs have both at rank 1: (8 + 1/4) / 9 = 0.917. Phase 2a's 0.83–0.85 lie in between.
   - **The cause is the generated paraphrases,** which vary between runs and over time. Today's "after" runs (0.84 and 0.81) show the same spread. The docs are updated in step 7.
+
+## Step 3: decision (2026-12-17)
+
+**FAIL by the pre-set rule. Accepted by Johannes on 2026-12-17.** The criteria and the results above stay as they were written.
+
+**Why it was accepted**
+- **The cause is q05 alone,** and the cause is query generation. Every failure comes from q05 in runs whose generated paraphrases matched neither "before" run. Where a query's wording was the same, both stores ranked the expected chunk `p37-c0` identically (see "Step 3: results").
+- **The set-level rule could not work as written.** It took its spread from two "before" runs that happened to generate the same q05 queries, so the spread was zero.
+- **The replay below shows the stores agree** on every multi-mode question once query generation and query embedding are held fixed.
+
+**Multi-mode store check on identical vectors (the replay, `npm run eval:replay-multi`)**
+- **What it does:** the counterpart of the single-mode store check.
+  - It takes the generated queries saved in all eight multi-run files (before and after, main and held-out).
+  - It embeds each distinct query text once: 95 texts. The vectors are saved in `data/eval/results/store-parity/multi-replay.vectors.json`, so a rerun is free.
+  - It runs the eval's own multi-mode path, `multiQueryRetrieve`, with query generation replaced by the saved queries. Everything else is unchanged: same filters, 10 chunks per query, RRF k = 60, top 5.
+  - It runs once against Postgres (as `career_app`, through `rag.match_chunks`) and once against Chroma, with the same vectors.
+  - It also compares each store's top-10 list per query with the exact ranking, using the step 2 limits.
+- **Pass rule (yours):** identical fused ids in identical order for every question in every run. Ties are allowed only within the step 2 limits.
+- **Result: PASS.**
+  - **Fused results:** 60 of 60 questions have identical fused ids in identical order, and identical RRF scores.
+  - **Per-query lists:** all 240 top-10 lists are identical in both stores, and both match the exact ranking. No list needed the tie allowance.
+  - **Distances:** the largest Postgres–Chroma gap is 9.7e-7.
+  - **Saved result:** `data/eval/results/store-parity/multi-replay.json`.
+- **q05 in the replay,** rank of `p37-c0`, the same in both stores in every run:
+
+  | Run | Fused | Q0 | Q1 | Q2 | Q3 |
+  | --- | --- | --- | --- | --- | --- |
+  | before 1 | 1 | 4 | 6 | 1 | 3 |
+  | before 2 | 1 | 4 | 6 | 1 | 3 |
+  | after 1 | 3 | 4 | 6 | 10 | 4 |
+  | after 2 | – | 4 | – | 1 | 1 |
+
+  With the "after" runs' own queries, Chroma loses `p37-c0` in exactly the same way Postgres did. The drop follows the paraphrases, not the store.
+- **Reported, not judged:** 59 of 60 replayed questions return the same fused ids as their saved run, although the saved runs embedded their queries themselves. The one exception is q04 in "before" run 1: the replay has `p37-c1` and `p37-c2` in the order of "before" run 2. The two "before" runs used identical q04 queries, so they share one vector each in the replay. This confirms that the q04 case (step 3 criteria) was embedding noise between calls, not the store.
+- **Cost:** $0.00003856 for the embedding calls (OpenRouter usage from $12.688093895 to $12.688132455, the same in two readings two minutes apart). One more replay run from the saved vectors cost nothing.
+
+**Database errors are now logged on the server** (`lib/rag/pg-store.ts`). Every error mapped to "knowledge base unreachable" writes one JSON line with `console.error`.
+- **Fields:** `{"event":"knowledge_base_unreachable","store":"postgres","sqlstate":…,"code":…,"message":…}`.
+  - `sqlstate` is set for errors from Postgres or the pooler, which carry a severity.
+  - `code` is the SQLSTATE or Node's code, e.g. `ECONNREFUSED`.
+  - For a refused connection to several addresses (an `AggregateError` with an empty message), `message` joins the inner messages.
+- **Nothing secret in the line:** any URL in the message is replaced by `[url removed]`, and the password of `DATABASE_URL` or `INGEST_DATABASE_URL`, raw or URL-decoded, by `[password removed]`.
+- **SQL errors are not logged here:** errors in classes 22, 23 and 42 are passed through unchanged, as before.
+- **Tests:** each of the 7 unreachable kinds logs exactly one line with its code and message, and the SQL errors log none. A second test checks that a full connection string, the raw and decoded password, and an `AggregateError` produce lines without the password or `postgresql://`.
+
+**Note for step 7:** the README and `docs/EVALUATION.md` give multi-mode figures as a range over several runs, with the number of runs stated, e.g. "MRR 0.81–0.92 over 6 runs". A single run is not representative: q05 alone moves MRR by up to 0.11 between runs. The runs behind the range are listed in `docs/EVALUATION.md`. Any new multi runs for this are paid and need your OK.
