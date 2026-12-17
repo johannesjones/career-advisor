@@ -616,3 +616,45 @@ Written before any "after" run. The "before" data are in `data/eval/results/stor
 - **Tests:** each of the 7 unreachable kinds logs exactly one line with its code and message, and the SQL errors log none. A second test checks that a full connection string, the raw and decoded password, and an `AggregateError` produce lines without the password or `postgresql://`.
 
 **Note for step 7:** the README and `docs/EVALUATION.md` give multi-mode figures as a range over several runs, with the number of runs stated, e.g. "MRR 0.81–0.92 over 6 runs". A single run is not representative: q05 alone moves MRR by up to 0.11 between runs. The runs behind the range are listed in `docs/EVALUATION.md`. Any new multi runs for this are paid and need your OK.
+
+## Step 4: results so far (2026-12-17)
+
+Done up to the point before anything changes the remote database. The real re-ingest (paid, and a write to Supabase) waits for your OK.
+
+**What changed in the code**
+- **`scripts/ingest.ts`** writes to Postgres only. The chunking (pages, sections, profile rewrite, cleaning, splitter, ids, context header) is unchanged.
+  - **`--dry-run` (free):** loads and splits the PDF and prints the stats and samples as before. It then reads the active version as `career_app` (`DATABASE_URL`) and compares the document (report, year, PDF SHA-256, embedding model) and every chunk (id, text, page, section, subsection, profile) with what it would write. `career_app` has only `select` on `rag.*`, so the dry run cannot write even by mistake.
+  - **Without flags (paid):**
+    1. It embeds all chunks first, in batches of 100, so a failed embedding call writes nothing.
+    2. Then, in one transaction as `postgres` (`INGEST_DATABASE_URL`): it locks the file's rows; refuses if an unfinished `loading` version exists; inserts the next version as `loading` with the PDF's SHA-256; inserts the chunks in batches of 50; calls `rag.activate_document`; and deletes the retired version with its chunks.
+    3. After the commit it reads everything back: the new version must be the active one, and ids, text, metadata and every vector (at float32) must match.
+  - **Removed:** the `lsof` check for a single Chroma server, and `--reset`. A new version replaces the old one, so a reset is not needed; `--reset` now fails as an unknown option.
+- **`lib/rag/ingest-store.ts`** (new): `writeVersion`, `readActiveVersion`, `compareChunks`. They take any pg-style client, so tests pass PGlite or a fake.
+  - **`writeVersion` checks its input before it opens a transaction:** chunks present, one vector per chunk, unique ids, every chunk from the same document, 1536 finite values, a valid SHA-256.
+- **`lib/rag/vectorstore.ts`:** `addDocuments`, `countDocuments` and `deleteCollection` (Chroma writes) are removed with their last caller, and the header comment is updated. The Chroma search stays until step 7.
+
+**Tests:** 146 pass, 6 of them new (`lib/rag/__tests__/ingest-store.test.ts`).
+- **Comparing chunks:** `compareChunks` finds identical, changed, new and dropped chunks.
+- **With a fake client:**
+  - the statement order (begin, lock, new row, chunk batches, activate, delete retired, commit);
+  - rollback on a failed insert;
+  - refusal of an unfinished version;
+  - seven kinds of bad input rejected before any statement.
+- **In PGlite, against the migration:**
+  - version 1, then version 2: only version 2 is left, active with its 3 chunks, and search returns its text;
+  - a third version that fails inside the transaction leaves version 2 unchanged, with no `loading` row behind;
+  - `readActiveVersion` works as `career_app`, and `writeVersion` as `career_app` fails with "permission denied".
+
+**Dry run against the project** (`npm run ingest -- --dry-run`, free, read only):
+- 290 PDF pages, pages 4–221 ingested, 895 chunks, 55 profiles, 770 profile value lines rewritten.
+- **Document:** identical. The PDF's SHA-256 `f25987c0…1271` equals the stored one and `data/SOURCES.md`, and the embedding model is the same.
+- **Chunks:** 895 of 895 identical in id, text, page, section, subsection and profile. None changed, new or dropped.
+- An ingest would write version 2 with the same chunks and new embeddings.
+
+**Estimate for the real re-ingest** (not run)
+- **Tokens:** 201,526, counted offline with `cl100k_base` over the 895 stored chunk texts.
+- **Price:** $0.02 per million tokens. OpenRouter charged exactly that for the 95 replay texts today: 1,928 tokens for $0.00003856.
+- **Expected cost:** about **$0.0040**. One write transaction of 895 rows as `postgres`; version 1 is deleted when version 2 becomes active.
+- **What it would show:** the write path against Supabase itself (session pooler, transaction, activation, read-back). Searches should behave the same, with one difference: new embeddings can differ from the copied ones in the last digits, as the query embeddings did (step 3). Single-mode eval results may therefore swap near-ties. A store-level parity run (`npm run db:parity`) afterwards would compare against Chroma's old vectors and is no longer meaningful; the read-back replaces it.
+
+**For step 7 (docs):** `README.md:25` and `docs/SETUP.md:7, 31, 38` still describe the Chroma ingest (`npm run chroma` first, `lsof`, `--reset`). `--dry-run` now needs `DATABASE_URL`.

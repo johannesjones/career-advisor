@@ -1,5 +1,6 @@
-// Minimal Chroma helper (replaces the deprecated @langchain/community Chroma store).
-// We embed texts ourselves via OpenRouter and pass vectors to Chroma, so Chroma never embeds.
+// Search over the configured store: Postgres (default, lib/rag/pg-store.ts) or Chroma (VECTOR_STORE=chroma, until
+// step 7 of docs/SUPABASE_PLAN.md removes it). Queries are embedded here via OpenRouter; neither store embeds.
+// Writing chunks is scripts/ingest.ts with lib/rag/ingest-store.ts (Postgres only).
 import { ChromaClient, ChromaConnectionError, type Collection, type Where } from "chromadb";
 import { Document } from "@langchain/core/documents";
 import { config, getVectorStore } from "@/lib/config";
@@ -46,52 +47,12 @@ export function getCollection(name: string = config.collectionName): Promise<Col
   );
 }
 
-export async function countDocuments(collectionName?: string): Promise<number> {
-  const collection = await getCollection(collectionName);
-  return collection.count();
-}
-
-export async function deleteCollection(name: string = config.collectionName): Promise<void> {
-  const existing = await withConnectionHint(() => getClient().listCollections());
-  if (existing.some((c) => c.name === name)) await getClient().deleteCollection({ name });
-}
-
-// Chroma metadata values must not be undefined, so optional fields are dropped.
-function toChromaMetadata(metadata: ChunkMetadata): Record<string, string | number> {
-  return Object.fromEntries(Object.entries(metadata).filter(([, v]) => v !== undefined));
-}
-
 export function toWhere(filter?: MetadataFilter): Where | undefined {
   const clauses = Object.entries(filter ?? {})
     .filter(([, v]) => v !== undefined)
     .map(([k, v]) => ({ [k]: v }) as Where);
   if (clauses.length === 0) return undefined;
   return clauses.length === 1 ? clauses[0] : { $and: clauses };
-}
-
-export async function addDocuments(
-  docs: Document<ChunkMetadata>[],
-  ids: string[],
-  options: { batchSize?: number; collectionName?: string; onProgress?: (done: number, total: number) => void } = {},
-): Promise<void> {
-  if (docs.length !== ids.length) throw new Error("docs and ids must have the same length");
-  const { batchSize = 100, collectionName, onProgress } = options;
-  const collection = await getCollection(collectionName);
-  const embeddings = getEmbeddings();
-
-  for (let start = 0; start < docs.length; start += batchSize) {
-    const batch = docs.slice(start, start + batchSize);
-    const texts = batch.map((d) => d.pageContent);
-    const vectors = await embeddings.embedDocuments(texts);
-    // upsert with deterministic ids makes re-running the ingestion idempotent
-    await collection.upsert({
-      ids: ids.slice(start, start + batchSize),
-      embeddings: vectors,
-      documents: texts,
-      metadatas: batch.map((d) => toChromaMetadata(d.metadata)),
-    });
-    onProgress?.(Math.min(start + batchSize, docs.length), docs.length);
-  }
 }
 
 export async function similaritySearch(
