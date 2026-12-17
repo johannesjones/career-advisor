@@ -684,3 +684,47 @@ Written before the real re-ingest. The run uses the committed code (`cd83e01`). 
   - **Tests:** the PGlite test of `writeVersion` covers this replacement.
   - **Free checks:** `npm run db:copy-chroma -- --dry-run` reads Chroma's 895 chunks and passes its checks. The write itself is not run.
 - **Rollback command:** `npm run db:copy-chroma` (Chroma must be running). Free: no embedding call.
+
+## Step 4: re-ingest results (2026-12-17)
+
+**Verdict by the checks fixed before the run: PASS.** The pre-run commit is `de448f7`; the run used the ingest from `cd83e01`. The full report is `data/eval/results/store-parity/reingest-check.json`. The rollback was not needed.
+
+**The run** (`npm run ingest`, once, 12:46–12:47 CET)
+- **Chunking:** 895 chunks from pages 4–221, the same stats as the dry run. The PDF's SHA-256 is `f25987c0…1271`.
+- **Embedding:** done in 9 batches before any write.
+- **The write:** one transaction as `postgres` through `INGEST_DATABASE_URL`. "Activated version 2 (id 2), replacing version 1; deleted document rows: 1."
+- **The script's own read-back:** 895 chunks identical in id, text and metadata; 0 vectors differing from what was embedded.
+
+**Expected (judged): PASS**
+- Only version 2 exists, it is active, and `chunk_count` is 895.
+- Against Chroma (= version 1): 895 of 895 chunks are identical in id, text, page, section, subsection and profile.
+
+**Old vector (Chroma) against the new one (Postgres), reported**
+- **Summary:** median cosine distance 1.6e-15 (that is, none), 90th percentile 1.9e-6, maximum 4.2e-3 (`wef-fojr-2025-p60-c0`).
+- **Distribution:**
+
+  | Distance | Chunks |
+  | --- | --- |
+  | exactly 0 | 137 |
+  | ≤ 1e-6 | 626 |
+  | ≤ 1e-5 | 95 |
+  | ≤ 1e-4 | 31 |
+  | ≤ 1e-3 | 3 |
+  | > 1e-3 | 3 |
+
+- **Reading:** the embedding service returns the same vector for the same text in most cases, up to float32 rounding. A few chunks move by up to 4e-3, more than the call-to-call noise measured on short queries (9.0e-4).
+
+**Single mode on the saved step 3 query vectors (judged): PASS**
+- All 15 questions (10 main, 5 held-out) have identical pages and identical ids in identical order. So the metrics are identical too: main recall@5 70%, precision@5 53%, hit rate 100%, MRR 0.83; held-out 75% / 68% / 100% / 0.87.
+- No question needed the 1e-3 id allowance.
+- The largest distance shift of one chunk within one question is 2.6e-4 (q02).
+
+**Cost** (OpenRouter, the key's usage endpoint)
+- **The re-ingest:** $0.00374074, from $12.688132455 to $12.691873195. Unchanged one and two minutes after the run, the same in two readings a minute apart.
+- **Against the estimate:** below the $0.0040 estimate. At $0.02 per million that is 187,037 tokens, against 201,526 counted offline with `cl100k_base`; the provider counts the chunk texts with fewer tokens than my offline count.
+- **The step 4 total so far:** $0.00374074. The replay embeddings in the step 3 addendum ($0.00003856) are counted there.
+
+**State after step 4**
+- Postgres holds version 2, made by the new ingest.
+- Chroma still holds the old vectors and stays up until you stop it. It is the rollback source (`npm run db:copy-chroma`).
+- `npm run db:parity` (step 2) now compares against vectors that differ by up to 4.2e-3, so it would report differences that come from the re-embedding, not the store. Step 7 removes it with Chroma.
