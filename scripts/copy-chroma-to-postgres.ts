@@ -2,16 +2,18 @@
 // No embedding call, no cost: the vectors are copied as they are.
 //   npm run chroma                          (exactly one server, collection already ingested)
 //   npm run db:copy-chroma -- --dry-run     reads and checks Chroma only, writes nothing
-//   npm run db:copy-chroma                  copies once, as role postgres (INGEST_DATABASE_URL)
-// Everything is written in one transaction: a document row, its chunks, then rag.activate_document. A failure leaves
-// nothing behind. It refuses if the source file already has a row, so it cannot copy twice. After the commit it reads
-// every vector back and compares it value by value with Chroma's.
+//   npm run db:copy-chroma                  copies, as role postgres (INGEST_DATABASE_URL)
+// Writes through writeVersion (lib/rag/ingest-store.ts), as the ingest does: the copy becomes the next version of the
+// file in one transaction and replaces the active one, which is deleted. A failure leaves nothing behind. This is also
+// the rollback path after a re-ingest: it restores Chroma's chunks and vectors as a new version. After the commit it
+// reads every vector back and compares it value by value with Chroma's.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { config } from "@/lib/config";
-import { createScriptPool, EMBEDDING_DIMENSIONS, toVectorLiteral } from "@/lib/db";
+import { createScriptPool, EMBEDDING_DIMENSIONS } from "@/lib/db";
+import { writeVersion } from "@/lib/rag/ingest-store";
 import { readAllChunks, type StoredChunk } from "@/lib/rag/vectorstore";
 import { norm } from "@/lib/rag/parity";
 
@@ -77,32 +79,12 @@ async function main() {
   const client = await pool.connect();
   let documentId: number;
   try {
-    await client.query("begin");
-    const existing = await client.query("select id, version, status from rag.source_documents where source_file = $1", [source]);
-    if (existing.rows.length) fail(`rag.source_documents already has ${existing.rows.length} row(s) for ${source}: ${JSON.stringify(existing.rows)}.`);
-    const inserted = await client.query<{ id: string }>(
-      `insert into rag.source_documents (source_file, report, year, version, checksum_sha256, embedding_model, embedding_dimensions, note)
-       values ($1, $2, $3, 1, $4, $5, $6, $7) returning id`,
-      [source, report, year, checksum, config.embeddingModel, EMBEDDING_DIMENSIONS, `copied from Chroma collection ${config.collectionName}`],
-    );
-    documentId = Number(inserted.rows[0].id);
-    for (let start = 0; start < chunks.length; start += BATCH) {
-      const batch = chunks.slice(start, start + BATCH);
-      const params: unknown[] = [];
-      const rows = batch.map((c) => {
-        params.push(documentId, c.id, c.content, toVectorLiteral(c.embedding), c.metadata.page, c.metadata.section ?? null, c.metadata.subsection ?? null, c.metadata.profile ?? null);
-        const n = params.length - 8;
-        return `($${n + 1}, $${n + 2}, $${n + 3}, $${n + 4}, $${n + 5}, $${n + 6}, $${n + 7}, $${n + 8})`;
-      });
-      await client.query(`insert into rag.chunks (document_id, chunk_id, content, embedding, page, section, subsection, profile) values ${rows.join(", ")}`, params);
-      process.stdout.write(`\r  inserted ${Math.min(start + BATCH, chunks.length)}/${chunks.length}`);
-    }
+    const info = { sourceFile: source, report, year, checksumSha256: checksum, embeddingModel: config.embeddingModel, note: `copied from Chroma collection ${config.collectionName}` };
+    const planned = chunks.map((c) => ({ id: c.id, content: c.content, metadata: c.metadata }));
+    const result = await writeVersion(client, info, planned, chunks.map((c) => c.embedding), { batchSize: BATCH, onProgress: (done, total) => process.stdout.write(`\r  inserted ${done}/${total}`) });
     process.stdout.write("\n");
-    await client.query("select rag.activate_document($1)", [documentId]);
-    await client.query("commit");
-  } catch (error) {
-    await client.query("rollback").catch(() => undefined);
-    throw error;
+    documentId = result.documentId;
+    console.log(`Activated version ${result.version}${result.previousVersion ? `, replacing version ${result.previousVersion}` : ""}; deleted document rows: ${result.deletedDocumentIds.join(", ") || "none"}.`);
   } finally {
     client.release();
   }

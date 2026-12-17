@@ -658,3 +658,29 @@ Done up to the point before anything changes the remote database. The real re-in
 - **What it would show:** the write path against Supabase itself (session pooler, transaction, activation, read-back). Searches should behave the same, with one difference: new embeddings can differ from the copied ones in the last digits, as the query embeddings did (step 3). Single-mode eval results may therefore swap near-ties. A store-level parity run (`npm run db:parity`) afterwards would compare against Chroma's old vectors and is no longer meaningful; the read-back replaces it.
 
 **For step 7 (docs):** `README.md:25` and `docs/SETUP.md:7, 31, 38` still describe the Chroma ingest (`npm run chroma` first, `lsof`, `--reset`). `--dry-run` now needs `DATABASE_URL`.
+
+## Step 4: checks for the re-ingest, fixed before the run (2026-12-17, 12:44 CET)
+
+Written before the real re-ingest. The run uses the committed code (`cd83e01`). The checks are `npm run db:check-reingest` (`scripts/check-reingest.ts`, free: it reads Chroma and Postgres as `career_app`).
+
+**Expected (judged)**
+- Chunk ids, texts and metadata identical to version 1. Version 1 was copied from Chroma and read back value by value in step 2, so the script compares with Chroma.
+- Version 2 is active, version 1 is gone (no other row for the file), and `chunk_count` is 895.
+
+**Reported, not judged:** per chunk, the cosine distance between the old vector (Chroma) and the new one (Postgres): median and maximum, plus the 90th percentile.
+
+**Single mode (judged, free):** the saved query vectors from step 3 (`after-postgres-single-*.vectors.json`) go to Postgres after the re-ingest. The results are compared with the step 3 single-mode results (`after-postgres-single-*.json`).
+- **Pass:** identical pages and metrics per question.
+- **Ids** may differ only where the distances lie within 1e-3 of each other, the measured noise. For a position whose id changed, the gap is between the new chunk's distance now and the old chunk's distance in step 3.
+
+**Dry check of the script on version 1, before the run:** PASS.
+- 895 chunks identical, every vector distance exactly 0.
+- All 15 questions have identical pages and ids, and no distance shifted.
+
+**Rollback path: checked by reading the code. It did not work, and is fixed (not committed yet).**
+- **The problem:** `scripts/copy-chroma-to-postgres.ts` refused whenever the file had any row in `rag.source_documents`. It would have refused with version 2 present, and also today with version 1.
+- **The fix:** it now writes through `writeVersion`, the same tested path as the ingest (12 lines in, 30 out). The copy becomes the next version and replaces the active one in one transaction, with the same read-back as before.
+  - **What a rollback would look like:** version 3 with Chroma's chunks and vectors, the same content as version 1 under a new number.
+  - **Tests:** the PGlite test of `writeVersion` covers this replacement.
+  - **Free checks:** `npm run db:copy-chroma -- --dry-run` reads Chroma's 895 chunks and passes its checks. The write itself is not run.
+- **Rollback command:** `npm run db:copy-chroma` (Chroma must be running). Free: no embedding call.

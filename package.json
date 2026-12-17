@@ -24,6 +24,7 @@
     "db:parity": "tsx --env-file=.env.local scripts/check-store-parity.ts",
     "eval:compare-stores": "tsx --env-file=.env.local scripts/compare-store-runs.ts",
     "eval:replay-multi": "tsx --env-file=.env.local scripts/replay-multi-stores.ts",
+    "db:check-reingest": "tsx --env-file=.env.local scripts/check-reingest.ts",
     "test": "tsx --test \"lib/**/*.test.ts\" \"app/**/*.test.ts\""
   },
   "dependencies": {
