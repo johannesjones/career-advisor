@@ -1058,3 +1058,91 @@ No paid call, no `db push`, nothing written to Supabase.
 - `npm run db:thread`: `list`, `rows`, `expire`, `delete`, `resume-check`, as postgres. It prints counts and timestamps, never message text.
 
 **Not done here:** step 6 (the rate limit in Postgres), and the docs (README, ARCHITECTURE, SETUP, `IMPLEMENTATION_PLAN.md`), which are step 7.
+
+## Step 6, part 1: rate limit in Postgres, code and migrations, before any change to the remote database (2026-12-18)
+
+No paid call, no `db push`, nothing written to Supabase.
+
+**1. Migration `20261218130000_rate_limit.sql`**
+- **`app.rate_limit_hits`:**
+  - Columns: `key_hash text not null`, `hit_at timestamptz not null default clock_timestamp()`. Index on `(key_hash, hit_at)`.
+  - A check constraint allows only 64 lowercase hex characters in `key_hash`, so the table cannot hold an IP address or any plain value, even by mistake.
+  - RLS on, no policy. Everything revoked from `public`, `anon`, `authenticated`, `service_role` and `career_app`.
+- **`app.check_rate_limit(p_key_hash text, p_limit integer, p_window interval)`** returns `(allowed, retry_after_seconds)`. It is `security definer` with an empty `search_path` (A5).
+  1. It checks its inputs: the key must be a hex HMAC, the limit between 1 and 1000, the window longer than 0 and at most an hour. The error messages name no value.
+  2. It takes `pg_advisory_xact_lock(hashtextextended(key_hash, 0))` and only then reads the clock.
+  3. It deletes that key's hits that are older than the window, and counts the rest.
+  4. If the count is below the limit, it records the hit and returns `(true, 0)`. Otherwise it returns `false` and the seconds until the oldest hit leaves the window, at least 1. A refused request is not recorded.
+
+  This is the same rule as the in-memory limiter, which stays for tests and `eval:injection`.
+- **`app.purge_old_rate_limit_hits()`:** deletes every hit older than an hour and returns the count. It runs as the caller, with an empty `search_path`.
+- **Grants:**
+  - `career_app` gets `usage` on schema `app` and `execute` on `check_rate_limit`, and nothing else: no table privilege and no cleanup.
+  - `execute` on both functions is revoked from `public` and the API roles before the grant.
+
+**2. Cleanup: a separate pg_cron job, in the new migration `20261218130100_rate_limit_cron.sql`.**
+- The job is `app-purge-old-rate-limit-hits`, every 15 minutes, as `postgres`.
+- **Why not inside `agent_state.purge_expired_threads`:** that function is already applied on the project, and `career_app` may execute it (the app-side sweep). Folding the rate limit into it would mean replacing an applied function and giving `career_app` a way to delete rate-limit rows.
+- **Why one hour is safe:** the window is at most an hour (the function refuses anything longer), so the cleanup never deletes a hit that still counts.
+- **No migration that is already applied was changed.**
+
+**3. App** (`lib/api/rate-limit.ts`, `app/api/chat/route.ts`, `lib/api/chat.ts`)
+- **`RateLimiter.check` is async now.** `createRateLimiter` (in memory) keeps its rule; `createPostgresRateLimiter(db, { secret })` calls `app.check_rate_limit` with 20 per 60 seconds (`RATE_LIMIT`).
+- **The key** is `HMAC-SHA256(RATE_LIMIT_SECRET, ip)` in hex. The IP goes from the request to the HMAC and nowhere else. It is not in the query parameters, the table or any log line; tests check all three.
+- **The route** creates the Postgres limiter on the first request, so `next build` needs no database URL or secret.
+- **A4, fail closed.** The limiter runs first in POST and DELETE, before the body is read. If it cannot decide, the request ends there: nothing reaches `beforeTurn`, the model, or `resetThread`.
+  - **Unreachable or timed out** (no answer within 5 seconds, a network error, or a pooler or connection SQLSTATE): 503 `service_unavailable`, "The service is temporarily unavailable. Please try again in a minute." Logged as `rate_limit_check` with code `service_unavailable`, and on the server as `rate_limit_unreachable` with the driver's code and message (no URL, no password).
+  - **The query failed** (for example, the function does not exist yet): 500 `internal_error`, logged as `rate_limit_failed` with the SQLSTATE. A4 names only the unreachable case; this one is refused too.
+- **`RATE_LIMIT_SECRET`:** the server does not start without it, through the same path as the tracing check.
+  - `lib/security/server-config.ts` checks tracing first, then the secret. `tracing-node.ts` was renamed to `server-config-node.ts`, and `tracing.test.ts` to `server-config.test.ts`.
+  - The secret must have at least 32 characters, which the plan did not say. A short secret would let anyone with the table recover the IPv4 addresses by trying all of them.
+  - The message names the variable and says how to make one (`openssl rand -hex 32`). It never shows the value or its length.
+  - **Checked with `next start`:** with the variable empty, the server printed "The server does not start. RATE_LIMIT_SECRET is not set. …" and exited with code 1, and nothing was listening.
+- **`.env.example`:** `RATE_LIMIT_SECRET=` with an empty value.
+- **`docs/LIMITATIONS.md`:** the in-memory rate limit entry is replaced. Conversations and the rate limit are in Postgres; without the database the chat refuses requests. The entry also names the `X-Forwarded-For` limitation for the hosting package.
+
+**4. Tests** (PGlite and fakes, offline; `lib/__tests__/sql-rate-limit.test.ts`, `lib/api/__tests__/rate-limit.test.ts`, `lib/api/__tests__/chat.test.ts`, `lib/security/__tests__/server-config.test.ts`)
+- **Limit:** 20 allowed and the 21st refused with a retry-after of 59–60 seconds. The refused request is not recorded, and another key is unaffected.
+- **Window:**
+  - With 20 hits 45 seconds old, the check is refused with a retry-after of exactly 15.
+  - Once those hits are 65 seconds old, the check is allowed, and the 20 old rows are deleted.
+  - A mix of old and recent hits leaves exactly one slot, and the window is a parameter.
+- **Parallel requests from one key:**
+  - Twelve calls at once through the app's limiter as `career_app`, with a limit of 5: exactly 5 allowed. The table then holds 5 rows, all under the HMAC.
+  - **Limitation:** PGlite has one connection, so these calls run one after another. What separates two connections on the project is the lock, so the test also checks it: inside a transaction, `pg_locks` shows the advisory lock on the key's hash, held after the function returns and gone after commit.
+  - Real concurrency can only be shown on the project (part 2).
+- **Inputs:** an IP or an uppercase key, a limit of 0, and windows of 0 or 2 hours are refused. Inserting an IP straight into the table violates the check constraint.
+- **Privileges:**
+  - `career_app`: no table privilege (all seven checked), `execute` on `check_rate_limit` only, `usage` but no `create`, RLS on with no policy. Reading, inserting, deleting, calling the cleanup and creating a table all fail.
+  - `anon`, `authenticated`, `service_role`: nothing.
+  - The step 1 checks now cover the two new functions (`search_path`, no `execute` for `public` or the API roles) and the new table (RLS).
+- **Cleanup:** hits older than an hour, of every key, are deleted; newer ones stay. The cron file schedules the job, PGlite skips it, and both new files sort after every applied migration.
+- **Adapter and handler without a database:**
+  - The SQL and parameters the limiter sends.
+  - Unreachable, too-many-connections and timeout errors mean unavailable; a missing function or an empty answer means failed.
+  - No IP or key in the log.
+  - 503 and 500 from POST and DELETE, with nothing reaching the agent or the store.
+  - The secret rules, and `register()` exiting with code 1 without the secret.
+- **Gate:** lint, typecheck, 179/179 tests, and the build (second run, the known Next.js notice). The build warning "Dynamic filesystem access causes tracing of the whole project" on `app/api/chat/route.ts` was there before.
+
+**Until part 2's `db push`, the chat on this branch refuses every request.** `app.check_rate_limit` does not exist on the project yet, so POST and DELETE answer 500 `internal_error`. The server does not start at all without `RATE_LIMIT_SECRET`.
+
+**What `npx supabase@3.4.0 db push --remote` would apply** (the project has `20261212120000`, `20261218120000` and `20261218120100`):
+1. **`20261218130000_rate_limit.sql`:**
+   - `usage` on schema `app` for `career_app`;
+   - `app.rate_limit_hits` with its check constraint and index;
+   - RLS on, no policy, and the revokes for `public`, the API roles and `career_app`;
+   - `app.check_rate_limit` and `app.purge_old_rate_limit_hits`, with their revokes and the one grant to `career_app`.
+2. **`20261218130100_rate_limit_cron.sql`:** `create extension if not exists pg_cron` (already installed, so nothing happens) and one job, `app-purge-old-rate-limit-hits`, every 15 minutes.
+
+**Part 2, after your `db push`, proposed:**
+- **Free checks on the project:**
+  - the migration history;
+  - the privileges of `career_app` and the API roles, against the same lists as the PGlite test (`lib/api/rate-limit-access.ts`);
+  - RLS;
+  - the cron job, and its first successful run.
+- **21 quick requests:**
+  - **How none reaches the model:** they are POSTs whose body fails validation. The limiter runs before the body is read, so the first 20 pass the limiter and end in 400 `invalid_request`, and the 21st gets 429. No request reaches `beforeTurn` or the model.
+  - **Sent all at once, not one after another,** so the advisory lock is tested with real parallel connections.
+  - **After a server restart,** one more request gets 429.
+  - **Checks:** the server log has no `chat_turn`, OpenRouter usage is unchanged, and the table holds 20 rows under one 64-character key.

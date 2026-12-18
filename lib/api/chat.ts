@@ -4,12 +4,16 @@
 // The résumé is never part of the message the conversation stores; see composeMessage.
 import { z } from "zod";
 import { CONVERSATION_STORE_UNREACHABLE, KNOWLEDGE_BASE_UNREACHABLE, type AgentEvent, type ErrorEvent, type TurnResult, type WireEvent } from "@/lib/contract";
-import type { RateLimiter } from "@/lib/api/rate-limit";
+import { RateLimitUnavailableError, type RateLimiter } from "@/lib/api/rate-limit";
 import { checkInput, REJECTION_MESSAGE } from "@/lib/security/input-guard";
 
 export const MAX_MESSAGE_CHARS = 2000;
 export const MAX_RESUME_CHARS = 8000;
 const MAX_BODY_CHARS = 20_000;
+
+// Annex A4 of docs/SUPABASE_PLAN.md: the rate limit fails closed. If its database cannot be reached, POST and DELETE
+// answer 503 with this text and nothing reaches the model or the conversation store.
+export const SERVICE_UNAVAILABLE_MESSAGE = "The service is temporarily unavailable. Please try again in a minute.";
 
 export const chatRequestSchema = z
   .object({
@@ -83,8 +87,23 @@ function usageLog(result: TurnResult) {
 export function createChatHandlers(deps: ChatDeps) {
   const log = deps.log ?? ((entry) => console.info(JSON.stringify(entry)));
 
-  function rateLimited(request: Request): Response | undefined {
-    const { allowed, retryAfterSeconds } = deps.limiter.check(clientKey(request));
+  // Runs first in POST and DELETE: a refused or failed check returns before the body is read, so nothing reaches the
+  // model or the conversation store. The IP is passed to the limiter only; it is never logged.
+  async function rateLimited(request: Request): Promise<Response | undefined> {
+    let result: { allowed: boolean; retryAfterSeconds: number };
+    try {
+      result = await deps.limiter.check(clientKey(request));
+    } catch (error) {
+      if (error instanceof RateLimitUnavailableError && error.unreachable) {
+        log({ event: "rate_limit_check", status: "error", code: "service_unavailable" });
+        return json({ error: { code: "service_unavailable", message: SERVICE_UNAVAILABLE_MESSAGE } }, 503);
+      }
+      // a failed query (e.g. the migration is missing) or a configuration error: refused as well
+      const described = describeError(error);
+      log({ event: "rate_limit_check", status: "error", code: described.code });
+      return json({ error: described }, 500);
+    }
+    const { allowed, retryAfterSeconds } = result;
     if (allowed) return undefined;
     log({ event: "rate_limited", retryAfterSeconds });
     return json(
@@ -95,7 +114,7 @@ export function createChatHandlers(deps: ChatDeps) {
   }
 
   async function POST(request: Request): Promise<Response> {
-    const limited = rateLimited(request);
+    const limited = await rateLimited(request);
     if (limited) return limited;
 
     const raw = await request.text();
@@ -172,7 +191,7 @@ export function createChatHandlers(deps: ChatDeps) {
   }
 
   async function DELETE(request: Request): Promise<Response> {
-    const limited = rateLimited(request);
+    const limited = await rateLimited(request);
     if (limited) return limited;
     const threadId = new URL(request.url).searchParams.get("threadId");
     if (!z.string().uuid().safeParse(threadId).success) return badRequest("Query parameter threadId must be a UUID.", ["threadId"]);

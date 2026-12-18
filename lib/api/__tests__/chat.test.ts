@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createChatHandlers, describeError, type ChatDeps } from "@/lib/api/chat";
 import type { AgentEvent, TurnResult, WireEvent } from "@/lib/contract";
-import { createRateLimiter } from "@/lib/api/rate-limit";
+import { createRateLimiter, RateLimitUnavailableError, type RateLimiter } from "@/lib/api/rate-limit";
 import { DATABASE_UNREACHABLE_MESSAGE } from "@/lib/rag/pg-store";
 
 const THREAD = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
@@ -16,7 +16,7 @@ const result: TurnResult = {
   usage: { agent: { inputTokens: 10, outputTokens: 2 }, total: { inputTokens: 10, outputTokens: 2 }, costUsd: 0.0000027, costSource: "openrouter", modelCalls: 1 },
 };
 
-function setup(streamImpl?: ChatDeps["streamTurn"], limit = 100, beforeTurn?: ChatDeps["beforeTurn"]) {
+function setup(streamImpl?: ChatDeps["streamTurn"], limit = 100, beforeTurn?: ChatDeps["beforeTurn"], limiter?: RateLimiter) {
   const logs: Record<string, unknown>[] = [];
   const seen: { message?: string; attachments?: { resumeText?: string }; resets: string[] } = { resets: [] };
   const streamTurn: ChatDeps["streamTurn"] =
@@ -33,7 +33,7 @@ function setup(streamImpl?: ChatDeps["streamTurn"], limit = 100, beforeTurn?: Ch
       seen.resets.push(id);
     },
     beforeTurn,
-    limiter: createRateLimiter({ limit, windowMs: 60_000 }),
+    limiter: limiter ?? createRateLimiter({ limit, windowMs: 60_000 }),
     log: (entry) => logs.push(entry),
   });
   return { ...handlers, logs, seen };
@@ -138,6 +138,47 @@ test("the rate limit returns 429 with Retry-After per client IP", async () => {
   assert.equal((await limited.json()).error.code, "rate_limited");
   // another client is not affected
   assert.equal((await POST(post({ threadId: THREAD, message: "Hallo" }, { "x-forwarded-for": "198.51.100.1" }))).status, 200);
+});
+
+test("if the rate limit cannot be checked, POST and DELETE are refused (503 if the store is unreachable, A4) and nothing reaches the model or the store", async () => {
+  const IP = "203.0.113.99";
+  const keys: string[] = [];
+  let calls = 0;
+  const failing = (error: unknown): RateLimiter => ({
+    check: async (key) => {
+      keys.push(key);
+      throw error;
+    },
+  });
+  const stream: ChatDeps["streamTurn"] = async function* () {
+    calls++;
+    yield { type: "done", result } as AgentEvent;
+  };
+  const beforeTurn = async () => {
+    calls++;
+  };
+  const del = (headers: Record<string, string>) => new Request(`http://localhost/api/chat?threadId=${THREAD}`, { method: "DELETE", headers });
+
+  for (const [error, status, code] of [
+    [new RateLimitUnavailableError(true), 503, "service_unavailable"],
+    [new RateLimitUnavailableError(false), 500, "internal_error"],
+  ] as const) {
+    const { POST, DELETE, logs, seen } = setup(stream, 100, beforeTurn, failing(error));
+    for (const response of [await POST(post({ threadId: THREAD, message: `Hallo ${SECRET}` }, { "x-forwarded-for": IP })), await DELETE(del({ "x-forwarded-for": IP }))]) {
+      assert.equal(response.status, status);
+      const body = await response.json();
+      assert.equal(body.error.code, code);
+      if (status === 503) assert.equal(body.error.message, "The service is temporarily unavailable. Please try again in a minute.");
+    }
+    assert.equal(calls, 0, "neither beforeTurn nor the agent ran");
+    assert.deepEqual(seen.resets, [], "no thread was deleted");
+    assert.deepEqual(logs, [
+      { event: "rate_limit_check", status: "error", code },
+      { event: "rate_limit_check", status: "error", code },
+    ]);
+    assert.ok(!JSON.stringify(logs).includes(IP) && !JSON.stringify(logs).includes(SECRET), "the log holds neither the IP nor the message");
+  }
+  assert.deepEqual(keys, [IP, IP, IP, IP], "the limiter ran first, before the body was read");
 });
 
 test("errors during the turn become readable error events without stack traces", async () => {

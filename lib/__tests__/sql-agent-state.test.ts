@@ -225,7 +225,7 @@ test("the checkpointer tables are the package's own migration list, recorded as 
 
 test("pg_cron runs the purge every 15 minutes, in its own migration that PGlite skips", () => {
   const all = readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql"));
-  const cron = all.filter(isCronMigration);
+  const cron = all.filter((f) => isCronMigration(f) && f.endsWith("_agent_state_cron.sql"));
   assert.deepEqual(cron, ["20261218120100_agent_state_cron.sql"]);
   assert.ok(!migrationFiles().includes(cron[0]));
   const sql = readFileSync(`supabase/migrations/${cron[0]}`, "utf8");

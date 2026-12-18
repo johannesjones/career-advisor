@@ -31,8 +31,9 @@ Back to the [README](../README.md#known-limitations).
 
 **Runtime and security**
 
-- **In-memory rate limit.** The rate limit lives in the server process: it is lost on restart and not shared between instances. Conversations are stored in Supabase Postgres (schema `agent_state`) since step 5b of `docs/SUPABASE_PLAN.md`. A conversation is deleted 24 hours after its last message or with "New conversation". An attached résumé is used for that message only and is not stored; the analysis result, including short quotes from the résumé, is kept with the conversation.
-  - *Idea:* a persistent checkpointer (e.g. SQLite or Postgres) with expiry, and a shared rate limiter.
+- **State in Postgres.** Conversations (schema `agent_state`, since step 5b of `docs/SUPABASE_PLAN.md`) and the rate limit (schema `app`, 20 requests per minute per client, since step 6) are stored in Supabase Postgres and shared by all server instances. A conversation is deleted 24 hours after its last message or with "New conversation". An attached résumé is used for that message only and is not stored; the analysis result, including short quotes from the résumé, is kept with the conversation. Without the database the chat refuses every request (503) rather than run without a limit.
+  - The rate limit keys a client by the first address in `X-Forwarded-For`, which a client can set itself unless the host's proxy overwrites it. Only an HMAC of the address is stored.
+  - *Idea:* take the address from the header the host guarantees (hosting package).
 - **Regex-only injection checks.** Layer 1 catches explicit attack wording only; paraphrased, translated or encoded attacks reach the model. Layer 2 catches verbatim leaks of 8+ words only.
   - With layer 2, a leaked answer is visible for a moment before it is replaced, and the leak stays in the thread memory.
   - Indirect injection is tested with three mocked cases.

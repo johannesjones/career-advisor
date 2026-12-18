@@ -92,7 +92,7 @@ export function driverErrorDetails(error: unknown, passwords: string[] = configu
 export function logUnreachable(
   error: unknown,
   log: (line: string) => void = (line) => console.error(line),
-  event: "knowledge_base_unreachable" | "conversation_store_unreachable" = "knowledge_base_unreachable",
+  event: "knowledge_base_unreachable" | "conversation_store_unreachable" | "rate_limit_unreachable" = "knowledge_base_unreachable",
 ): void {
   log(JSON.stringify({ event, store: "postgres", ...driverErrorDetails(error) }));
 }
