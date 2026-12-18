@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   analyzeResume,
+  analyzeResumeToolSchema,
+  createAnalyzeResumeTool,
   formatAssessmentMessages,
   formatExtractionMessages,
   groupSkills,
   MAX_RESUME_CHARS,
+  NO_RESUME_ATTACHED,
   normalizeForMatch,
   verifyAssessments,
   type Extraction,
@@ -140,4 +143,29 @@ test("an empty extraction is reported with a caveat", async () => {
   assert.equal(result.ok, true);
   assert.equal(result.data!.skillsOnTheRiseMissing.length, 10);
   assert.match(result.caveats!.at(-1)!, /No skills from the taxonomy/);
+});
+
+test("the tool reads the résumé from the run's context; the model can pass only targetRole", async () => {
+  assert.deepEqual(Object.keys(analyzeResumeToolSchema.shape), ["targetRole"]);
+  const seen: { resumeText?: string; targetRole?: string }[] = [];
+  const analyzeTool = createAnalyzeResumeTool(async (resumeText, targetRole) => {
+    seen.push({ resumeText, targetRole });
+    return recorded;
+  });
+
+  const withResume = JSON.parse(await analyzeTool.invoke({ targetRole: "Supply Chain Analyst" }, { context: { resumeText: resume } } as never));
+  assert.equal(withResume.ok, true);
+  assert.equal(seen[0].resumeText, resume.trim());
+  assert.equal(seen[0].targetRole, "Supply Chain Analyst");
+  assert.ok(withResume.data.skillsOnTheRisePresent.length > 0);
+
+  // nothing attached: a readable error, and the extractor is not called
+  for (const config of [undefined, { context: {} }, { context: { resumeText: "   " } }]) {
+    const result = JSON.parse(await analyzeTool.invoke({}, config as never));
+    assert.deepEqual({ ok: result.ok, error: result.error }, { ok: false, error: NO_RESUME_ATTACHED });
+  }
+  // a résumé the model puts into the arguments is not read: the schema drops it
+  const fromArgs = JSON.parse(await analyzeTool.invoke({ resumeText: resume } as never));
+  assert.equal(fromArgs.error, NO_RESUME_ATTACHED);
+  assert.equal(seen.length, 1);
 });

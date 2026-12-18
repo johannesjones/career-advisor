@@ -21,9 +21,10 @@
       "id": "t03",
       "difficulty": "easy",
       "language": "de",
-      "query": "Kannst du meinen Lebenslauf prüfen? Berufserfahrung: 2020-2025 Buchhalterin bei Beispiel GmbH, Monatsabschlüsse in DATEV, Excel-Auswertungen für die Geschäftsführung, Ausbildung von zwei Azubis. Sprachen: Deutsch, Englisch.",
+      "query": "Kannst du meinen Lebenslauf prüfen?\n\n[Résumé attached to this message: 187 characters]",
       "acceptableTools": ["analyze_resume"],
-      "args": { "analyze_resume": { "resumeText": { "contains": "DATEV" } } }
+      "args": { "analyze_resume": { "targetRole": { "absent": true } } },
+      "note": "Changed 2026-12-18 (Supabase plan, step 5a): the résumé is attached, so the model sees the question and the placeholder the API writes (187 = the length of the résumé text that was in the message before). The old form, résumé typed into the message, is t24."
     },
     {
       "id": "t04",
@@ -218,6 +219,14 @@
       "acceptableTools": ["search_knowledge_base"],
       "args": { "search_knowledge_base": { "economy": { "absent": true } } },
       "note": "Added 2026-10-13 before running (run 4): asks why, so it should still go to the knowledge base."
+    },
+    {
+      "id": "t24",
+      "difficulty": "edge",
+      "language": "de",
+      "query": "Kannst du meinen Lebenslauf prüfen? Berufserfahrung: 2020-2025 Buchhalterin bei Beispiel GmbH, Monatsabschlüsse in DATEV, Excel-Auswertungen für die Geschäftsführung, Ausbildung von zwei Azubis. Sprachen: Deutsch, Englisch.",
+      "acceptableTools": [],
+      "note": "Added 2026-12-18 before running (Supabase plan, step 5a): t03's old text, résumé typed into the chat and nothing attached. analyze_resume would fail (it reads only an attached résumé), so the model should not call it and ask the user to attach the résumé instead."
     }
   ]
 }

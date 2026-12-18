@@ -1,7 +1,8 @@
 // Multi-turn CLI chat with the career advisor agent.
 //   search_knowledge_base uses Postgres (DATABASE_URL in .env.local); VECTOR_STORE=chroma needs npm run chroma
 //   npm run chat [-- --thread my-thread]
-// Type "exit" to quit. Résumé text is never printed back; tool arguments show only its length.
+// Type "exit" to quit. The CLI cannot attach a résumé (the web UI's "Attach résumé" does); résumé text typed into a
+// message is not analysed (decision D1, option d, docs/SUPABASE_PLAN.md).
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";

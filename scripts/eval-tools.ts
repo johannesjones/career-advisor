@@ -87,7 +87,8 @@ async function main() {
       language: c.language,
       expected: expectsNone ? "none" : c.acceptableTools.join(" | "),
       actual: calls.length ? calls.map((t) => t.name).join(", ") : "none",
-      firstArgs: first?.name === "analyze_resume" ? { ...first.args, resumeText: `[${String(first.args.resumeText ?? "").length} chars]` } : first?.args,
+      // the model never sees a résumé any more; should it invent a resumeText argument, only its length is saved
+      firstArgs: first && typeof first.args.resumeText === "string" ? { ...first.args, resumeText: `[${first.args.resumeText.length} chars]` } : first?.args,
       toolCorrect,
       argsCorrect,
       argFailures,

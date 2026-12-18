@@ -343,7 +343,10 @@ export function Chat() {
               className="w-full rounded-md border border-zinc-300 bg-white p-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
             />
             <div className="flex justify-between text-xs text-zinc-500">
-              <span>Only kept in server memory for this conversation; removed with “New conversation” or a server restart. Not saved or logged.</span>
+              <span>
+                Used for this message only; the résumé text is not stored or logged. The analysis result, including short quotes from your résumé, is kept with the
+                conversation until 24 hours after your last message or until “New conversation”.
+              </span>
               <span className={resume.length >= MAX_RESUME_CHARS ? "text-red-600" : ""}>
                 {resume.length.toLocaleString("en")} / {MAX_RESUME_CHARS.toLocaleString("en")}
               </span>

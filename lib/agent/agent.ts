@@ -1,5 +1,6 @@
-// Career advisor agent: createAgent (LangChain v1) with the four tools, in-memory checkpointer per thread_id,
-// trimmed model input and hard limits on model and tool calls.
+// Career advisor agent: createAgent (LangChain v1) with the six tools, in-memory checkpointer per thread_id,
+// trimmed model input, hard limits on model and tool calls, and conversations that expire 24 hours after the last message.
+import { z } from "zod";
 import { createAgent, createMiddleware, modelCallLimitMiddleware, toolCallLimitMiddleware, countTokensApproximately } from "langchain";
 import { GraphRecursionError, MemorySaver } from "@langchain/langgraph";
 import { AIMessage, AIMessageChunk, HumanMessage, ToolMessage, trimMessages, type BaseMessage } from "@langchain/core/messages";
@@ -37,12 +38,19 @@ const trimHistory = createMiddleware({
 
 type AgentDeps = { model?: BaseChatModel; tools?: StructuredToolInterface[]; checkpointer?: MemorySaver };
 
+// Per-run values that must not be stored with the conversation: the résumé attached to this request (decision D1,
+// option d). LangGraph keeps runtime context out of the checkpoint and out of the tracing metadata; `configurable`
+// would put string values into the tracing metadata of every callback.
+const contextSchema = z.object({ resumeText: z.string().optional() });
+export type TurnAttachments = z.infer<typeof contextSchema>;
+
 // Dependencies are injectable for tests (fake model and tools); the defaults are the real ones.
 export function createCareerAgent(deps: AgentDeps = {}) {
   return createAgent({
     model: deps.model ?? getChatModel(),
     tools: deps.tools ?? tools,
     systemPrompt: SYSTEM_PROMPT,
+    contextSchema,
     checkpointer: deps.checkpointer ?? new MemorySaver(),
     middleware: [
       trimHistory,
@@ -55,9 +63,50 @@ export function createCareerAgent(deps: AgentDeps = {}) {
 export type CareerAgent = ReturnType<typeof createCareerAgent>;
 
 // The checkpointer (conversation state) lives on globalThis so Next.js dev reloads do not drop conversations; the agent
-// itself is rebuilt per module load so code changes take effect. Threads are kept until reset or process end.
-const shared = globalThis as typeof globalThis & { __careerCheckpointer?: MemorySaver };
+// itself is rebuilt per module load so code changes take effect. Threads are kept until reset, expiry or process end.
+const shared = globalThis as typeof globalThis & { __careerCheckpointer?: MemorySaver; __careerThreadExpiry?: ThreadExpiry };
 const checkpointer = (shared.__careerCheckpointer ??= new MemorySaver());
+
+export const THREAD_TTL_MS = 24 * 60 * 60 * 1000; // decision D2: 24 hours after the last message
+export const SWEEP_INTERVAL_MS = 15 * 60 * 1000; // annex A3: the app-side sweep runs at most every 15 minutes
+
+export type ThreadExpiry = { beforeTurn: (threadId: string) => Promise<void>; forget: (threadId: string) => void };
+
+// Expiry for the in-memory store (decision D7, annex A3), in front of every turn: a thread whose last message is older
+// than the TTL is deleted before the new message is added, so it is never continued; at most every sweepMs, every
+// expired thread is deleted too. Step 5b replaces this with the threads table, purge_expired_threads and pg_cron.
+export function createThreadExpiry(options: { deleteThread: (threadId: string) => Promise<void>; ttlMs?: number; sweepMs?: number; now?: () => number }): ThreadExpiry {
+  const { deleteThread, ttlMs = THREAD_TTL_MS, sweepMs = SWEEP_INTERVAL_MS, now = Date.now } = options;
+  const lastMessage = new Map<string, number>();
+  let lastSweep = Number.NEGATIVE_INFINITY;
+  const expired = (at: number, t: number) => t - at >= ttlMs;
+  return {
+    async beforeTurn(threadId) {
+      const t = now();
+      if (t - lastSweep >= sweepMs) {
+        lastSweep = t;
+        for (const [id, at] of [...lastMessage]) {
+          if (!expired(at, t)) continue;
+          await deleteThread(id);
+          lastMessage.delete(id);
+        }
+      }
+      const at = lastMessage.get(threadId);
+      if (at !== undefined && expired(at, t)) await deleteThread(threadId);
+      lastMessage.set(threadId, t);
+    },
+    forget(threadId) {
+      lastMessage.delete(threadId);
+    },
+  };
+}
+
+const threadExpiry = (shared.__careerThreadExpiry ??= createThreadExpiry({ deleteThread: (id) => checkpointer.deleteThread(id) }));
+
+// Called by the API before every turn of the shared agent.
+export function beforeTurn(threadId: string): Promise<void> {
+  return threadExpiry.beforeTurn(threadId);
+}
 
 let agent: CareerAgent | undefined;
 
@@ -66,9 +115,10 @@ export function getAgent(): CareerAgent {
   return agent;
 }
 
-// Removes a conversation (and any résumé pasted in it) from memory.
+// Removes a conversation, with its résumé analysis, from memory ("New conversation").
 export async function resetThread(threadId: string): Promise<void> {
   await checkpointer.deleteThread(threadId);
+  threadExpiry.forget(threadId);
 }
 
 let defaultGuard: OutputGuard | undefined;
@@ -125,13 +175,15 @@ const textOf = (content: unknown): string =>
       ? content.map((part) => (typeof part === "string" ? part : part?.type === "text" ? part.text : "")).join("")
       : "";
 
-// Runs one user turn and yields progress events; the last event carries the full result.
+// Runs one user turn and yields progress events; the last event carries the full result. attachments.resumeText reaches
+// analyze_resume for this run only; the message itself should carry only a placeholder for it (lib/api/chat.ts).
 export async function* streamTurn(
   threadId: string,
   userMessage: string,
   careerAgent: CareerAgent = getAgent(),
   signal?: AbortSignal,
   outputGuard: OutputGuard = getOutputGuard(),
+  attachments: TurnAttachments = {},
 ): AsyncGenerator<AgentEvent> {
   const message = userMessage.trim();
   if (!message) throw new Error("Message must not be empty.");
@@ -150,6 +202,7 @@ export async function* streamTurn(
     { messages: [new HumanMessage(message)] },
     {
       configurable: { thread_id: threadId },
+      context: attachments,
       recursionLimit: LIMITS.recursionLimit,
       streamMode: ["updates", "messages"],
       callbacks: [costTracker],
@@ -234,8 +287,8 @@ export async function* streamTurn(
 }
 
 // Convenience wrapper for callers that do not need progress events.
-export async function runTurn(threadId: string, userMessage: string, careerAgent?: CareerAgent, outputGuard?: OutputGuard): Promise<TurnResult> {
-  for await (const event of streamTurn(threadId, userMessage, careerAgent, undefined, outputGuard)) {
+export async function runTurn(threadId: string, userMessage: string, careerAgent?: CareerAgent, outputGuard?: OutputGuard, attachments?: TurnAttachments): Promise<TurnResult> {
+  for await (const event of streamTurn(threadId, userMessage, careerAgent, undefined, outputGuard, attachments)) {
     if (event.type === "done") return event.result;
   }
   throw new Error("Agent run ended without a result.");
