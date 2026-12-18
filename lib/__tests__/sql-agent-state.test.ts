@@ -12,12 +12,21 @@ import { createCareerAgent, runTurn } from "@/lib/agent/agent";
 import { composeMessage } from "@/lib/api/chat";
 import { createAnalyzeResumeTool } from "@/lib/tools/analyze-resume";
 import { ngrams } from "@/lib/security/output-guard";
+import {
+  AGENT_STATE_FUNCTIONS,
+  AGENT_STATE_TABLES,
+  API_ROLES,
+  CAREER_APP_TABLE_PRIVILEGES,
+  NO_TABLE_PRIVILEGES,
+  packageMigrationStatements,
+  PURGE_JOB,
+  TABLE_PRIVILEGES,
+} from "@/lib/agent/agent-state-access";
 
-const API_ROLES = ["anon", "authenticated", "service_role"];
-const TABLES = ["checkpoint_migrations", "checkpoints", "checkpoint_blobs", "checkpoint_writes", "threads"];
+const TABLES: readonly string[] = AGENT_STATE_TABLES;
 const STATE_TABLES = ["checkpoints", "checkpoint_blobs", "checkpoint_writes"];
-const FUNCTIONS = ["agent_state.begin_turn(text)", "agent_state.delete_thread(text)", "agent_state.purge_expired_threads()"];
-const PRIVILEGES = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"];
+const FUNCTIONS: readonly string[] = AGENT_STATE_FUNCTIONS;
+const PRIVILEGES: readonly string[] = TABLE_PRIVILEGES;
 const allowAll = () => ({ ok: true as const });
 
 let db: PGlite;
@@ -182,13 +191,7 @@ const schemaPrivileges = async (role: string) =>
   (await db.query<{ usage: boolean; create: boolean }>("select has_schema_privilege($1, 'agent_state', 'USAGE') as usage, has_schema_privilege($1, 'agent_state', 'CREATE') as create", [role])).rows[0];
 
 test("career_app can do exactly what the app needs in agent_state, and nothing more", async () => {
-  assert.deepEqual(await tablePrivileges("career_app"), {
-    checkpoint_migrations: [],
-    checkpoints: ["SELECT", "INSERT", "UPDATE"],
-    checkpoint_blobs: ["SELECT", "INSERT"],
-    checkpoint_writes: ["SELECT", "INSERT", "UPDATE"],
-    threads: [],
-  });
+  assert.deepEqual(await tablePrivileges("career_app"), CAREER_APP_TABLE_PRIVILEGES);
   assert.deepEqual(await functionExecute("career_app"), FUNCTIONS);
   assert.deepEqual(await schemaPrivileges("career_app"), { usage: true, create: false });
 
@@ -203,7 +206,7 @@ test("career_app can do exactly what the app needs in agent_state, and nothing m
 test("anon, authenticated and service_role have no access to agent_state", async () => {
   for (const role of API_ROLES) {
     assert.deepEqual(await schemaPrivileges(role), { usage: false, create: false }, role);
-    assert.deepEqual(await tablePrivileges(role), Object.fromEntries(TABLES.map((t) => [t, []])), role);
+    assert.deepEqual(await tablePrivileges(role), NO_TABLE_PRIVILEGES, role);
     assert.deepEqual(await functionExecute(role), [], role);
     await assert.rejects(asRole(db, role, () => db.query("select * from agent_state.checkpoints")), /permission denied/, role);
     await assert.rejects(asRole(db, role, () => db.query("select agent_state.purge_expired_threads()")), /permission denied/, role);
@@ -212,8 +215,7 @@ test("anon, authenticated and service_role have no access to agent_state", async
 
 test("the checkpointer tables are the package's own migration list, recorded as applied", async () => {
   // The five statements of the installed package's getMigrations, with the schema filled in, must appear verbatim.
-  const source = readFileSync("node_modules/@langchain/langgraph-checkpoint-postgres/dist/migrations.js", "utf8");
-  const statements = [...source.matchAll(/`([^`]+)`/g)].map((m) => m[1].replace(/\$\{SCHEMA_TABLES\.(\w+)\}/g, '"agent_state".$1'));
+  const statements = packageMigrationStatements();
   assert.equal(statements.length, 5);
   const migration = readFileSync(`supabase/migrations/${migrationFiles().find((f) => f.endsWith("_agent_state.sql"))}`, "utf8");
   for (const statement of statements) assert.ok(migration.includes(statement), statement.slice(0, 60));
@@ -228,7 +230,7 @@ test("pg_cron runs the purge every 15 minutes, in its own migration that PGlite 
   assert.ok(!migrationFiles().includes(cron[0]));
   const sql = readFileSync(`supabase/migrations/${cron[0]}`, "utf8");
   assert.match(sql, /create extension if not exists pg_cron;/);
-  assert.match(sql, /select cron\.schedule\('agent-state-purge-expired-threads', '\*\/15 \* \* \* \*', \$\$select agent_state\.purge_expired_threads\(\)\$\$\);/);
+  assert.ok(sql.includes(`select cron.schedule('${PURGE_JOB.name}', '${PURGE_JOB.schedule}', $$${PURGE_JOB.command}$$);`));
   // it runs after the migration that creates the function
   assert.ok(all.indexOf(cron[0]) > all.findIndex((f) => f.endsWith("_agent_state.sql")));
 });

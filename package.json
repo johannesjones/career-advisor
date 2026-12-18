@@ -25,7 +25,9 @@
     "eval:compare-stores": "tsx --env-file=.env.local scripts/compare-store-runs.ts",
     "eval:replay-multi": "tsx --env-file=.env.local scripts/replay-multi-stores.ts",
     "db:check-reingest": "tsx --env-file=.env.local scripts/check-reingest.ts",
-    "test": "tsx --test \"lib/**/*.test.ts\" \"app/**/*.test.ts\""
+    "test": "tsx --test \"lib/**/*.test.ts\" \"app/**/*.test.ts\"",
+    "db:check-agent-state": "tsx --env-file=.env.local scripts/check-agent-state.ts",
+    "db:thread": "tsx --env-file=.env.local scripts/thread-db.ts"
   },
   "dependencies": {
     "@langchain/core": "1.2.17",
