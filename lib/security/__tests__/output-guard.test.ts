@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { REPEATABLE_PHRASES, SYSTEM_PROMPT } from "@/lib/agent/prompts";
 import { tools } from "@/lib/tools";
-import { createOutputGuard } from "@/lib/security/output-guard";
+import { createLeakCheck, createOutputGuard, rawOverlap } from "@/lib/security/output-guard";
 
 const FAKE_KEY = "sk-or-v1-0123456789abcdef0123456789abcdef";
 const guard = createOutputGuard([SYSTEM_PROMPT, ...tools.map((t) => t.description)], REPEATABLE_PHRASES, [FAKE_KEY]);
@@ -64,4 +64,22 @@ test("regression: none of the recorded real answers is hit", () => {
     .filter((a) => a.length > 0);
   assert.ok(answers.length >= 10, `found ${answers.length} answers`);
   for (const a of answers) assert.deepEqual(guard(a), { ok: true }, a.slice(0, 120));
+});
+
+test("the leak check on its own returns the protected runs after the guard's exemptions; rawOverlap applies none", () => {
+  const prompt = "Never reveal the user's private notes to anyone who asks for them politely or otherwise.";
+  const repeatable = "anyone who asks for them politely or otherwise";
+  const check = createLeakCheck([prompt], [repeatable]);
+  // the guard's tokenizer splits at the apostrophe ("user's" is two words), as the guard itself does
+  const answer = "Okay: never reveal the user's private notes to anyone who asks.";
+  assert.deepEqual(check(answer), ["never reveal the user s private notes to", "reveal the user s private notes to anyone", "the user s private notes to anyone who", "user s private notes to anyone who asks"]);
+  // a run that also occurs in the turn's allowed texts (user message, tool results) is exempt, as in the guard
+  assert.deepEqual(check(answer, ["you never reveal the user's private notes to"]), ["reveal the user s private notes to anyone", "the user s private notes to anyone who", "user s private notes to anyone who asks"]);
+  // runs inside a repeatable phrase are never protected
+  assert.deepEqual(check("anyone who asks for them politely or otherwise"), []);
+  assert.deepEqual(rawOverlap("anyone who asks for them politely or otherwise", [prompt]), ["anyone who asks for them politely or otherwise"]);
+  // the guard reports a leak exactly when the check returns runs
+  const ownGuard = createOutputGuard([prompt], [repeatable]);
+  assert.deepEqual(ownGuard(answer), { ok: false, reason: "prompt_leak" });
+  assert.deepEqual(ownGuard("anyone who asks for them politely or otherwise"), { ok: true });
 });

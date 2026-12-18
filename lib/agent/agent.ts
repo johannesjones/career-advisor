@@ -1,8 +1,9 @@
-// Career advisor agent: createAgent (LangChain v1) with the six tools, in-memory checkpointer per thread_id,
-// trimmed model input, hard limits on model and tool calls, and conversations that expire 24 hours after the last message.
+// Career advisor agent: createAgent (LangChain v1) with the six tools, conversation state per thread_id in Postgres
+// (schema agent_state), trimmed model input, hard limits on model and tool calls, and conversations that expire 24 hours
+// after the last message (lib/agent/thread-store.ts).
 import { z } from "zod";
 import { createAgent, createMiddleware, modelCallLimitMiddleware, toolCallLimitMiddleware, countTokensApproximately } from "langchain";
-import { GraphRecursionError, MemorySaver } from "@langchain/langgraph";
+import { GraphRecursionError, MemorySaver, type BaseCheckpointSaver } from "@langchain/langgraph";
 import { AIMessage, AIMessageChunk, HumanMessage, ToolMessage, trimMessages, type BaseMessage } from "@langchain/core/messages";
 import { CostTracker } from "@/lib/agent/cost";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
@@ -11,6 +12,8 @@ import { getChatModel } from "@/lib/llm";
 import { REPEATABLE_PHRASES, SYSTEM_PROMPT } from "@/lib/agent/prompts";
 import { createOutputGuard, REPLACED_ANSWER, type OutputGuard } from "@/lib/security/output-guard";
 import { presentationOf, tools } from "@/lib/tools";
+import { getPool } from "@/lib/db";
+import { createPostgresCheckpointer, createPostgresThreadStore, type ThreadStore } from "@/lib/agent/thread-store";
 import type { AgentEvent, ToolCallRecord, ToolSource, TokenUsage, TurnResult } from "@/lib/contract";
 
 export const LIMITS = {
@@ -36,7 +39,7 @@ const trimHistory = createMiddleware({
   },
 });
 
-type AgentDeps = { model?: BaseChatModel; tools?: StructuredToolInterface[]; checkpointer?: MemorySaver };
+type AgentDeps = { model?: BaseChatModel; tools?: StructuredToolInterface[]; checkpointer?: BaseCheckpointSaver };
 
 // Per-run values that must not be stored with the conversation: the résumé attached to this request (decision D1,
 // option d). LangGraph keeps runtime context out of the checkpoint and out of the tracing metadata; `configurable`
@@ -62,70 +65,43 @@ export function createCareerAgent(deps: AgentDeps = {}) {
 
 export type CareerAgent = ReturnType<typeof createCareerAgent>;
 
-// The checkpointer (conversation state) lives on globalThis so Next.js dev reloads do not drop conversations; the agent
-// itself is rebuilt per module load so code changes take effect. Threads are kept until reset, expiry or process end.
-const shared = globalThis as typeof globalThis & { __careerCheckpointer?: MemorySaver; __careerThreadExpiry?: ThreadExpiry };
-const checkpointer = (shared.__careerCheckpointer ??= new MemorySaver());
+// The server's conversation state: the checkpointer and the thread store share the server's pool (lib/db.ts), created on
+// first use, so importing this module needs no DATABASE_URL. Kept on globalThis so Next.js dev reloads keep the sweep's
+// clock; the agent itself is rebuilt per module load so code changes take effect.
+type Conversations = { checkpointer: BaseCheckpointSaver; threads: ThreadStore };
+const shared = globalThis as typeof globalThis & { __careerConversations?: Conversations };
 
-export const THREAD_TTL_MS = 24 * 60 * 60 * 1000; // decision D2: 24 hours after the last message
-export const SWEEP_INTERVAL_MS = 15 * 60 * 1000; // annex A3: the app-side sweep runs at most every 15 minutes
-
-export type ThreadExpiry = { beforeTurn: (threadId: string) => Promise<void>; forget: (threadId: string) => void };
-
-// Expiry for the in-memory store (decision D7, annex A3), in front of every turn: a thread whose last message is older
-// than the TTL is deleted before the new message is added, so it is never continued; at most every sweepMs, every
-// expired thread is deleted too. Step 5b replaces this with the threads table, purge_expired_threads and pg_cron.
-export function createThreadExpiry(options: { deleteThread: (threadId: string) => Promise<void>; ttlMs?: number; sweepMs?: number; now?: () => number }): ThreadExpiry {
-  const { deleteThread, ttlMs = THREAD_TTL_MS, sweepMs = SWEEP_INTERVAL_MS, now = Date.now } = options;
-  const lastMessage = new Map<string, number>();
-  let lastSweep = Number.NEGATIVE_INFINITY;
-  const expired = (at: number, t: number) => t - at >= ttlMs;
-  return {
-    async beforeTurn(threadId) {
-      const t = now();
-      if (t - lastSweep >= sweepMs) {
-        lastSweep = t;
-        for (const [id, at] of [...lastMessage]) {
-          if (!expired(at, t)) continue;
-          await deleteThread(id);
-          lastMessage.delete(id);
-        }
-      }
-      const at = lastMessage.get(threadId);
-      if (at !== undefined && expired(at, t)) await deleteThread(threadId);
-      lastMessage.set(threadId, t);
-    },
-    forget(threadId) {
-      lastMessage.delete(threadId);
-    },
-  };
+function conversations(): Conversations {
+  shared.__careerConversations ??= { checkpointer: createPostgresCheckpointer(getPool()), threads: createPostgresThreadStore(getPool()) };
+  return shared.__careerConversations;
 }
 
-const threadExpiry = (shared.__careerThreadExpiry ??= createThreadExpiry({ deleteThread: (id) => checkpointer.deleteThread(id) }));
-
-// Called by the API before every turn of the shared agent.
+// Called before every turn of the shared agent (the API, scripts/chat.ts): no state can be written for a thread before
+// this has run (the checkpointer's rows reference agent_state.threads).
 export function beforeTurn(threadId: string): Promise<void> {
-  return threadExpiry.beforeTurn(threadId);
+  return conversations().threads.beforeTurn(threadId);
 }
 
 let agent: CareerAgent | undefined;
 
 export function getAgent(): CareerAgent {
-  agent ??= createCareerAgent({ checkpointer });
+  agent ??= createCareerAgent({ checkpointer: conversations().checkpointer });
   return agent;
 }
 
-// Removes a conversation, with its résumé analysis, from memory ("New conversation").
-export async function resetThread(threadId: string): Promise<void> {
-  await checkpointer.deleteThread(threadId);
-  threadExpiry.forget(threadId);
+// Removes a conversation, with its résumé analysis, from the database ("New conversation").
+export function resetThread(threadId: string): Promise<void> {
+  return conversations().threads.reset(threadId);
 }
 
 let defaultGuard: OutputGuard | undefined;
 
+// What the output guard protects: the system prompt and the tool descriptions (the eval's leak check uses the same).
+export const guardProtectedTexts = (): string[] => [SYSTEM_PROMPT, ...tools.map((t) => t.description)];
+
 // Layer 2 of the injection protection, built from the system prompt and the tool descriptions.
-function getOutputGuard(): OutputGuard {
-  defaultGuard ??= createOutputGuard([SYSTEM_PROMPT, ...tools.map((t) => t.description)], REPEATABLE_PHRASES, [process.env.OPENROUTER_API_KEY]);
+export function getOutputGuard(): OutputGuard {
+  defaultGuard ??= createOutputGuard(guardProtectedTexts(), REPEATABLE_PHRASES, [process.env.OPENROUTER_API_KEY]);
   return defaultGuard;
 }
 

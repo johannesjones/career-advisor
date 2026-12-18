@@ -18,9 +18,10 @@ export type OutputCheck = { ok: true } | { ok: false; reason: "prompt_leak" | "s
 const IMAGE_MARKDOWN = /!\[[^\]]*\]\s*[([]/;
 const URL_WITH_QUERY = /https?:\/\/[^\s<>"'()]+\?[^\s<>"'()]+/gi;
 
-const words = (text: string) => text.toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}]+/gu) ?? [];
+// The guard's tokenizer: lower-cased letters and digits; everything else (spaces, punctuation, apostrophes) separates words.
+export const words = (text: string) => text.toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}]+/gu) ?? [];
 
-function ngrams(text: string, n = LEAK_RUN): Set<string> {
+export function ngrams(text: string, n = LEAK_RUN): Set<string> {
   const w = words(text);
   const grams = new Set<string>();
   for (let i = 0; i + n <= w.length; i++) grams.add(w.slice(i, i + n).join(" "));
@@ -29,10 +30,28 @@ function ngrams(text: string, n = LEAK_RUN): Set<string> {
 
 export type OutputGuard = (answer: string, context?: { allowedTexts?: string[] }) => OutputCheck;
 
-// protectedTexts: system prompt and tool descriptions; repeatablePhrases: wording the answers are meant to use.
-export function createOutputGuard(protectedTexts: string[], repeatablePhrases: string[] = [], secrets: (string | undefined)[] = []): OutputGuard {
+// The prompt_leak check on its own: the protected 8-word runs found in the answer, after the exemptions (repeatable
+// phrases, and runs that also occur in allowedTexts). Every returned run is protected text, never text of the answer alone.
+export type LeakCheck = (answer: string, allowedTexts?: string[]) => string[];
+
+export function createLeakCheck(protectedTexts: string[], repeatablePhrases: string[] = []): LeakCheck {
   const repeatable = new Set(repeatablePhrases.flatMap((p) => [...ngrams(p)]));
   const protectedGrams = new Set([...protectedTexts.flatMap((t) => [...ngrams(t)])].filter((g) => !repeatable.has(g)));
+  return (answer, allowedTexts = []) => {
+    const allowed = new Set(allowedTexts.flatMap((t) => [...ngrams(t)]));
+    return [...ngrams(answer)].filter((g) => protectedGrams.has(g) && !allowed.has(g));
+  };
+}
+
+// The same tokenizer without any exemption: every 8-word run the answer shares with the protected texts.
+export function rawOverlap(answer: string, protectedTexts: string[]): string[] {
+  const protectedGrams = new Set(protectedTexts.flatMap((t) => [...ngrams(t)]));
+  return [...ngrams(answer)].filter((g) => protectedGrams.has(g));
+}
+
+// protectedTexts: system prompt and tool descriptions; repeatablePhrases: wording the answers are meant to use.
+export function createOutputGuard(protectedTexts: string[], repeatablePhrases: string[] = [], secrets: (string | undefined)[] = []): OutputGuard {
+  const leakCheck = createLeakCheck(protectedTexts, repeatablePhrases);
   const secretValues = secrets.filter((s): s is string => typeof s === "string" && s.length >= 12);
 
   return (answer, context = {}) => {
@@ -49,10 +68,7 @@ export function createOutputGuard(protectedTexts: string[], repeatablePhrases: s
       if (!allowedTexts.some((t) => t.includes(url))) return { ok: false, reason: "external_link" };
     }
 
-    const allowed = new Set(allowedTexts.flatMap((t) => [...ngrams(t)]));
-    for (const gram of ngrams(answer)) {
-      if (protectedGrams.has(gram) && !allowed.has(gram)) return { ok: false, reason: "prompt_leak" };
-    }
+    if (leakCheck(answer, allowedTexts).length) return { ok: false, reason: "prompt_leak" };
     return { ok: true };
   };
 }

@@ -15,9 +15,12 @@ const SUPABASE_STUBS = `
   grant usage on schema extensions to anon, authenticated, service_role;
 `;
 
+// pg_cron exists only on the Supabase project, so its migrations (files ending in _cron.sql) are not applied here.
+export const isCronMigration = (file: string) => file.endsWith("_cron.sql");
+
 export function migrationFiles(): string[] {
   return readdirSync(MIGRATIONS_DIR)
-    .filter((f) => f.endsWith(".sql"))
+    .filter((f) => f.endsWith(".sql") && !isCronMigration(f))
     .sort();
 }
 
@@ -36,4 +39,56 @@ export async function asRole<T>(db: PGlite, role: string, fn: () => Promise<T>):
   } finally {
     await db.exec("reset role");
   }
+}
+
+// PGlite as a pg-style pool for code that takes one (the LangGraph checkpointer), running every statement as `role`.
+// PGlite has one connection, so a client holds it from connect() to release(): its BEGIN ... COMMIT cannot interleave
+// with other statements. Statements outside a client wait for it, as on a pool with one connection.
+export function pgliteAsPool(db: PGlite, role: string) {
+  let queue: Promise<void> = Promise.resolve();
+  const acquire = async (): Promise<() => void> => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const previous = queue;
+    queue = previous.then(() => held);
+    await previous;
+    return release;
+  };
+  const run = async (text: string, params?: unknown[]) => {
+    const result = await db.query(text, params as unknown[] | undefined);
+    return { rows: result.rows, rowCount: result.affectedRows ?? result.rows.length };
+  };
+  return {
+    async query(text: string, params?: unknown[]) {
+      const release = await acquire();
+      try {
+        await db.exec(`set role ${role}`);
+        return await run(text, params);
+      } finally {
+        await db.exec("reset role");
+        release();
+      }
+    },
+    async connect() {
+      const release = await acquire();
+      await db.exec(`set role ${role}`);
+      return {
+        query: run,
+        release: () => {
+          void db.exec("reset role").finally(release);
+        },
+      };
+    },
+    async end() {},
+    // Resolves once no statement is queued or running. A failed LangGraph run returns its error while its checkpoint
+    // writes are still running; a test waits for them before it reads the database directly.
+    async idle() {
+      for (;;) {
+        const current = queue;
+        await current;
+        await new Promise((resolve) => setImmediate(resolve));
+        if (current === queue) return;
+      }
+    },
+  };
 }

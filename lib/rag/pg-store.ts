@@ -89,8 +89,12 @@ export function driverErrorDetails(error: unknown, passwords: string[] = configu
   return { ...(sqlstate ? { sqlstate } : {}), ...(code ? { code } : {}), message };
 }
 
-export function logUnreachable(error: unknown, log: (line: string) => void = (line) => console.error(line)): void {
-  log(JSON.stringify({ event: "knowledge_base_unreachable", store: "postgres", ...driverErrorDetails(error) }));
+export function logUnreachable(
+  error: unknown,
+  log: (line: string) => void = (line) => console.error(line),
+  event: "knowledge_base_unreachable" | "conversation_store_unreachable" = "knowledge_base_unreachable",
+): void {
+  log(JSON.stringify({ event, store: "postgres", ...driverErrorDetails(error) }));
 }
 
 export async function searchByVector(db: Queryable, vector: readonly number[], k: number, filter?: MetadataFilter): Promise<SearchResult[]> {

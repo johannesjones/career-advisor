@@ -3,7 +3,7 @@
 // Logs contain only event types, timings, tool names and token counts, never message or résumé text.
 // The résumé is never part of the message the conversation stores; see composeMessage.
 import { z } from "zod";
-import { KNOWLEDGE_BASE_UNREACHABLE, type AgentEvent, type ErrorEvent, type TurnResult, type WireEvent } from "@/lib/contract";
+import { CONVERSATION_STORE_UNREACHABLE, KNOWLEDGE_BASE_UNREACHABLE, type AgentEvent, type ErrorEvent, type TurnResult, type WireEvent } from "@/lib/contract";
 import type { RateLimiter } from "@/lib/api/rate-limit";
 import { checkInput, REJECTION_MESSAGE } from "@/lib/security/input-guard";
 
@@ -51,6 +51,9 @@ export function describeError(error: unknown): Omit<ErrorEvent, "type"> {
   const e = error as { status?: number; name?: string; message?: string; cause?: unknown };
   const message = typeof e?.message === "string" ? e.message : "";
   // Checked first: a database error can contain ECONNREFUSED or ENOTFOUND, which below would mean the language model.
+  if (message.includes(CONVERSATION_STORE_UNREACHABLE)) {
+    return { code: "conversation_store_unavailable", message: "The conversation storage is not reachable right now, so the chat cannot continue. Please try again in a minute." };
+  }
   if (message.includes(KNOWLEDGE_BASE_UNREACHABLE)) {
     return { code: "knowledge_base_unavailable", message: "The knowledge base is not reachable right now, so the report could not be searched. Please try again in a minute." };
   }
@@ -173,7 +176,13 @@ export function createChatHandlers(deps: ChatDeps) {
     if (limited) return limited;
     const threadId = new URL(request.url).searchParams.get("threadId");
     if (!z.string().uuid().safeParse(threadId).success) return badRequest("Query parameter threadId must be a UUID.", ["threadId"]);
-    await deps.resetThread(threadId!);
+    try {
+      await deps.resetThread(threadId!);
+    } catch (error) {
+      const described = describeError(error);
+      log({ event: "thread_reset", status: "error", code: described.code });
+      return json({ error: described }, described.code === "conversation_store_unavailable" ? 503 : 500);
+    }
     log({ event: "thread_reset" });
     return json({ ok: true }, 200);
   }

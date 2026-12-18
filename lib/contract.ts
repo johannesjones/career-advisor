@@ -6,6 +6,9 @@
 // browser as a tool error or as a turn error. The UI and lib/api/chat.ts recognise it by this marker only.
 export const KNOWLEDGE_BASE_UNREACHABLE = "Cannot reach the knowledge base";
 
+// The same for the conversation store (agent_state in Postgres): without it no turn can start or be saved.
+export const CONVERSATION_STORE_UNREACHABLE = "Cannot reach the conversation store";
+
 export type ToolSource = { title: string; url?: string; page?: number; section?: string };
 
 export type TokenUsage = { inputTokens: number; outputTokens: number };

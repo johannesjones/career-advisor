@@ -249,7 +249,7 @@ export function Chat() {
     if (!old) return; // nothing was sent yet
     try {
       const response = await fetch(`/api/chat?threadId=${old}`, { method: "DELETE" });
-      setBanner(response.ok ? undefined : "The previous conversation could not be deleted on the server; it is removed when the server restarts.");
+      setBanner(response.ok ? undefined : "The previous conversation could not be deleted on the server; it is deleted automatically 24 hours after your last message.");
     } catch {
       setBanner("Network error: the previous conversation could not be deleted on the server.");
     }

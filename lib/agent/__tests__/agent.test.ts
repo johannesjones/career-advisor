@@ -6,7 +6,7 @@ import { z } from "zod";
 import { BaseCallbackHandler } from "@langchain/core/callbacks/base";
 import { MemorySaver } from "@langchain/langgraph";
 import type { BaseMessage } from "@langchain/core/messages";
-import { createCareerAgent, createThreadExpiry, LIMITS, LIMIT_REACHED_ANSWER, redactArgs, runTurn, streamTurn, summarizeToolResult } from "@/lib/agent/agent";
+import { createCareerAgent, LIMITS, LIMIT_REACHED_ANSWER, redactArgs, runTurn, streamTurn, summarizeToolResult } from "@/lib/agent/agent";
 import { composeMessage } from "@/lib/api/chat";
 import { createAnalyzeResumeTool, NO_RESUME_ATTACHED } from "@/lib/tools/analyze-resume";
 import type { AgentEvent } from "@/lib/contract";
@@ -185,34 +185,4 @@ test("an attached résumé reaches analyze_resume only: not the model, not the s
   assert.ok(!stored.some((s) => s.includes(MARKER)), "no checkpoint holds the résumé");
   const messages = ((await agent.getState({ configurable: { thread_id: "cv" } })) as unknown as { values: { messages: BaseMessage[] } }).values.messages;
   assert.ok(messages.some((m) => String(m.content).includes("scheduling in Excel")), "the analysis result with its short quote is kept");
-});
-
-test("a thread expires 24 hours after its last message: checked before each turn, swept at most every 15 minutes", async () => {
-  const HOUR = 60 * 60 * 1000;
-  let t = 0;
-  const deleted: string[] = [];
-  const expiry = createThreadExpiry({ deleteThread: async (id) => void deleted.push(id), now: () => t });
-
-  await expiry.beforeTurn("a"); // t = 0
-  t = 23 * HOUR;
-  await expiry.beforeTurn("a"); // 23 h after the last message: kept, and the clock restarts
-  assert.deepEqual(deleted, []);
-  await expiry.beforeTurn("b"); // t = 23 h
-  t = 23 * HOUR + 24 * HOUR;
-  await expiry.beforeTurn("a"); // 24 h after a's last message: deleted before the turn; b is 24 h old too and swept
-  assert.deepEqual(deleted.sort(), ["a", "b"]);
-
-  deleted.length = 0;
-  await expiry.beforeTurn("c");
-  t += 5 * 60 * 1000;
-  await expiry.beforeTurn("d"); // 5 min later: no sweep, nothing expired anyway
-  t += 24 * HOUR;
-  await expiry.beforeTurn("d"); // the sweep (more than 15 min since the last) removes a (new message at 47 h), c and d
-  assert.deepEqual(deleted.sort(), ["a", "c", "d"]);
-
-  deleted.length = 0;
-  expiry.forget("d"); // "New conversation": no longer tracked
-  t += 25 * HOUR;
-  await expiry.beforeTurn("e");
-  assert.deepEqual(deleted, []);
 });

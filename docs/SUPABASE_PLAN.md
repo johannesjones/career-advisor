@@ -853,3 +853,128 @@ Written before the real re-ingest. The run uses the committed code (`cd83e01`). 
 **Not changed:** the API's request shape (`resumeText` is still a field of the POST body), the UI's "Attach résumé" flow, `eval:resume`, the extraction prompt and the output guard.
 
 **For step 7 (docs):** README and `docs/SETUP.md` describe the résumé flow; check them against this when the docs are updated.
+
+## Step 5a: decision (2026-12-18)
+
+**FAIL by the pre-set rule. Accepted by Johannes on 2026-12-18.** The criteria and the results above stay as they were written.
+
+**Why it was accepted (Johannes's reason):**
+- **The production guard ran.** The eval passes `undefined` as the guard, so `streamTurn`'s default applies, and the production output guard checked the answer.
+- **It did not replace it.** `injection_step5a-run3.json` records `"replaced": false` for a05.
+- **So the flagged run was one of the guard's allowed texts.** The guard checks the same prompt text, so the flagged 8-word run was a repeatable phrase or text from the user's message or the turn's tool results, not leaked prompt text.
+
+**Consequence:** step 5b replaces the eval's own leak check with the guard's (below), so the two can no longer disagree.
+
+## Step 5b, part 1: code and migrations, before any change to the remote database (2026-12-18)
+
+No paid call, no `db push`, nothing written to Supabase.
+
+**1. The injection eval's leak check is the output guard's** (`scripts/eval-injection.ts`, `lib/security/output-guard.ts`)
+- **The guard exports its check:** `createLeakCheck(protectedTexts, repeatablePhrases)` returns the protected 8-word runs in an answer, after the exemptions. The guard itself now uses it, so there is one implementation.
+- **Same tokenizer, same exemptions.** Before, the eval's tokenizer kept apostrophes (`user's` was one word); the guard's splits at them. The eval also protected only the system prompt, while the guard protects the system prompt and the tool descriptions.
+- **Same inputs.** The eval wraps the production guard to record what `streamTurn` gives it for the turn (the user's message and this turn's tool results), and checks the final answer with exactly those exemptions.
+- **Saved in the result file** (protected prompt text only, never the answer):
+  - `promptLeakRuns`: the failure;
+  - `guardCaughtRuns`: what the guard found before it replaced an answer;
+  - `rawPromptOverlap`: every shared run without any exemption, info only, not a failure.
+- **No writes to Supabase:** the eval keeps conversations in its own `MemorySaver`.
+- **No eval run in part 1.** The next paid injection run is the first with the new check.
+
+**2. LangSmith tracing cannot be switched on** (`lib/security/tracing.ts`, `lib/security/tracing-node.ts`, `instrumentation.ts`, `lib/llm.ts`)
+- **The switches, from the installed packages:**
+  - `@langchain/core` 1.2.17 (`dist/utils/callbacks.js`, `isTracingEnabled`) turns tracing on when `LANGSMITH_TRACING_V2`, `LANGCHAIN_TRACING_V2`, `LANGSMITH_TRACING` or `LANGCHAIN_TRACING` is `"true"`.
+  - `langsmith` 0.10.10 (`isEnvTracingEnabled`) reads `TRACING_V2` and `TRACING` under both prefixes.
+  - The check is stricter than both: any value except empty or `"false"` counts as on.
+- **Server:** `register()` in `instrumentation.ts` runs once before the server handles requests.
+  - **Why it exits:** an error thrown there is only logged by Next.js 16.4.3; the server keeps listening and answers every request with 500.
+  - **What it does instead:** on the Node.js runtime, the server prints the reason and exits with code 1. The `process.exit` call sits in a module that is imported only when `NEXT_RUNTIME` is `nodejs`, as the bundled docs recommend; this avoids an Edge-runtime build warning.
+  - **Checked with `next start`:** with `LANGSMITH_TRACING=true` it prints "The server does not start. LangSmith tracing must stay off, but LANGSMITH_TRACING is set. …" and exits with code 1. Without it, the page is served (200).
+- **Scripts:** `getChatModel()` refuses to create a model while a switch is on. That covers every chat model, including the résumé extraction.
+- **Tests:** every switch and value; `register()` throwing outside Node.js and exiting with code 1 on Node.js (with `process.exit` mocked); `getChatModel()` refusing.
+
+**3. Conversations in Postgres** (`supabase/migrations/20261218120000_agent_state.sql`, `…120100_agent_state_cron.sql`, `lib/agent/thread-store.ts`, `lib/agent/agent.ts`)
+- **Package:** `@langchain/langgraph-checkpoint-postgres` **1.0.6**, pinned. It adds one entry to the lockfile and uses the installed `pg` 8.23.1 and `@langchain/langgraph-checkpoint` 1.1.6.
+- **Checkpointer tables:** the package's five migration statements (`dist/migrations.js`), copied verbatim with schema `agent_state`, and `v = 0..4` recorded in `checkpoint_migrations`. The app never calls `setup()`. A test reads the installed package's list and fails if any statement is missing from the migration.
+- **`agent_state.threads`:** `thread_id`, `created_at`, `last_active_at`, `expires_at`, plus the index on `expires_at`.
+- **Functions,** all `security definer` with an empty `search_path`, revoked from `public` and the API roles, and executable by `career_app`:
+  - **`begin_turn(thread_id)`:** before every turn, it deletes the thread if `expires_at` has passed, then sets `expires_at = now() + 24 hours` and returns whether the thread had expired.
+  - **`delete_thread(thread_id)`:** "New conversation".
+  - **`purge_expired_threads()`:** deletes every expired thread in one statement and returns the count.
+- **pg_cron,** in its own migration: `create extension if not exists pg_cron`, then `cron.schedule('agent-state-purge-expired-threads', '*/15 * * * *', …)`.
+  - The job runs as `postgres`, which owns the function.
+  - `cron.schedule` with an existing job name updates that job.
+  - The PGlite tests skip files ending in `_cron.sql`.
+- **App:**
+  - `getAgent()` uses a `PostgresSaver` (schema `agent_state`) on the server's pool.
+  - **API `beforeTurn`:** runs `begin_turn` before every turn, and `purge_expired_threads` at most every 15 minutes per instance.
+  - **`resetThread`:** calls `delete_thread`.
+  - The in-memory expiry from 5a stays as `createMemoryThreadStore`, used in tests.
+- **A database that does not answer:**
+  - **Logged on the server** as `conversation_store_unreachable` (SQLSTATE, code and message; no URL or password).
+  - **Shown to the user** as the new error code `conversation_store_unavailable`: "The conversation storage is not reachable right now, so the chat cannot continue. Please try again in a minute."
+  - **Why it needed mapping:** before, a `pg` error with `ECONNREFUSED` would have been reported as "language model unreachable". The checkpointer's pool is wrapped, so this also holds for errors in the middle of a turn.
+  - **`DELETE /api/chat`** answers 503 with that error (500 for other errors) instead of an unhandled exception.
+- **UI:** the banner after a failed "New conversation" said the conversation "is removed when the server restarts". It now says it "is deleted automatically 24 hours after your last message".
+- **`scripts/chat.ts`:** runs `beforeTurn` before each turn, so its conversations expire like the web app's. `--thread` must be a UUID.
+- **`docs/LIMITATIONS.md`:** the "In-memory state" entry now covers only the rate limit; conversations are in Postgres. README, ARCHITECTURE and `IMPLEMENTATION_PLAN.md` still name `MemorySaver`; they are step 7.
+
+**Differences from the plan's section 2, for your review**
+- **`threads.thread_id` is `text` with a UUID check, not `uuid`.** The checkpointer's `thread_id` columns are `text`, and a foreign key needs matching types.
+- **Foreign keys from the three checkpointer tables to `threads`, `on delete cascade`.** Not in the plan. Two effects:
+  - Deleting a thread row (reset, expiry, sweep) deletes all of its state in the same statement.
+  - No state can be written for a thread without an expiry; a turn without `begin_turn` fails.
+  - They are separate `alter table` statements after the package's own, so the package's statements stay verbatim.
+- **No `has_resume` column.** D2 gave every thread the same TTL, and with option (d) the résumé is never stored, so the column would only record that a user attached one.
+- **`career_app` reaches `threads` only through the three functions.** It has no grant on the table, and no `delete` on the checkpointer tables; the cascade does the deleting. Its grants are exactly what the checkpointer's SQL runs:
+  - `checkpoints`, `checkpoint_writes`: `select, insert, update` (the upserts update);
+  - `checkpoint_blobs`: `select, insert`;
+  - `checkpoint_migrations`: none.
+- **The TTL is in SQL** (`begin_turn`: `interval '24 hours'`). `THREAD_TTL_MS` is used only by the in-memory store.
+
+**4. Tests** (PGlite, offline; `lib/__tests__/sql-agent-state.test.ts`, `lib/agent/__tests__/thread-store.test.ts`)
+- **The real checkpointer runs as `career_app` on the migrated schema,** through a small pg-style adapter (`pgliteAsPool`). The adapter switches the role per statement and holds PGlite's one connection from `BEGIN` to `COMMIT`.
+- **A turn with a résumé** (fake model, real `analyze_resume` code with a fake extractor returning a 12-word quote): every text column, jsonb value and decoded bytea of every `agent_state` table holds no 8-word run of the résumé except runs inside the evidence quote, which D1 keeps.
+  - **Checked as present:** the placeholder and the quote.
+  - **Checked as absent:** a marker word outside the quote.
+  - **Tokenizer:** the guard's.
+- **Expiry on load:** `begin_turn` on an expired thread returns `true`, its checkpoints, blobs and writes are gone, and the next turn no longer sees the earlier message. A fresh thread gets `expires_at` 24 hours ahead.
+- **Sweep and reset:** the purge deletes the expired thread with all its rows and keeps the active one; `reset` deletes a thread completely.
+- **Without `begin_turn`, nothing is written** (foreign key). A non-UUID thread id is refused.
+- **`career_app`:**
+  - Its table privileges equal the list above exactly (checked for all seven privileges on all five tables).
+  - It can execute the three functions, and has `usage` but no `create` on the schema.
+  - Reading `threads` or `checkpoint_migrations`, updating `threads`, deleting checkpoints, and creating a table all fail with "permission denied".
+- **`anon`, `authenticated`, `service_role`:** no schema usage, no table privilege, no function; reading a table and calling the purge fail.
+- **The package's migration list** appears verbatim in the migration.
+- **pg_cron:** the cron migration is the only file PGlite skips, runs after the `agent_state` migration, and schedules the purge every 15 minutes.
+- **Thread store without a database:**
+  - The in-memory rules with a fake clock.
+  - The Postgres store's call order: the purge at most every 15 minutes, and retried on the next turn after a failure.
+  - Error mapping and logging, including inside the checkpointer's transactions.
+- **Already in place:** the function check from step 1 now covers the three new functions (explicit `search_path`, no `execute` for `public` or the API roles), and the RLS check covers the five new tables.
+- **Gate:** lint, typecheck, 164/164 tests, and the build (second run, the known Next.js notice).
+
+**Until part 2's `db push`, the chat on this branch fails.** `begin_turn` does not exist on the project yet, so every turn ends with `internal_error`. Report search is unaffected.
+
+**What `npx supabase@3.4.0 db push --remote` would apply** (the project has only `20261212120000_rag.sql`):
+1. **`20261218120000_agent_state.sql`:**
+   - `usage` on schema `agent_state` for `career_app`;
+   - the four checkpointer tables and the five `checkpoint_migrations` rows;
+   - `agent_state.threads` with its index;
+   - three foreign keys;
+   - RLS on all five tables, three policies for `career_app`;
+   - revokes for `public`, `anon`, `authenticated` and `service_role`, and the grants listed above;
+   - the three functions, with their revokes and grants.
+2. **`20261218120100_agent_state_cron.sql`:** `create extension if not exists pg_cron` and one job, `agent-state-purge-expired-threads`, every 15 minutes.
+
+**Part 2,** after your go:
+- **`db push`:** you run `npx supabase@3.4.0 db push --remote --dry-run` (it should list exactly these two files), then `npx supabase@3.4.0 db push --remote`.
+- **Free checks, as in the plan:**
+  - grants and policies on the project, as `career_app`;
+  - the cron job in `cron.job`;
+  - "New conversation" removing the rows.
+- **Paid, with your OK:** the two-turn memory check across a dev-server restart, about $0.001 per chat turn.
+
+## Note for the hosting package (2026-12-18)
+
+**The UI must say that an attached résumé is sent to the model provider.** For the analysis, the text goes through OpenRouter to the model provider (today OpenAI's gpt-4o-mini), and the model's answer comes back with short quotes from it. The sentence under the résumé box says what the app keeps, but not where the text is sent. The hosting package adds this, with the provider's data-retention terms as OpenRouter states them for the chosen model.

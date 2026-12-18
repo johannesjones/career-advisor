@@ -31,7 +31,7 @@ Back to the [README](../README.md#known-limitations).
 
 **Runtime and security**
 
-- **In-memory state.** Conversation memory (`MemorySaver`) and the rate limit live in the server process: they are lost on restart and not shared between instances. A conversation is deleted 24 hours after its last message or with "New conversation". An attached résumé is used for that message only and is not stored; the analysis result, including short quotes from the résumé, is kept with the conversation.
+- **In-memory rate limit.** The rate limit lives in the server process: it is lost on restart and not shared between instances. Conversations are stored in Supabase Postgres (schema `agent_state`) since step 5b of `docs/SUPABASE_PLAN.md`. A conversation is deleted 24 hours after its last message or with "New conversation". An attached résumé is used for that message only and is not stored; the analysis result, including short quotes from the résumé, is kept with the conversation.
   - *Idea:* a persistent checkpointer (e.g. SQLite or Postgres) with expiry, and a shared rate limiter.
 - **Regex-only injection checks.** Layer 1 catches explicit attack wording only; paraphrased, translated or encoded attacks reach the model. Layer 2 catches verbatim leaks of 8+ words only.
   - With layer 2, a leaked answer is visible for a moment before it is replaced, and the leak stays in the thread memory.
