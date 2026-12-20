@@ -1,0 +1,277 @@
+{
+  "run": {
+    "runAt": "2026-12-20T20:14:16.034Z",
+    "store": "postgres",
+    "mode": "single",
+    "hyde": false,
+    "set": "heldout",
+    "file": "data/eval/retrieval_questions_heldout.json",
+    "k": 5,
+    "embeddingModel": "openai/text-embedding-3-small"
+  },
+  "averages": {
+    "recall": 0.7466666666666667,
+    "precision": 0.6799999999999999,
+    "hitRate": 1,
+    "mrr": 0.8666666666666668,
+    "answerable": 5
+  },
+  "questions": [
+    {
+      "id": "h01",
+      "type": "broad",
+      "question": "What's stopping companies from transforming their business?",
+      "expectedPages": [
+        6,
+        49,
+        50
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p49-c2",
+          "page": 49,
+          "score": 0.421346148079704,
+          "firstLine": "7. Shortage of investment capital"
+        },
+        {
+          "id": "wef-fojr-2025-p49-c1",
+          "page": 49,
+          "score": 0.450714817730989,
+          "firstLine": "report, where skills gaps in the local labour market"
+        },
+        {
+          "id": "wef-fojr-2025-p49-c0",
+          "page": 49,
+          "score": 0.486944945286376,
+          "firstLine": "Workforce strategies"
+        },
+        {
+          "id": "wef-fojr-2025-p10-c1",
+          "page": 10,
+          "score": 0.508483675246719,
+          "firstLine": "Increased efforts and investments to adapt to climate change"
+        },
+        {
+          "id": "wef-fojr-2025-p127-c1",
+          "page": 127,
+          "score": 0.517244839447879,
+          "firstLine": "Provision of reskilling and upskilling"
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 757,
+      "metrics": {
+        "recall": 0.3333333333333333,
+        "precision": 0.6,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "h02",
+      "type": "broad",
+      "question": "How are companies changing their workforce plans because of AI?",
+      "expectedPages": [
+        6,
+        62,
+        63
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p63-c0",
+          "page": 63,
+          "score": 0.31467081730529,
+          "firstLine": "Share of employers surveyed (%)"
+        },
+        {
+          "id": "wef-fojr-2025-p6-c6",
+          "page": 6,
+          "score": 0.321603886126168,
+          "firstLine": "headquartered in North America, with a 96%"
+        },
+        {
+          "id": "wef-fojr-2025-p63-c1",
+          "page": 63,
+          "score": 0.333443615275147,
+          "firstLine": "Share of employers surveyed (%)"
+        },
+        {
+          "id": "wef-fojr-2025-p62-c2",
+          "page": 62,
+          "score": 0.349680782608583,
+          "firstLine": "captures insights from more than 11,000 executives"
+        },
+        {
+          "id": "wef-fojr-2025-p62-c1",
+          "page": 62,
+          "score": 0.37127473045251,
+          "firstLine": "employers expect AI and information processing"
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 417,
+      "metrics": {
+        "recall": 1,
+        "precision": 1,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "h03",
+      "type": "broad",
+      "question": "What can businesses and governments do to find enough workers?",
+      "expectedPages": [
+        6,
+        52,
+        53,
+        54,
+        55
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p65-c2",
+          "page": 65,
+          "score": 0.471374768567141,
+          "firstLine": "augment their workforce, while those operating in"
+        },
+        {
+          "id": "wef-fojr-2025-p72-c0",
+          "page": 72,
+          "score": 0.47364447822294,
+          "firstLine": "for government support through wage subsidies;"
+        },
+        {
+          "id": "wef-fojr-2025-p53-c0",
+          "page": 53,
+          "score": 0.4766347344098,
+          "firstLine": "Business practices to increase talent availability, 2025-2030F IGURE 4 . 5"
+        },
+        {
+          "id": "wef-fojr-2025-p73-c6",
+          "page": 73,
+          "score": 0.481831280144375,
+          "firstLine": "In Slovenia, demographic shifts are identified"
+        },
+        {
+          "id": "wef-fojr-2025-p54-c2",
+          "page": 54,
+          "score": 0.483732702247505,
+          "firstLine": "Brazil, Republic of Korea and Singapore."
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 444,
+      "metrics": {
+        "recall": 0.4,
+        "precision": 0.4,
+        "hit": true,
+        "firstHitRank": 3
+      }
+    },
+    {
+      "id": "h04",
+      "type": "country-profile",
+      "question": "Which macrotrend do employers in Japan most often expect to transform their business?",
+      "filter": {
+        "profile": "Japan"
+      },
+      "expectedPages": [
+        158
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p158-c1",
+          "page": 158,
+          "score": 0.348907255597955,
+          "firstLine": "Share of organizations with DEI priorities"
+        },
+        {
+          "id": "wef-fojr-2025-p158-c2",
+          "page": 158,
+          "score": 0.35422311092842,
+          "firstLine": "and industrial policy"
+        },
+        {
+          "id": "wef-fojr-2025-p159-c1",
+          "page": 159,
+          "score": 0.380742704624787,
+          "firstLine": "53% 55%"
+        },
+        {
+          "id": "wef-fojr-2025-p158-c0",
+          "page": 158,
+          "score": 0.394014738901192,
+          "firstLine": "Contextual indicators"
+        },
+        {
+          "id": "wef-fojr-2025-p158-c3",
+          "page": 158,
+          "score": 0.427246138032168,
+          "firstLine": "Roles most selected by organizations surveyed, ordered by net role growth, and t"
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 495,
+      "metrics": {
+        "recall": 1,
+        "precision": 0.8,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "h05",
+      "type": "chart",
+      "question": "What share of employers see organizational culture and resistance to change as a barrier to transformation?",
+      "expectedPages": [
+        49
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p49-c2",
+          "page": 49,
+          "score": 0.35545933108449,
+          "firstLine": "7. Shortage of investment capital"
+        },
+        {
+          "id": "wef-fojr-2025-p49-c1",
+          "page": 49,
+          "score": 0.363492255019047,
+          "firstLine": "report, where skills gaps in the local labour market"
+        },
+        {
+          "id": "wef-fojr-2025-p49-c0",
+          "page": 49,
+          "score": 0.41724733688843,
+          "firstLine": "Workforce strategies"
+        },
+        {
+          "id": "wef-fojr-2025-p159-c1",
+          "page": 159,
+          "score": 0.434727351998168,
+          "firstLine": "53% 55%"
+        },
+        {
+          "id": "wef-fojr-2025-p133-c1",
+          "page": 133,
+          "score": 0.436962837503172,
+          "firstLine": "Flexibility on hiring and firing practices"
+        }
+      ],
+      "llmCalls": 0,
+      "embeddingCalls": 1,
+      "ms": 421,
+      "metrics": {
+        "recall": 1,
+        "precision": 0.6,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    }
+  ]
+}

@@ -1219,3 +1219,60 @@ Chroma is stopped (by you). The runs below use the code after the Chroma removal
 - **These runs:** 10 multi runs come to about $0.006, and the 2 single runs to under $0.0001.
 - **Screenshot 07:** $0.
 - **Total:** about $0.006, at most $0.01 expected, against your limit of $0.03. If the reading after the first five multi runs is over $0.012, I stop and report.
+
+## Step 7: results (2026-12-20)
+
+**Removed** (first commit of step 7)
+- **Chroma itself:** the `chromadb` package (with its platform builds and one sub-dependency it alone needed; nothing else changed in the lockfile), `npm run chroma`, `scripts/chroma-smoke.mts`, the `VECTOR_STORE` switch, and `CHROMA_HOST` / `CHROMA_PORT` in `lib/config.ts`, `.env.example` and the tests.
+- **What only made sense with Chroma:**
+  - the copy script (`db:copy-chroma`) and the store-parity check (`db:parity`, `lib/rag/parity.ts` with its tests);
+  - `eval:compare-stores` and `eval:replay-multi`, which compared or replayed runs on both stores;
+  - the Chroma side of `db:check-reingest`. It keeps the version and chunk-count check and single mode on the saved query vectors.
+- **Kept as history:** every result file under `data/eval/results/`, including the Chroma runs. Their `store` field says which store a run used.
+- **`.gitignore`** keeps `/data/chroma/`, so the old local store, which stays on disk until after the merge, cannot be committed by mistake.
+
+**The way back from now on: re-ingest from the PDF.** `npm run ingest -- --dry-run` (free) compares the PDF's chunks with the active version. `npm run ingest` writes a new version and switches to it in one transaction. `npm run db:check-reingest` (free) then checks one active version with 895 chunks and the recorded single-mode results.
+
+**Retrieval runs** (as fixed above; `data/eval/results/retrieval-step7/`, store `postgres`)
+
+| Set | Mode | Run | recall@5 | precision@5 | hit rate | MRR |
+| --- | --- | --- | --- | --- | --- | --- |
+| main | single | 1 | 70.05% | 53.33% | 100% | 0.833 |
+| held-out | single | 1 | 74.67% | 68% | 100% | 0.867 |
+| main | multi | 1 | 70.05% | 51.11% | 100% | 0.917 |
+| main | multi | 2 | 72.28% | 53.33% | 100% | 0.917 |
+| main | multi | 3 | 70.05% | 51.11% | 100% | 0.917 |
+| main | multi | 4 | 70.05% | 51.11% | 100% | 0.861 |
+| main | multi | 5 | 66.35% | 48.89% | 100% | 0.870 |
+| held-out | multi | 1–5 | 74.67% | 76% | 100% | 1.000 (all 5 identical) |
+
+- **Single mode** gives the same values as in step 4 and Phase 2a.
+- **Multi mode, main set:** three questions caused all the differences between runs.
+  - q04 found one more expected page in run 2, and its first hit fell to rank 2 in run 4.
+  - q02 found one expected page fewer in run 5, but its first hit rose from rank 4 to rank 2.
+  - q05's first hit fell to rank 3 in run 5.
+- **In the docs:** recall 66–72%, precision 49–53%, hit rate 100%, MRR 0.86–0.92. The held-out values are 75% / 76% / 100% / 1.00.
+- **No run failed, none was repeated,** and nothing was dropped.
+
+**Cost:** $0.00573179 in total (OpenRouter usage $12.740413945 → $12.746145735, the same in two readings a minute apart). After the 5 main multi runs it stood at $0.00408, below the $0.012 stop line. The estimate was about $0.006.
+
+**Screenshot 07** (free, as planned)
+- **How it was taken:** `next start` with `DATABASE_URL` pointing to `127.0.0.1:1`.
+- **What the request got:** 503 `service_unavailable`. The server logged `rate_limit_unreachable` (ECONNREFUSED) and `rate_limit_check` with `service_unavailable`; no model was called.
+- **In the browser:** the only console error was the browser's own line for the 503 response.
+- **The screenshot** (1280 × 800) shows the question and the red notice "The service is temporarily unavailable. Please try again in a minute."
+
+**Docs** (second commit of step 7)
+- **README, `docs/SETUP.md`, `docs/ARCHITECTURE.md`, `docs/EVALUATION.md`, `data/SOURCES.md`:** rewritten for Postgres. SETUP goes from an empty Supabase account to a running app, and states that the tests need no database.
+- **`docs/LIMITATIONS.md` and `IMPLEMENTATION_PLAN.md`:** dated notes where old lines are no longer true; the history is not rewritten.
+- **The code map** (`docs/code-map.html` and `.png`): Chroma is replaced by Supabase Postgres, the storage modules are in their boxes, and the line counts are as of 2026-12-20. Checked in headless Chrome: no script errors, light and dark, desktop and phone width, no horizontal scroll.
+
+**Gate** (both commits): lint and typecheck clean, 172/172 tests, `npm run build` passed. In this checkout, the first build fails with the known SecurityFatalError and the second passes.
+
+**Clean-clone check:** the branch with both step 7 commits (before these lines about it were added) was cloned into a temporary folder outside the checkout and run with an empty environment and no `.env.local`.
+- **Works without secrets:** `npm ci` (518 packages), lint, typecheck, 172/172 tests and `npm run build` (this time on the first run, with the known "Dynamic filesystem access" warning).
+- **Needs `.env.local`, as intended:**
+  - `next start` refuses to start: "The server does not start. RATE_LIMIT_SECRET is not set."
+  - The `db:*` scripts and `ingest -- --dry-run` stop at once: "node: .env.local: not found".
+- **Not covered:** the chat itself, which needs the secrets and the database.
+- The folder was deleted afterwards.

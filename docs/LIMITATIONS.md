@@ -62,4 +62,5 @@ Back to the [README](../README.md#known-limitations).
 - **Quick parts of review point 4.**
   - A GitHub Actions workflow runs lint, typecheck and tests.
   - Models and the Chroma address can be set in the environment (`CHAT_MODEL`, `EMBEDDING_MODEL`, `CHROMA_HOST`, `CHROMA_PORT`).
+    - *Note (2026-12-20):* Chroma was removed when the store moved to Supabase Postgres (`docs/SUPABASE_PLAN.md`, step 7), and `CHROMA_HOST` and `CHROMA_PORT` with it. The models can still be set; the database comes from `DATABASE_URL`.
   - All dependencies are pinned to exact versions.

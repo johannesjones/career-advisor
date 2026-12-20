@@ -1,6 +1,6 @@
 # Career Advisor: RAG chatbot on the WEF Future of Jobs Report 2025
 
-A career-advice chatbot that answers questions about jobs, skills and the labour market from the World Economic Forum's *Future of Jobs Report 2025*, searches current German job listings, compares earnings across European countries and checks a résumé against the report's skills data. It is a Next.js app with a LangChain.js agent (OpenRouter, `gpt-4o-mini`), advanced RAG (Multi-Query with Reciprocal Rank Fusion, metadata filters) over a local ChromaDB, six tools, and a streaming UI that shows sources, tool results, progress and cost.
+A career-advice chatbot that answers questions about jobs, skills and the labour market from the World Economic Forum's *Future of Jobs Report 2025*, searches current German job listings, compares earnings across European countries and checks a résumé against the report's skills data. It is a Next.js app with a LangChain.js agent (OpenRouter, `gpt-4o-mini`), advanced RAG (Multi-Query with Reciprocal Rank Fusion, metadata filters) over the report in Supabase Postgres with pgvector, six tools, and a streaming UI that shows sources, tool results, progress and cost. Conversations and the rate limit are stored in the same database, in an EU region.
 
 | Skills ranking as a chart, with page sources | Country filter on the knowledge base | Follow-up from memory, tokens and cost |
 | --- | --- | --- |
@@ -10,19 +10,28 @@ More screenshots in [`docs/screenshots/`](docs/screenshots/) (start page, job se
 
 ## Quick start
 
-Needs Node.js ≥ 20.9 and an [OpenRouter](https://openrouter.ai) API key. Full setup, notes and tests: [docs/SETUP.md](docs/SETUP.md).
+Needs Node.js ≥ 20.9, an [OpenRouter](https://openrouter.ai) API key and a [Supabase](https://supabase.com) project in an EU region. Each step, what it creates and what to do when one fails: [docs/SETUP.md](docs/SETUP.md). The tests need none of this: `npm ci && npm test` runs them without network, database or secrets.
 
 ```bash
 git clone https://github.com/johannesjones/career-advisor.git
 cd career-advisor
 npm ci                                # exact versions from package-lock.json
-cp .env.example .env.local            # then set OPENROUTER_API_KEY in .env.local
+cp .env.example .env.local            # set OPENROUTER_API_KEY in .env.local
+
+npx supabase@3.4.0 login
+npx supabase@3.4.0 link --project-ref <project-ref>
+npx supabase@3.4.0 db push --remote   # the schema, from the files in supabase/migrations/
+
+# in .env.local: INGEST_DATABASE_URL (session pooler, port 5432, role postgres),
+#                DATABASE_CA_CERT=supabase/certs/prod-ca-2021.crt,
+#                RATE_LIMIT_SECRET (output of: openssl rand -hex 32)
+npm run db:set-app-password -- --generate   # sets the server role's password and writes DATABASE_URL
+
 mkdir -p data/raw                     # the report PDF is not in the repo (licence, see Data sources)
 curl -fL -A "Mozilla/5.0" -o data/raw/WEF_Future_of_Jobs_Report_2025.pdf \
   https://reports.weforum.org/docs/WEF_Future_of_Jobs_Report_2025.pdf
 shasum -a 256 data/raw/WEF_Future_of_Jobs_Report_2025.pdf   # f25987c0…1271 is the ingested file
-npm run chroma                        # terminal 2: local Chroma server on port 8000, data in data/chroma/; keep it running
-npm run ingest                        # back in terminal 1: 895 chunks, about 20 s, embedding cost < $0.01
+npm run ingest                        # 895 chunks into Postgres; the embeddings cost under half a cent
 npm run dev                           # http://localhost:3000
 ```
 
@@ -58,8 +67,8 @@ flowchart LR
         UI["Chat UI<br/>app/components/chat.tsx"]
     end
     subgraph Server["Next.js server"]
-        API["POST /api/chat<br/>zod validation, rate limit,<br/>input guard (layer 1)"]
-        AG["Agent: createAgent + MemorySaver<br/>gpt-4o-mini via OpenRouter<br/>call limits, cost tracker"]
+        API["POST /api/chat<br/>rate limit, zod validation,<br/>input guard (layer 1)"]
+        AG["Agent: createAgent + PostgresSaver<br/>gpt-4o-mini via OpenRouter<br/>call limits, cost tracker"]
         OG["Output guard (layer 2)"]
         subgraph KBT["search_knowledge_base"]
             ED["Economy detection<br/>in the query"]
@@ -73,16 +82,21 @@ flowchart LR
         T5["get_skills_outlook"]
         T6["get_jobs_outlook"]
     end
-    C[("ChromaDB<br/>895 chunks")]
+    subgraph PG["Supabase Postgres (EU)"]
+        C[("rag: 895 chunks<br/>pgvector")]
+        ST[("agent_state: conversations<br/>app: rate limit")]
+    end
     BA["Bundesagentur für Arbeit<br/>Jobsuche API v6"]
     ES["Eurostat API<br/>earn_ses22_14"]
     SK["data/skills/*.json"]
     JB["data/jobs/wef_jobs_2025.json"]
-    subgraph ING["Ingestion, once: npm run ingest"]
+    subgraph ING["Ingestion: npm run ingest"]
         PDF["WEF PDF<br/>data/raw/"] --> SPL["unpdf, per-page split<br/>1000/200 + context header"] --> EMB["text-embedding-3-small"]
     end
 
     UI -- "message, thread id, résumé" --> API --> AG
+    API <--> ST
+    AG <--> ST
     AG <--> KBT
     AG <--> T2 & T3 & T4 & T5 & T6
     MQ <--> C
@@ -95,8 +109,14 @@ flowchart LR
     AG --> OG -- "NDJSON stream: tool_start, tool_end,<br/>token, answer_replaced, done" --> UI
 ```
 
-- **Request flow:** the UI posts to `/api/chat` (zod validation, rate limit, input guard); the agent answers with the thread's memory and streams tool cards, tokens and the result as NDJSON; an output guard checks the answer before `done`.
-- **Multi-Query + RRF:** the LLM writes 3 paraphrases of the question. Each of the 4 queries retrieves 10 chunks from Chroma by cosine similarity, and RRF (`score = Σ 1/(60 + rank)`) fuses them into the top 5.
+- **Request flow:** the UI posts to `/api/chat`. The rate limit is checked in Postgres first; then come zod validation and the input guard. The agent answers with the thread's state from Postgres and streams tool cards, tokens and the result as NDJSON. An output guard checks the answer before `done`.
+- **Multi-Query + RRF:** the LLM writes 3 paraphrases of the question. Each of the 4 queries retrieves 10 chunks from Postgres by exact cosine similarity, and RRF (`score = Σ 1/(60 + rank)`) fuses them into the top 5.
+- **Stored data:**
+  - **Conversations** are deleted 24 hours after the last message, or with "New conversation".
+  - **An attached résumé** reaches `analyze_resume` for that message only; the stored message holds a placeholder.
+  - **The rate limit** stores an HMAC of the IP, never the IP.
+  - **Access:** the server connects as a role with only the rights it needs, and RLS is on for every table.
+  - **When the database does not answer,** every chat request gets 503 ([screenshot 07](docs/screenshots/07-error-knowledge-base-down.png)).
 - **Economy filter:** if the model sets `economy`, or the query names exactly one of the 55 economies with a country profile, a second, profile-filtered retrieval is fused with the first.
 - **Structured tools:** every tool returns `{ ok, data, sources, caveats, error }` and never throws; rankings of jobs and skills come from hand-checked figure data, not from retrieval.
 - Detailed request flow, retrieval options and code map: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). An interactive version of the module map is in `docs/code-map.html` (open it in a browser after cloning).
@@ -105,7 +125,7 @@ flowchart LR
 
 | Tool | Data source | What it does | When the agent uses it |
 | --- | --- | --- | --- |
-| `search_knowledge_base` | WEF report in ChromaDB | Multi-Query + RRF retrieval of 5 report passages with page and section, optional economy-profile filter | explanations and context from the report: trends, reasons, country profiles, employer strategies |
+| `search_knowledge_base` | WEF report in Supabase Postgres (pgvector) | Multi-Query + RRF retrieval of 5 report passages with page and section, optional economy-profile filter | explanations and context from the report: trends, reasons, country profiles, employer strategies |
 | `get_jobs_outlook` | `data/jobs/wef_jobs_2025.json` (Figures 2.2, 2.4) | top-15 fastest-growing / declining jobs (%) and largest growth / decline (millions), or one job looked up across them; rank first, values marked as approximate | "which jobs grow / decline most" |
 | `get_skills_outlook` | `data/skills/wef_skills_2025.json` (Figures 3.3, 3.4) | ranks the report's 26 skills by net increase 2025-2030 or core share 2025, filters rising / declining / most stable / top-10 core | "which skills grow fastest", "top core skills" |
 | `search_jobs` | Bundesagentur für Arbeit Jobsuche API v6 | current listings in Germany: title, employer, location, date, link; an error for places the API does not confirm as German | "find jobs as … in <German city>" |
@@ -116,16 +136,19 @@ flowchart LR
 
 All sets are small and were written by us before the first run of each measurement. Details, limits and how to run each eval: [docs/EVALUATION.md](docs/EVALUATION.md).
 
-**Retrieval: single query vs. Multi-Query + RRF** (page level, k = 5).
+**Retrieval: single query vs. Multi-Query + RRF** (page level, k = 5; 2026-12-20).
 
-| Set | Mode | recall@5 | precision@5 | hit rate | MRR |
-| --- | --- | --- | --- | --- | --- |
-| Phase 1 questions (9) | single | 70% | 53% | 100% | 0.83 |
-| Phase 1 questions (9) | multi | 70% | 51% | 100% | 0.79-0.85 |
-| Held-out (5) | single | 75% | 68% | 100% | 0.87 |
-| Held-out (5) | multi | 75% | 76% | 100% | 1.00 |
+| Set | Mode | Runs | recall@5 | precision@5 | hit rate | MRR |
+| --- | --- | --- | --- | --- | --- | --- |
+| Phase 1 questions (9) | single | 1 | 70% | 53% | 100% | 0.83 |
+| Phase 1 questions (9) | multi | 5 | 66–72% | 49–53% | 100% | 0.86–0.92 |
+| Held-out (5) | single | 1 | 75% | 68% | 100% | 0.87 |
+| Held-out (5) | multi | 5 | 75% | 76% | 100% | 1.00 |
 
-Multi-Query did not raise recall; it improved precision and MRR on the held-out set (mostly one question). Limit: 14 questions, page-level ground truth.
+- **Ranges:** multi mode is shown as the range over 5 runs, because the model words the paraphrases differently each time.
+- **MRR:** the mean of 1 / rank of the first chunk from an expected page.
+- **Result:** Multi-Query did not raise recall. It improved precision and MRR on the held-out set (mostly one question).
+- **Limit:** 14 questions, page-level ground truth.
 
 **Tool selection** (23 cases: easy, medium, hard, memory follow-ups, 4 no-tool cases; first call only, no tool executed).
 
@@ -165,7 +188,7 @@ Run 1 (retrieval only) had faithfulness 0.829; the rankings tool fixed invented 
 | Medium 6 | Add visualisation of tool call results | bar charts in the tool cards for the skills and jobs rankings (negative values left of a zero line, approximate job values marked, figure and page) and the earnings comparison (all-occupations average as a marker, caveat under the chart), plus a found/missing bar for the résumé analysis; exact values in a collapsible table; no chart library (`app/components/charts.tsx`, scaling in `app/lib/chart-scale.ts` with unit tests) |
 | Hard 7 | Evaluation of the RAG system with RAGAs | `npm run export:ragas` plus the uv project in `eval/ragas/` (faithfulness, answer relevancy, context precision, context recall) |
 
-The UI also covers other easy items (source citations with page links; conversation history in memory, with "New conversation"; tool results as cards and tables), as part of the core work and not counted as optional tasks.
+The UI also covers other easy items (source citations with page links; conversation history, stored for 24 hours, with "New conversation"; tool results as cards and tables), as part of the core work and not counted as optional tasks.
 
 ## Data sources
 
@@ -181,11 +204,11 @@ Full table, licence notes and our derived data files: [data/SOURCES.md](data/SOU
 - **Chart text extraction:** chart values survive PDF extraction only as unlabelled number lists; the ranking tools work around this for the key figures.
 - **RRF consensus effect:** plain RRF rewards chunks several queries agree on, so diverse queries can out-vote the original question's best chunk.
 - **Small self-written eval sets with an LLM judge:** 14 retrieval questions, 23 tool cases and 14 attacks, mostly single runs; numbers are indicative.
-- **In-memory state:** conversation memory, pasted résumés and the rate limit are lost on restart and not shared between instances.
+- **The chat needs the database:** without it every chat request gets 503. The rate limit takes the client address from `X-Forwarded-For`, which a client can set unless the host's proxy overwrites it.
 - **Regex-only injection checks:** layer 1 catches explicit attack wording only; layer 2 catches verbatim leaks of 8+ words only.
 
 Full text and improvement ideas: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Full setup and tests
 
-Prerequisites with versions, PDF download notes, production build, re-ingesting, environment variables, tests and other CLIs: [docs/SETUP.md](docs/SETUP.md). Running the evaluations: [docs/EVALUATION.md](docs/EVALUATION.md#how-to-run-the-evaluations).
+Prerequisites with versions, the Supabase steps, PDF download notes, production build, re-ingesting, environment variables, tests, database checks and other CLIs: [docs/SETUP.md](docs/SETUP.md). Running the evaluations: [docs/EVALUATION.md](docs/EVALUATION.md#how-to-run-the-evaluations).

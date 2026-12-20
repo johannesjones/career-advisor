@@ -1,0 +1,1635 @@
+{
+  "run": {
+    "runAt": "2026-12-20T20:15:21.604Z",
+    "store": "postgres",
+    "mode": "multi",
+    "style": "paraphrase",
+    "hyde": false,
+    "set": "main",
+    "file": "data/eval/retrieval_questions.json",
+    "k": 5,
+    "perQuery": 10,
+    "embeddingModel": "openai/text-embedding-3-small",
+    "chatModel": "openai/gpt-4o-mini"
+  },
+  "averages": {
+    "recall": 0.7227513227513227,
+    "precision": 0.5333333333333333,
+    "hitRate": 1,
+    "mrr": 0.9166666666666666,
+    "answerable": 9
+  },
+  "questions": [
+    {
+      "id": "q01",
+      "type": "running-text",
+      "question": "Which jobs are expected to grow fastest in percentage terms by 2030?",
+      "expectedPages": [
+        6,
+        19,
+        20
+      ],
+      "queries": [
+        "Which jobs are expected to grow fastest in percentage terms by 2030?",
+        "What are the projected fastest-growing jobs by percentage for the year 2030?",
+        "Which occupations are anticipated to see the highest percentage growth by 2030?",
+        "What jobs are forecasted to experience the most significant percentage increase by 2030?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p6-c0",
+          "page": 6,
+          "score": 0.06505334374186834,
+          "firstLine": "– Frontline job roles are predicted to see the",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.297836164570688
+            },
+            {
+              "query": 1,
+              "rank": 3,
+              "distance": 0.35056295748626
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.317166495211318
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.312239502196118
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p22-c1",
+          "page": 22,
+          "score": 0.06277127890031116,
+          "firstLine": "roles that make up the core of many economies.",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 5,
+              "distance": 0.337786462667004
+            },
+            {
+              "query": 1,
+              "rank": 5,
+              "distance": 0.373337878731906
+            },
+            {
+              "query": 2,
+              "rank": 2,
+              "distance": 0.329085163443995
+            },
+            {
+              "query": 3,
+              "rank": 3,
+              "distance": 0.335058011395973
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p5-c3",
+          "page": 5,
+          "score": 0.062119801754268796,
+          "firstLine": "engineers and electric and autonomous vehicle",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 2,
+              "distance": 0.326137677473675
+            },
+            {
+              "query": 1,
+              "rank": 4,
+              "distance": 0.360520264099493
+            },
+            {
+              "query": 2,
+              "rank": 3,
+              "distance": 0.339644513042753
+            },
+            {
+              "query": 3,
+              "rank": 9,
+              "distance": 0.357197361598193
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p19-c1",
+          "page": 19,
+          "score": 0.061662711397654384,
+          "firstLine": "Transportation Attendants and Conductors",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 4,
+              "distance": 0.335221674303639
+            },
+            {
+              "query": 1,
+              "rank": 1,
+              "distance": 0.334127334476735
+            },
+            {
+              "query": 2,
+              "rank": 9,
+              "distance": 0.363615075095638
+            },
+            {
+              "query": 3,
+              "rank": 6,
+              "distance": 0.35056531145311
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p22-c2",
+          "page": 22,
+          "score": 0.06119126169529395,
+          "firstLine": "projected net increase in these job roles.",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 6,
+              "distance": 0.347599021867927
+            },
+            {
+              "query": 1,
+              "rank": 10,
+              "distance": 0.387214192772099
+            },
+            {
+              "query": 2,
+              "rank": 4,
+              "distance": 0.343568941982537
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.325119922259891
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 2228,
+      "metrics": {
+        "recall": 0.6666666666666666,
+        "precision": 0.4,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q02",
+      "type": "running-text",
+      "question": "Which jobs will see the largest decline in absolute numbers by 2030?",
+      "expectedPages": [
+        6,
+        22,
+        23
+      ],
+      "queries": [
+        "Which jobs will see the largest decline in absolute numbers by 2030?",
+        "What occupations are projected to experience the most significant decrease in total employment by 2030?",
+        "Which job roles are expected to face the highest reduction in headcount by the year 2030?",
+        "What are the professions anticipated to have the largest drop in absolute job numbers by 2030?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p31-c2",
+          "page": 31,
+          "score": 0.06530936012691697,
+          "firstLine": "by 2030.",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.33080480602929
+            },
+            {
+              "query": 1,
+              "rank": 1,
+              "distance": 0.342165448848901
+            },
+            {
+              "query": 2,
+              "rank": 2,
+              "distance": 0.354248358054369
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.335263029846953
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p20-c1",
+          "page": 20,
+          "score": 0.04814747488101534,
+          "firstLine": "climate change. The growing adoption of energy",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 2,
+              "distance": 0.336190938008825
+            },
+            {
+              "query": 1,
+              "rank": 4,
+              "distance": 0.380258030371811
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.3495713390902
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p31-c1",
+          "page": 31,
+          "score": 0.04787506400409626,
+          "firstLine": "Nurses, Sales and Hospitality professionals as well",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 3,
+              "distance": 0.359911970307056
+            },
+            {
+              "query": 1,
+              "rank": 3,
+              "distance": 0.369089314148215
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.344361454581785
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p23-c1",
+          "page": 23,
+          "score": 0.04547511312217195,
+          "firstLine": "Car, Van and Motorcycle Drivers",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 5,
+              "distance": 0.363355252576895
+            },
+            {
+              "query": 1,
+              "rank": 8,
+              "distance": 0.395052993592954
+            },
+            {
+              "query": 3,
+              "rank": 5,
+              "distance": 0.360807702836331
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p6-c0",
+          "page": 6,
+          "score": 0.04526926877470356,
+          "firstLine": "– Frontline job roles are predicted to see the",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 6,
+              "distance": 0.363985403311305
+            },
+            {
+              "query": 2,
+              "rank": 9,
+              "distance": 0.379693619241426
+            },
+            {
+              "query": 3,
+              "rank": 4,
+              "distance": 0.360268580955566
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 1939,
+      "metrics": {
+        "recall": 0.6666666666666666,
+        "precision": 0.4,
+        "hit": true,
+        "firstHitRank": 4
+      }
+    },
+    {
+      "id": "q03",
+      "type": "running-text",
+      "question": "What share of workers' core skills is expected to change by 2030, and how does that compare to earlier editions?",
+      "expectedPages": [
+        6,
+        32,
+        33
+      ],
+      "queries": [
+        "What share of workers' core skills is expected to change by 2030, and how does that compare to earlier editions?",
+        "What percentage of essential worker skills is projected to evolve by 2030, and how does this compare to previous reports?",
+        "How much of the core competencies of the workforce is anticipated to shift by 2030, in relation to earlier editions of the Future of Jobs Report?",
+        "What is the forecast for changes in workers' fundamental skills by 2030, and how does this trend compare with past editions of the report?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p33-c0",
+          "page": 33,
+          "score": 0.06530936012691699,
+          "firstLine": "44%",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.26820945484123
+            },
+            {
+              "query": 1,
+              "rank": 2,
+              "distance": 0.326832207812589
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.310010846096569
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.314805997906562
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p80-c0",
+          "page": 80,
+          "score": 0.06259936316685885,
+          "firstLine": "Skill evolution, 2025-2030, by regionTA BLE 5 . 4",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 6,
+              "distance": 0.328403313382366
+            },
+            {
+              "query": 1,
+              "rank": 1,
+              "distance": 0.31124627301239
+            },
+            {
+              "query": 2,
+              "rank": 7,
+              "distance": 0.333062544765916
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.324838762370368
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p40-c2",
+          "page": 40,
+          "score": 0.06183092054390803,
+          "firstLine": "9. Infrastructure",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 2,
+              "distance": 0.298736103504586
+            },
+            {
+              "query": 1,
+              "rank": 6,
+              "distance": 0.331003455295534
+            },
+            {
+              "query": 2,
+              "rank": 4,
+              "distance": 0.320188373326158
+            },
+            {
+              "query": 3,
+              "rank": 7,
+              "distance": 0.341745007743581
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p110-c1",
+          "page": 110,
+          "score": 0.06182889822595705,
+          "firstLine": "workforce. Churn represents the sum of job losses",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 4,
+              "distance": 0.313332900943483
+            },
+            {
+              "query": 1,
+              "rank": 8,
+              "distance": 0.351553584074942
+            },
+            {
+              "query": 2,
+              "rank": 3,
+              "distance": 0.319770799388537
+            },
+            {
+              "query": 3,
+              "rank": 4,
+              "distance": 0.330155653731705
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p41-c3",
+          "page": 41,
+          "score": 0.061801046176046176,
+          "firstLine": "World Economic Forum, Future of Jobs Survey 2024.",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 3,
+              "distance": 0.306331898232716
+            },
+            {
+              "query": 1,
+              "rank": 4,
+              "distance": 0.329266513442634
+            },
+            {
+              "query": 2,
+              "rank": 6,
+              "distance": 0.331791069734134
+            },
+            {
+              "query": 3,
+              "rank": 6,
+              "distance": 0.33501391316432
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 2441,
+      "metrics": {
+        "recall": 0.3333333333333333,
+        "precision": 0.2,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q04",
+      "type": "running-text",
+      "question": "Which skills are expected to grow fastest in importance between 2025 and 2030?",
+      "expectedPages": [
+        5,
+        6,
+        37,
+        38,
+        43
+      ],
+      "queries": [
+        "Which skills are expected to grow fastest in importance between 2025 and 2030?",
+        "What skills are projected to see the highest growth in importance from 2025 to 2030?",
+        "Which competencies are anticipated to increase significantly in relevance during the period of 2025 to 2030?",
+        "What are the skills expected to experience the most rapid growth in significance between 2025 and 2030?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p6-c2",
+          "page": 6,
+          "score": 0.06504494976203068,
+          "firstLine": "or upskilling measures, compared to 41% in the",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.267738736154931
+            },
+            {
+              "query": 1,
+              "rank": 1,
+              "distance": 0.260170116316939
+            },
+            {
+              "query": 2,
+              "rank": 2,
+              "distance": 0.344294052742881
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.295741074419018
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p40-c2",
+          "page": 40,
+          "score": 0.06504494976203068,
+          "firstLine": "9. Infrastructure",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 2,
+              "distance": 0.270279929850085
+            },
+            {
+              "query": 1,
+              "rank": 2,
+              "distance": 0.277884870906982
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.337237194489241
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.288800039193097
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p37-c2",
+          "page": 37,
+          "score": 0.06254442075337598,
+          "firstLine": "skills. Among these, AI and big data top the list",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 3,
+              "distance": 0.285064250232076
+            },
+            {
+              "query": 1,
+              "rank": 3,
+              "distance": 0.287995036943954
+            },
+            {
+              "query": 2,
+              "rank": 7,
+              "distance": 0.363481237070795
+            },
+            {
+              "query": 3,
+              "rank": 3,
+              "distance": 0.316496950654397
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p37-c1",
+          "page": 37,
+          "score": 0.0625,
+          "firstLine": "Curiosity and lifelong learning",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 4,
+              "distance": 0.292293533194301
+            },
+            {
+              "query": 1,
+              "rank": 4,
+              "distance": 0.290292160957562
+            },
+            {
+              "query": 2,
+              "rank": 4,
+              "distance": 0.357647167463233
+            },
+            {
+              "query": 3,
+              "rank": 4,
+              "distance": 0.319937879420205
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p38-c1",
+          "page": 38,
+          "score": 0.04592074592074592,
+          "firstLine": "attention to detail have seen the largest decline in",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 6,
+              "distance": 0.302316559264487
+            },
+            {
+              "query": 1,
+              "rank": 5,
+              "distance": 0.291203948135419
+            },
+            {
+              "query": 3,
+              "rank": 5,
+              "distance": 0.322918606621543
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 2220,
+      "metrics": {
+        "recall": 0.6,
+        "precision": 0.8,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q05",
+      "type": "chart",
+      "question": "What net increase do employers report for AI and big data skills in the 'skills on the rise' chart?",
+      "expectedPages": [
+        37
+      ],
+      "queries": [
+        "What net increase do employers report for AI and big data skills in the 'skills on the rise' chart?",
+        "What is the reported net increase in demand for AI and big data skills according to the 'skills on the rise' chart in the Future of Jobs Report 2025?",
+        "How much of a net increase do employers indicate for AI and big data skills in the 'skills on the rise' section of the Future of Jobs Report 2025?",
+        "According to the Future of Jobs Report 2025, what net increase is noted for AI and big data skills in the 'skills on the rise' chart?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p37-c0",
+          "page": 37,
+          "score": 0.06304297364748185,
+          "firstLine": "100",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 4,
+              "distance": 0.383891463309225
+            },
+            {
+              "query": 1,
+              "rank": 6,
+              "distance": 0.321997663790628
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.299999160406985
+            },
+            {
+              "query": 3,
+              "rank": 3,
+              "distance": 0.31974594964235
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p126-c3",
+          "page": 126,
+          "score": 0.06277127890031116,
+          "firstLine": "Roles most selected by organizations surveyed, ordered by net role growth, and t",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 3,
+              "distance": 0.383403224086372
+            },
+            {
+              "query": 1,
+              "rank": 5,
+              "distance": 0.31941194600278
+            },
+            {
+              "query": 2,
+              "rank": 5,
+              "distance": 0.317128810667898
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.319577502511685
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p64-c0",
+          "page": 64,
+          "score": 0.048651507139079855,
+          "firstLine": "Relative AI job and skill concentration, by industryB O X 4 . 3",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.352080449290586
+            },
+            {
+              "query": 1,
+              "rank": 2,
+              "distance": 0.318694427668271
+            },
+            {
+              "query": 2,
+              "rank": 2,
+              "distance": 0.300539659486951
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p148-c3",
+          "page": 148,
+          "score": 0.046063772293280486,
+          "firstLine": "technologies",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 5,
+              "distance": 0.404408699169178
+            },
+            {
+              "query": 1,
+              "rank": 10,
+              "distance": 0.32902115723615
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.315154682104049
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p154-c3",
+          "page": 154,
+          "score": 0.04526926877470356,
+          "firstLine": "technologies",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 6,
+              "distance": 0.405409014640611
+            },
+            {
+              "query": 2,
+              "rank": 9,
+              "distance": 0.322475799909757
+            },
+            {
+              "query": 3,
+              "rank": 4,
+              "distance": 0.323208048136269
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 2501,
+      "metrics": {
+        "recall": 1,
+        "precision": 0.2,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q06",
+      "type": "chart",
+      "question": "Which job roles are projected to add the most jobs in absolute numbers by 2030?",
+      "expectedPages": [
+        6,
+        22,
+        23
+      ],
+      "queries": [
+        "Which job roles are projected to add the most jobs in absolute numbers by 2030?",
+        "What are the job roles expected to see the highest absolute job growth by 2030 according to the Future of Jobs Report 2025?",
+        "Which occupations are forecasted to experience the largest increase in job numbers by 2030 as per the Future of Jobs Report 2025?",
+        "According to the Future of Jobs Report 2025, which job positions are anticipated to generate the most new jobs by 2030?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p6-c0",
+          "page": 6,
+          "score": 0.06557377049180328,
+          "firstLine": "– Frontline job roles are predicted to see the",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.294746510850327
+            },
+            {
+              "query": 1,
+              "rank": 1,
+              "distance": 0.231204766810157
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.255088648630509
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.250211429023504
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p22-c2",
+          "page": 22,
+          "score": 0.06426011264720942,
+          "firstLine": "projected net increase in these job roles.",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 2,
+              "distance": 0.299832925628152
+            },
+            {
+              "query": 1,
+              "rank": 2,
+              "distance": 0.248170722403924
+            },
+            {
+              "query": 2,
+              "rank": 2,
+              "distance": 0.261261593838361
+            },
+            {
+              "query": 3,
+              "rank": 3,
+              "distance": 0.273052473121824
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p22-c1",
+          "page": 22,
+          "score": 0.06324404761904762,
+          "firstLine": "roles that make up the core of many economies.",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 3,
+              "distance": 0.30598963565256
+            },
+            {
+              "query": 1,
+              "rank": 3,
+              "distance": 0.258567621841591
+            },
+            {
+              "query": 2,
+              "rank": 3,
+              "distance": 0.275851739367647
+            },
+            {
+              "query": 3,
+              "rank": 4,
+              "distance": 0.28459494400478
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p19-c0",
+          "page": 19,
+          "score": 0.06206402077700826,
+          "firstLine": "According to the surveyed executives, the fastest-growing job roles by 2030, in ",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 4,
+              "distance": 0.332101108945096
+            },
+            {
+              "query": 1,
+              "rank": 5,
+              "distance": 0.268034575549765
+            },
+            {
+              "query": 2,
+              "rank": 7,
+              "distance": 0.296926242344808
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.263446420166192
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p22-c0",
+          "page": 22,
+          "score": 0.031009615384615385,
+          "firstLine": "To approximate the total impact of job growth",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 5,
+              "distance": 0.336577760660085
+            },
+            {
+              "query": 1,
+              "rank": 4,
+              "distance": 0.262502983158123
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 2304,
+      "metrics": {
+        "recall": 0.6666666666666666,
+        "precision": 0.8,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q07",
+      "type": "country-profile",
+      "question": "What labour-market churn do employers expect in Germany over the next five years?",
+      "filter": {
+        "profile": "Germany"
+      },
+      "expectedPages": [
+        140
+      ],
+      "queries": [
+        "What labour-market churn do employers expect in Germany over the next five years?",
+        "What are the anticipated changes in the labour market in Germany for the next five years according to employers?",
+        "How do employers foresee labour-market fluctuations in Germany over the upcoming five years?",
+        "What predictions do employers have regarding labour-market dynamics in Germany for the next five years?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p140-c0",
+          "page": 140,
+          "score": 0.06557377049180328,
+          "firstLine": "Contextual indicators",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.312240532248417
+            },
+            {
+              "query": 1,
+              "rank": 1,
+              "distance": 0.321195817118559
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.330224928927979
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.324601455565916
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p141-c1",
+          "page": 141,
+          "score": 0.06451612903225806,
+          "firstLine": "50% 44%",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 2,
+              "distance": 0.39462284103348
+            },
+            {
+              "query": 1,
+              "rank": 2,
+              "distance": 0.362001732767356
+            },
+            {
+              "query": 2,
+              "rank": 2,
+              "distance": 0.390306074409186
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.398016253527778
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p140-c3",
+          "page": 140,
+          "score": 0.06299603174603174,
+          "firstLine": "technologies",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 3,
+              "distance": 0.399443488977604
+            },
+            {
+              "query": 1,
+              "rank": 4,
+              "distance": 0.397697769132754
+            },
+            {
+              "query": 2,
+              "rank": 4,
+              "distance": 0.421879678071555
+            },
+            {
+              "query": 3,
+              "rank": 3,
+              "distance": 0.414714576911281
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p140-c2",
+          "page": 140,
+          "score": 0.06203414640914641,
+          "firstLine": "28%",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 4,
+              "distance": 0.4182682345115
+            },
+            {
+              "query": 1,
+              "rank": 3,
+              "distance": 0.397688209148761
+            },
+            {
+              "query": 2,
+              "rank": 6,
+              "distance": 0.431388497611153
+            },
+            {
+              "query": 3,
+              "rank": 5,
+              "distance": 0.424592711133216
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p141-c3",
+          "page": 141,
+          "score": 0.0608888867449008,
+          "firstLine": "capability and prevalence",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 5,
+              "distance": 0.430396819068818
+            },
+            {
+              "query": 1,
+              "rank": 7,
+              "distance": 0.414689583139124
+            },
+            {
+              "query": 2,
+              "rank": 3,
+              "distance": 0.419949607512213
+            },
+            {
+              "query": 3,
+              "rank": 8,
+              "distance": 0.429543592383384
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 2004,
+      "metrics": {
+        "recall": 1,
+        "precision": 0.6,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q08",
+      "type": "country-profile",
+      "question": "What share of employers in Germany plan to reskill and upskill their workforce to work alongside AI?",
+      "filter": {
+        "profile": "Germany"
+      },
+      "expectedPages": [
+        141
+      ],
+      "queries": [
+        "What share of employers in Germany plan to reskill and upskill their workforce to work alongside AI?",
+        "What percentage of employers in Germany are intending to invest in reskilling and upskilling their employees for collaboration with AI?",
+        "How many employers in Germany are planning initiatives for workforce reskilling and upskilling in relation to AI integration?",
+        "What is the proportion of German employers who aim to enhance their workforce's skills to effectively work with AI technologies?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p141-c3",
+          "page": 141,
+          "score": 0.06557377049180328,
+          "firstLine": "capability and prevalence",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.235181922967622
+            },
+            {
+              "query": 1,
+              "rank": 1,
+              "distance": 0.261408368470522
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.262759184543202
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.278576593747038
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p141-c0",
+          "page": 141,
+          "score": 0.06377171215880893,
+          "firstLine": "Upskilling and reskilling outlook",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 2,
+              "distance": 0.311572858130991
+            },
+            {
+              "query": 1,
+              "rank": 2,
+              "distance": 0.317223403746836
+            },
+            {
+              "query": 2,
+              "rank": 2,
+              "distance": 0.343122483608951
+            },
+            {
+              "query": 3,
+              "rank": 5,
+              "distance": 0.387923955581088
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p141-c2",
+          "page": 141,
+          "score": 0.06374807987711213,
+          "firstLine": "Growing Global Similar Global Declining Global",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 3,
+              "distance": 0.317591845926339
+            },
+            {
+              "query": 1,
+              "rank": 3,
+              "distance": 0.32985352953809
+            },
+            {
+              "query": 2,
+              "rank": 3,
+              "distance": 0.3465898449989
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.303749933375709
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p140-c0",
+          "page": 140,
+          "score": 0.06274801587301587,
+          "firstLine": "Contextual indicators",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 4,
+              "distance": 0.336246792036842
+            },
+            {
+              "query": 1,
+              "rank": 4,
+              "distance": 0.342300044993005
+            },
+            {
+              "query": 2,
+              "rank": 4,
+              "distance": 0.355929330159637
+            },
+            {
+              "query": 3,
+              "rank": 3,
+              "distance": 0.354013702713707
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p140-c1",
+          "page": 140,
+          "score": 0.06154574592074592,
+          "firstLine": "Organizations with DEI priorities: 93% (global 83%)",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 5,
+              "distance": 0.369653821597223
+            },
+            {
+              "query": 1,
+              "rank": 6,
+              "distance": 0.368565867628533
+            },
+            {
+              "query": 2,
+              "rank": 5,
+              "distance": 0.397002237525109
+            },
+            {
+              "query": 3,
+              "rank": 4,
+              "distance": 0.362085310076488
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 2101,
+      "metrics": {
+        "recall": 1,
+        "precision": 0.6,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q09",
+      "type": "vocabulary-mismatch",
+      "question": "Will computers make secretaries and office admin staff redundant?",
+      "expectedPages": [
+        6,
+        19,
+        20,
+        21,
+        22,
+        23,
+        26
+      ],
+      "queries": [
+        "Will computers make secretaries and office admin staff redundant?",
+        "What impact will computers have on the roles of secretaries and office administration staff according to the Future of Jobs Report 2025?",
+        "How does the Future of Jobs Report 2025 assess the potential redundancy of secretarial and administrative positions due to computerization?",
+        "In the context of the Future of Jobs Report 2025, what is the forecast for the future of secretarial and office administration jobs in relation to computer advancements?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p6-c1",
+          "page": 6,
+          "score": 0.06557377049180328,
+          "firstLine": "also feature within the top fastest-growing roles.",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.437356930824858
+            },
+            {
+              "query": 1,
+              "rank": 1,
+              "distance": 0.313579253107378
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.331953055211767
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.325536915553688
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p20-c1",
+          "page": 20,
+          "score": 0.06451612903225806,
+          "firstLine": "climate change. The growing adoption of energy",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 2,
+              "distance": 0.469376942171469
+            },
+            {
+              "query": 1,
+              "rank": 2,
+              "distance": 0.336976009729612
+            },
+            {
+              "query": 2,
+              "rank": 2,
+              "distance": 0.344911056020855
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.373623094536688
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p26-c2",
+          "page": 26,
+          "score": 0.06349206349206349,
+          "firstLine": "major change from the report’s 2023 edition, when",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 3,
+              "distance": 0.476050261494102
+            },
+            {
+              "query": 1,
+              "rank": 3,
+              "distance": 0.371117377090194
+            },
+            {
+              "query": 2,
+              "rank": 3,
+              "distance": 0.361216310036337
+            },
+            {
+              "query": 3,
+              "rank": 3,
+              "distance": 0.38244306112956
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p19-c0",
+          "page": 19,
+          "score": 0.0625,
+          "firstLine": "According to the surveyed executives, the fastest-growing job roles by 2030, in ",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 4,
+              "distance": 0.500126236717131
+            },
+            {
+              "query": 1,
+              "rank": 4,
+              "distance": 0.375580014267624
+            },
+            {
+              "query": 2,
+              "rank": 4,
+              "distance": 0.387344974680358
+            },
+            {
+              "query": 3,
+              "rank": 4,
+              "distance": 0.390960991485828
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p27-c2",
+          "page": 27,
+          "score": 0.06018099547511313,
+          "firstLine": "to see a reduction in the proportion of work tasks",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 5,
+              "distance": 0.524017161688694
+            },
+            {
+              "query": 1,
+              "rank": 8,
+              "distance": 0.424240210294552
+            },
+            {
+              "query": 2,
+              "rank": 5,
+              "distance": 0.390460935048528
+            },
+            {
+              "query": 3,
+              "rank": 8,
+              "distance": 0.43561806658222
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 2292,
+      "metrics": {
+        "recall": 0.5714285714285714,
+        "precision": 0.8,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "q10",
+      "type": "unanswerable",
+      "question": "What is the average starting salary for a nurse in Munich?",
+      "expectedPages": [],
+      "queries": [
+        "What is the average starting salary for a nurse in Munich?",
+        "What is the typical entry-level salary for nursing professionals in Munich?",
+        "Can you provide information on the average initial compensation for nurses in Munich?",
+        "What salary can newly graduated nurses expect to earn in Munich?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p140-c0",
+          "page": 140,
+          "score": 0.06557377049180328,
+          "firstLine": "Contextual indicators",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.66732592618903
+            },
+            {
+              "query": 1,
+              "rank": 1,
+              "distance": 0.64560975332974
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.652932290242137
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.650720292144262
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p116-c0",
+          "page": 116,
+          "score": 0.06451612903225806,
+          "firstLine": "Contextual indicators",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 2,
+              "distance": 0.697921768574852
+            },
+            {
+              "query": 1,
+              "rank": 2,
+              "distance": 0.675472350302437
+            },
+            {
+              "query": 2,
+              "rank": 2,
+              "distance": 0.690342586683165
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.680103672156127
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p59-c2",
+          "page": 59,
+          "score": 0.061793761793761795,
+          "firstLine": "preparation, usually demanding graduate",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 5,
+              "distance": 0.722240392818502
+            },
+            {
+              "query": 1,
+              "rank": 3,
+              "distance": 0.681621116886791
+            },
+            {
+              "query": 2,
+              "rank": 5,
+              "distance": 0.70376354059953
+            },
+            {
+              "query": 3,
+              "rank": 6,
+              "distance": 0.714280955599942
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p71-c3",
+          "page": 71,
+          "score": 0.060679945054945054,
+          "firstLine": "Developers, while jobs such as Material-Recording",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 4,
+              "distance": 0.721676730773403
+            },
+            {
+              "query": 1,
+              "rank": 5,
+              "distance": 0.694177356595552
+            },
+            {
+              "query": 2,
+              "rank": 10,
+              "distance": 0.717185902657686
+            },
+            {
+              "query": 3,
+              "rank": 5,
+              "distance": 0.71182707627638
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p130-c0",
+          "page": 130,
+          "score": 0.045730413377472204,
+          "firstLine": "Contextual indicators",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 8,
+              "distance": 0.729723757211167
+            },
+            {
+              "query": 1,
+              "rank": 6,
+              "distance": 0.698921974702844
+            },
+            {
+              "query": 3,
+              "rank": 3,
+              "distance": 0.704299868977996
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 1884
+    }
+  ]
+}
