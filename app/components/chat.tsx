@@ -7,7 +7,7 @@ import { runningCost, usageLine } from "@/app/lib/format";
 import { SAMPLE_RESUME } from "@/app/lib/sample-resume";
 import { readEvents } from "@/app/lib/stream";
 import type { ChatMessage } from "@/app/lib/types";
-import type { ToolCallRecord, ToolSource } from "@/lib/contract";
+import { KNOWLEDGE_BASE_UNREACHABLE, type ToolCallRecord, type ToolSource } from "@/lib/contract";
 
 const MAX_MESSAGE_CHARS = 2000;
 const MAX_RESUME_CHARS = 8000;
@@ -107,7 +107,7 @@ function ErrorBox({ message }: { message: string }) {
 function AssistantBubble({ message, conversationCostUsd }: { message: AssistantMessage; conversationCostUsd?: number }) {
   const running = message.runningTools.at(-1);
   const progress = running ? running.progress : !message.done && !message.text ? "Thinking…" : undefined;
-  const kbDown = message.toolCalls.some((c) => !c.ok && /Cannot reach Chroma/.test(c.error ?? ""));
+  const kbDown = message.toolCalls.some((c) => !c.ok && (c.error ?? "").includes(KNOWLEDGE_BASE_UNREACHABLE));
   return (
     <div className="space-y-2">
       {filtersOf(message.toolCalls).map((f, i) => (
@@ -117,7 +117,7 @@ function AssistantBubble({ message, conversationCostUsd }: { message: AssistantM
         <ToolCard key={c.id} call={c} />
       ))}
       {kbDown ? (
-        <ErrorBox message="The knowledge base (Chroma) is not reachable, so the WEF report could not be searched. Start it with “npm run chroma”." />
+        <ErrorBox message="The knowledge base is not reachable right now, so the WEF report could not be searched. Please try again in a minute." />
       ) : null}
       {progress ? (
         <div aria-live="polite" className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
@@ -249,7 +249,7 @@ export function Chat() {
     if (!old) return; // nothing was sent yet
     try {
       const response = await fetch(`/api/chat?threadId=${old}`, { method: "DELETE" });
-      setBanner(response.ok ? undefined : "The previous conversation could not be deleted on the server; it is removed when the server restarts.");
+      setBanner(response.ok ? undefined : "The previous conversation could not be deleted on the server; it is deleted automatically 24 hours after your last message.");
     } catch {
       setBanner("Network error: the previous conversation could not be deleted on the server.");
     }
@@ -343,7 +343,10 @@ export function Chat() {
               className="w-full rounded-md border border-zinc-300 bg-white p-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
             />
             <div className="flex justify-between text-xs text-zinc-500">
-              <span>Only kept in server memory for this conversation; removed with “New conversation” or a server restart. Not saved or logged.</span>
+              <span>
+                Used for this message only; the résumé text is not stored or logged. The analysis result, including short quotes from your résumé, is kept with the
+                conversation until 24 hours after your last message or until “New conversation”.
+              </span>
               <span className={resume.length >= MAX_RESUME_CHARS ? "text-red-600" : ""}>
                 {resume.length.toLocaleString("en")} / {MAX_RESUME_CHARS.toLocaleString("en")}
               </span>

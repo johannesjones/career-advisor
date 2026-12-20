@@ -8,6 +8,7 @@ Requirements, optional tasks and grading criteria are defined in `125.md` (repo 
 - **Domain (decided):** career advisor built on labour-market and skills reports (one of the example domains in `125.md`).
 - **UI (decided):** Next.js, TypeScript, App Router (`create-next-app`).
 - **Stack:** LangChain.js (v1 interfaces) with OpenRouter, ChromaDB. The LangChain Next.js template is outdated for LangChain v1 and is **not** used.
+  - **Note (2026-12-20):** ChromaDB was replaced by Supabase Postgres with pgvector, and removed (`docs/SUPABASE_PLAN.md`, steps 1–7). See "Follow-up: Supabase Postgres" at the end of section 5.
 - **Models via OpenRouter:** `openai/gpt-4o-mini` (chat), `openai/text-embedding-3-small` (embeddings), as in the course notebooks.
 - **Repo:** the provided submission repo was cloned and is the project repo from day one.
 - **Budget:** 20–25 hours, planned as 25 h (see section 5).
@@ -35,8 +36,12 @@ flowchart LR
 
 This is the planning diagram, updated with the tools added later. The README has the diagram of the final code (guards, economy detection, data sources).
 
+**Note (2026-12-20):** the retriever now reads from Supabase Postgres (`rag.match_chunks`), not ChromaDB, and the ingestion writes there. The diagrams in the README and `docs/ARCHITECTURE.md` show the current code.
+
 - **Stack notes (verified in Phase 0):** the ChromaDB JS client always needs a running Chroma server; there is no embedded mode as in Python. The `chromadb` npm package ships a native server, so no Docker is needed: `npm run chroma` (= `chroma run --path ./data/chroma`). Run exactly one server process before ingesting. `@langchain/community` is deprecated and has no standalone Chroma successor, so we use our own small helper in `lib/rag/vectorstore.ts` on top of `chromadb` plus `OpenAIEmbeddings` from `@langchain/openai` pointed at OpenRouter.
+  - **Note (2026-12-20):** these notes are history. Chroma, `npm run chroma` and the `chromadb` package were removed in step 7 of `docs/SUPABASE_PLAN.md`.
 - **Agent and memory:** the agent is built with `createAgent` (LangChain v1). A checkpointer with `thread_id` keeps the conversation (start with `InMemorySaver`, `SqliteSaver` if needed). Every tool has exactly one purpose and a precise description, because the model chooses tools by description.
+  - **Note (2026-12-20):** the server keeps conversations in Postgres (`PostgresSaver` from `@langchain/langgraph-checkpoint-postgres` 1.0.6, schema `agent_state`). A conversation is deleted 24 hours after its last message or with "New conversation". `MemorySaver` remains for tests and the injection eval.
 - **Retrieval as a tool (decided in Phase 2):** retrieval is not a fixed step before the agent but the agent tool `search_knowledge_base`, so the agent can skip retrieval for greetings and follow-ups that need no lookup. Query translation (Multi-Query + RRF) runs inside that tool. Until the agent exists, query translation is a plain library function in `lib/rag/query-translation.ts`.
 - **Tools (implemented in Phase 2b, see "Phase 2b results").** The mock tools in `tool_calling_eval` return fixed example data; ours use the knowledge base or a real API. All four are built with `tool()` from `@langchain/core/tools` and a zod schema, live in `lib/tools/`, and are listed in `lib/tools/index.ts`.
   - `search_jobs`: Bundesagentur für Arbeit Jobsuche API. Unofficial; Germany only; no rate limits or licence stated. **Verified 2026-10-12: `/pc/v4/jobs` now returns 403; `/pc/v6/jobs` works** with the public header `X-API-Key: jobboerse-jobsuche` (403 without it). Parameters `was`, `wo`, `umkreis`, `size`, `page`. v6 response fields: `ergebnisliste[]` with `stellenangebotsTitel`, `firma`, `stellenlokationen[].adresse` (`plz`, `ort`, `region`), `datumErsteVeroeffentlichung`, `referenznummer`; `maxErgebnisse`; `woOutput.suchmodus` (`UNGUELTIG` for an unknown location); no `ergebnisliste` when nothing is found. Public detail page: `https://www.arbeitsagentur.de/jobsuche/jobdetail/{referenznummer}` (200 with the job title; unknown reference -> 410). The key may change; tests use a recorded fixture.
@@ -148,7 +153,7 @@ The only topic not covered by any lesson is query translation (see section 3).
 - **`search_knowledge_base`:** wraps `multiQueryRetrieve` (paraphrase prompt, no HyDE; `RAG_QUERY_MODE=single` for plain similarity search). Optional `economy` is an enum of the 55 profile names and becomes a `profile` filter. Returns chunks with report, section, page and the text wrapped in `<document>` tags as data.
 - **`search_jobs`:** v6 endpoint (see section 2); inputs `what`, `where`, optional `radiusKm`, `maxResults` (max. 10); output title, employer, location, publication date, reference number and detail link; 10 s timeout; 401/403 (key changed), 429, 5xx, timeout, unknown location and empty results become `ok: false` or a caveat.
 - **`compare_earnings`:** inputs `occupationGroup` (enum of readable ISCO-08 major-group labels, with job-title examples in the description) and 1-5 country codes; output mean gross hourly earnings in EUR (2022) per country plus the all-occupations average, source and the fixed caveat.
-- **`analyze_resume`:** the LLM maps the résumé (max. 8,000 characters, delimited as untrusted data, never logged or stored) to the taxonomy skills via structured output; grouping is deterministic: skills on the rise present / missing, present skills with a negative net increase, other matched skills with their net increase; each entry is worded after the report and carries page citations. LangSmith tracing must stay off, otherwise the résumé would be sent to the tracing service.
+- **`analyze_resume`:** the LLM maps the résumé (max. 8,000 characters, delimited as untrusted data, never logged or stored; since 2026-12-18 it is attached to one message and read by this tool only, while the agent's model and the stored conversation see a placeholder, and the analysis result with its short quotes stays with the conversation until 24 hours after the last message or "New conversation", see `docs/SUPABASE_PLAN.md`, step 5a) to the taxonomy skills via structured output; grouping is deterministic: skills on the rise present / missing, present skills with a negative net increase, other matched skills with their net increase; each entry is worded after the report and carries page citations. LangSmith tracing must stay off, otherwise the résumé would be sent to the tracing service.
 - **Skills file decision:** `data/skills/wef_skills_2025.json` stores only what the report says (Table A2 family and cluster, core share 2025 and top-10 flag from Figure 3.3, net increase from Figure 3.4, the report's own "on the rise" and "most stable" lists from p37, statements with pages). An earlier version had our own trend label (incl. "moderately growing"); it was removed so nothing has to be resolved by us (e.g. reading, writing and mathematics is both "most stable" and has a net increase of -4, as the report says). All 26 rows were checked by hand against the rendered figures. Documented in `data/SOURCES.md`.
 - **Tests:** `npm test`, 21 tests with Node's test runner, no network: recorded Jobsuche v6 and Eurostat responses, a fictional résumé with a recorded extraction, injected retrievers. `npm run try-tool -- <name> '<json args>'` calls a tool by hand.
 - **Real calls (2026-10-12):** `search_knowledge_base` (Germany churn) returned p140-141 incl. "Labour-market churn: 21% (global 22%)", 3.5 s; `search_jobs` (Data Scientist, Berlin, 20 km) 23 jobs found, 0.2 s; `compare_earnings` (Professionals; DE, AT, CH, EU27) 32.37 / 27.40 / 56.88 / 24.40 EUR, 0.3 s; `analyze_resume` (fictional logistics coordinator) 2.6 s.
@@ -210,7 +215,12 @@ The only topic not covered by any lesson is query translation (see section 3).
 | 5 | Display tool call results | expandable tool cards with arguments, status, results; bar charts for rankings and earnings (optional task Medium 6) | screenshots 01-06, 08 | met |
 | 5 | Progress indicators for long operations | streaming tokens plus "Searching the WEF report…" etc. | observed during the browser run | met |
 
-Screenshots: `01-skills-ranking-sources` (renamed from `01-knowledge-base-sources` on 2026-10-28; it shows the skills ranking since Phase 4), `02-country-filter`, `03-job-search`, `04-earnings-caveat`, `05-resume-analysis`, `06-memory-follow-up`, `07-error-knowledge-base-down`, `08-jobs-ranking-chart`, `09-start-page`.
+Screenshots: `01-skills-ranking-sources` (renamed from `01-knowledge-base-sources` on 2026-10-28; it shows the skills ranking since Phase 4), `02-country-filter`, `03-job-search`, `04-earnings-caveat`, `05-resume-analysis`, `06-memory-follow-up`, `07-error-database-down` (renamed from `07-error-knowledge-base-down` on 2026-12-20; since step 7 of `docs/SUPABASE_PLAN.md` it shows the 503 when the database does not answer), `08-jobs-ranking-chart`, `09-start-page`.
+
+**Note (2026-12-20):** two rows of the matrix changed with the move to Postgres.
+
+- **Knowledge base:** the 895 chunks are in Postgres (`rag.chunks`, as version 2 of the source document). The check is `npm run db:check-reingest`.
+- **Error handling:** a database that does not answer now refuses the whole request with 503 "The service is temporarily unavailable", because the rate limit and the conversations need it too. Screenshot 07 was replaced and shows that state. The report search failing on its own still ends in a readable tool error; unit tests cover it.
 
 - **Browser bug found in the user review (fixed):** in VS Code's built-in browser (Electron, Chrome 150) every send crashed the page ("This page couldn't load"). Cause: a `useEffect` written as a one-line arrow returned the value of `scrollIntoView()`, which Chrome 150 returns (older Chromium returned `undefined`); React then called that value as the effect's cleanup ("TypeError: i is not a function"). The Playwright run used Chromium 134 and did not catch it. Fixed by block-bodied effects that return nothing; verified with a simulated Promise-returning `scrollIntoView`. Also fixed: `crypto.randomUUID` is missing when the app is opened via the LAN address (not a secure context), so the thread id now has a `crypto.getRandomValues` fallback. New `app/error.tsx` and `app/global-error.tsx` show the client error message, stack start, browser and URL instead of the generic error page.
 - **Gate result:** all core requirements are met end to end in the production build. Not yet done (not core): README with setup and screenshots, reflection, optional tasks.
@@ -400,6 +410,47 @@ The reviewed state is tagged `v1.0-submission`; these changes are on top of it, 
   - A clean clone with `npm ci`, no API key and Chroma on an unused port passes lint, typecheck and the tests.
 - **Checks:** lint and typecheck clean, 103/103 tests, production build with `/` and `/_not-found` now dynamic. `docs/code-map.html` and `docs/code-map.png` updated on 2026-12-03: new Proxy + CSP box, retry and fallback in the module descriptions and request steps, line and test counts; checked in headless Chrome (light and dark, desktop and phone, no script errors, no horizontal scroll). `docs/review-map.html` removed: it served the review, which is over; the repo is now kept as a portfolio project.
 
+### Follow-up: Supabase Postgres instead of Chroma and process memory (2026-12-12 to 2026-12-20)
+
+Plan, decisions, every check and its result: `docs/SUPABASE_PLAN.md`. In short:
+
+- **Report chunks:** in Supabase Postgres with pgvector (EU region), searched exactly by cosine distance through `rag.match_chunks`.
+  - The 895 chunks were copied from Chroma, then re-ingested from the PDF as version 2.
+  - In the store comparison (steps 2 and 3), the same query vectors returned the same chunks in the same order from both stores, in single mode and in a multi-mode replay, apart from one swap of two tied chunks at ranks 6 and 7.
+  - Chroma, `npm run chroma` and the `chromadb` package are removed (step 7). The way back to a known state is a re-ingest from the PDF.
+- **Conversations:** a `PostgresSaver` in schema `agent_state`. A thread expires 24 hours after its last message.
+  - The expiry is checked before every turn. An app-side sweep runs at most every 15 minutes, and pg_cron runs every 15 minutes.
+  - "New conversation" deletes the thread's rows.
+  - An attached résumé is used for one message by `analyze_resume` only. The stored message holds a placeholder; the analysis result with its short quotes is kept with the thread.
+- **Rate limit:** 20 requests per minute per IP, in `app.check_rate_limit`.
+  - Only an HMAC of the IP is stored, with `RATE_LIMIT_SECRET`.
+  - Without the database every request gets 503 and nothing reaches the model.
+  - 21 parallel requests gave exactly one 429, also after a server restart.
+- **Access:** the schema exists only as migration files under `supabase/migrations/`, with RLS on every table.
+  - The server connects as `career_app`, which may do only what the app needs.
+  - The Data API roles have no access.
+- **Server start:** the server does not start while LangSmith tracing is on or `RATE_LIMIT_SECRET` is missing.
+- **Tests:** 172 unit tests, still with no network and no database server. The SQL tests run every migration in PGlite.
+- **Retrieval after the move** (2026-12-20, `data/eval/results/retrieval-step7/`): single mode once per set, multi mode 5 runs per set.
+
+  | Set | Mode | recall@5 | precision@5 | hit rate | MRR |
+  | --- | --- | --- | --- | --- | --- |
+  | Phase 1 questions (9) | single | 70% | 53% | 100% | 0.83 |
+  | Phase 1 questions (9) | multi, 5 runs | 66–72% | 49–53% | 100% | 0.86–0.92 |
+  | Held-out (5) | single | 75% | 68% | 100% | 0.87 |
+  | Held-out (5) | multi, 5 runs | 75% | 76% | 100% | 1.00 |
+
+  - **Single mode** gives the same values as in Phase 2a.
+  - **Multi mode on the Phase 1 set** varies with the generated paraphrases. Phase 2a's 0.83–0.85 and the confirmation run's 0.79 lie below this range; the 4 multi runs on this set in step 3 of `docs/SUPABASE_PLAN.md` gave 0.81–0.92.
+  - The held-out set gave the same values in all 5 runs.
+- **Clean-clone check (2026-12-20):** the branch with both step 7 commits (before these lines about it were added) was cloned into a temporary folder outside the checkout and run with an empty environment and no `.env.local`.
+  - **Works without secrets:** `npm ci` (518 packages), lint, typecheck, 172/172 tests and `npm run build` (this time on the first run, with the known "Dynamic filesystem access" warning).
+  - **Needs `.env.local`, as intended:**
+    - `next start` refuses to start: "The server does not start. RATE_LIMIT_SECRET is not set."
+    - The `db:*` scripts and `ingest -- --dry-run` stop at once: "node: .env.local: not found".
+  - **Not covered:** the chat itself, which needs the secrets and the database.
+  - The folder was deleted afterwards.
+
 ## 6. Risks
 
 | Risk | Consequence | Countermeasure |
@@ -411,11 +462,14 @@ The reviewed state is tagged `v1.0-submission`; these changes are on top of it, 
 | Prompt injection via user input or documents | security criterion missed | input validation, delimiters in prompts, tool allow-list |
 | Wrong tool choice or wrong parameters | agent gives wrong results or calls tools needlessly | precise tool descriptions, test set with no-tool cases |
 
+**Note (2026-12-20):** the vector store is Supabase Postgres since step 3 of `docs/SUPABASE_PLAN.md`; Chroma was removed in step 7.
+
 ## 7. Open decisions
 
 - [x] Domain fixed (career advisor)
 - [x] Knowledge source: WEF Future of Jobs Report 2025 (PDF, not committed)
 - [x] Vector store: local Chroma server + own helper (see section 2)
+  - **Note (2026-12-20):** replaced by Supabase Postgres with pgvector, and conversations and the rate limit moved there too (`docs/SUPABASE_PLAN.md`).
 - [x] Tools: `search_jobs`, `compare_earnings`, `analyze_resume`, plus `get_skills_outlook` and `get_jobs_outlook` (Phase 4)
 - [x] Next.js as UI
 - [x] Optional tasks: token and cost display (medium), prompt-injection protection (medium), RAGAs evaluation (hard)

@@ -1,0 +1,850 @@
+{
+  "run": {
+    "runAt": "2026-12-16T13:29:27.722Z",
+    "store": "postgres",
+    "mode": "multi",
+    "style": "paraphrase",
+    "hyde": false,
+    "set": "heldout",
+    "file": "data/eval/retrieval_questions_heldout.json",
+    "k": 5,
+    "perQuery": 10,
+    "embeddingModel": "openai/text-embedding-3-small",
+    "chatModel": "openai/gpt-4o-mini"
+  },
+  "averages": {
+    "recall": 0.7466666666666667,
+    "precision": 0.76,
+    "hitRate": 1,
+    "mrr": 1,
+    "answerable": 5
+  },
+  "questions": [
+    {
+      "id": "h01",
+      "type": "broad",
+      "question": "What's stopping companies from transforming their business?",
+      "expectedPages": [
+        6,
+        49,
+        50
+      ],
+      "queries": [
+        "What's stopping companies from transforming their business?",
+        "What are the barriers to business transformation for companies?",
+        "Which factors hinder companies from successfully transforming their operations?",
+        "What challenges do companies face in the process of business transformation?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p49-c2",
+          "page": 49,
+          "score": 0.06530936012691697,
+          "firstLine": "7. Shortage of investment capital",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.421360761074493
+            },
+            {
+              "query": 1,
+              "rank": 1,
+              "distance": 0.352492196735265
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.448595985925902
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.481606441329628
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p49-c1",
+          "page": 49,
+          "score": 0.06478053939714437,
+          "firstLine": "report, where skills gaps in the local labour market",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 2,
+              "distance": 0.450744942438371
+            },
+            {
+              "query": 1,
+              "rank": 2,
+              "distance": 0.391501328370991
+            },
+            {
+              "query": 2,
+              "rank": 2,
+              "distance": 0.472095636519385
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.480162928094211
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p49-c0",
+          "page": 49,
+          "score": 0.06349206349206349,
+          "firstLine": "Workforce strategies",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 3,
+              "distance": 0.486895659774975
+            },
+            {
+              "query": 1,
+              "rank": 3,
+              "distance": 0.42057017768495
+            },
+            {
+              "query": 2,
+              "rank": 3,
+              "distance": 0.534261321947087
+            },
+            {
+              "query": 3,
+              "rank": 3,
+              "distance": 0.485783188503992
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p127-c1",
+          "page": 127,
+          "score": 0.06088698439241918,
+          "firstLine": "Provision of reskilling and upskilling",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 5,
+              "distance": 0.517233936302047
+            },
+            {
+              "query": 1,
+              "rank": 5,
+              "distance": 0.47736232191463
+            },
+            {
+              "query": 2,
+              "rank": 4,
+              "distance": 0.549539365661447
+            },
+            {
+              "query": 3,
+              "rank": 9,
+              "distance": 0.532487090470858
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p213-c1",
+          "page": 213,
+          "score": 0.04500226142017187,
+          "firstLine": "Funding for reskilling and upskilling",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 7,
+              "distance": 0.523197237145374
+            },
+            {
+              "query": 1,
+              "rank": 6,
+              "distance": 0.480118958704146
+            },
+            {
+              "query": 2,
+              "rank": 7,
+              "distance": 0.560713416372871
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 2205,
+      "metrics": {
+        "recall": 0.3333333333333333,
+        "precision": 0.6,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "h02",
+      "type": "broad",
+      "question": "How are companies changing their workforce plans because of AI?",
+      "expectedPages": [
+        6,
+        62,
+        63
+      ],
+      "queries": [
+        "How are companies changing their workforce plans because of AI?",
+        "What adjustments are companies making to their workforce strategies in response to AI advancements?",
+        "In what ways are organizations modifying their employment plans due to the influence of AI technologies?",
+        "How is the integration of AI impacting corporate workforce planning and development?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p63-c0",
+          "page": 63,
+          "score": 0.06557377049180328,
+          "firstLine": "Share of employers surveyed (%)",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.314630791686607
+            },
+            {
+              "query": 1,
+              "rank": 1,
+              "distance": 0.298038543654985
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.333777896622804
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.375268702412144
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p6-c6",
+          "page": 6,
+          "score": 0.0637560803891449,
+          "firstLine": "headquartered in North America, with a 96%",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 2,
+              "distance": 0.321510527383851
+            },
+            {
+              "query": 1,
+              "rank": 2,
+              "distance": 0.310748748810388
+            },
+            {
+              "query": 2,
+              "rank": 3,
+              "distance": 0.344624326579902
+            },
+            {
+              "query": 3,
+              "rank": 4,
+              "distance": 0.401566540436034
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p63-c1",
+          "page": 63,
+          "score": 0.06350006400409626,
+          "firstLine": "Share of employers surveyed (%)",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 3,
+              "distance": 0.333441125459734
+            },
+            {
+              "query": 1,
+              "rank": 4,
+              "distance": 0.337956297343981
+            },
+            {
+              "query": 2,
+              "rank": 2,
+              "distance": 0.341700842703612
+            },
+            {
+              "query": 3,
+              "rank": 3,
+              "distance": 0.39482005117108
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p62-c2",
+          "page": 62,
+          "score": 0.06301166351569577,
+          "firstLine": "captures insights from more than 11,000 executives",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 4,
+              "distance": 0.349665623908319
+            },
+            {
+              "query": 1,
+              "rank": 3,
+              "distance": 0.33390482759297
+            },
+            {
+              "query": 2,
+              "rank": 5,
+              "distance": 0.381688621765717
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.389302304387382
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p62-c1",
+          "page": 62,
+          "score": 0.06086701288907172,
+          "firstLine": "employers expect AI and information processing",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 5,
+              "distance": 0.371264165081446
+            },
+            {
+              "query": 1,
+              "rank": 8,
+              "distance": 0.384056559683381
+            },
+            {
+              "query": 2,
+              "rank": 4,
+              "distance": 0.375139090429731
+            },
+            {
+              "query": 3,
+              "rank": 6,
+              "distance": 0.431897082540692
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 1973,
+      "metrics": {
+        "recall": 1,
+        "precision": 1,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "h03",
+      "type": "broad",
+      "question": "What can businesses and governments do to find enough workers?",
+      "expectedPages": [
+        6,
+        52,
+        53,
+        54,
+        55
+      ],
+      "queries": [
+        "What can businesses and governments do to find enough workers?",
+        "What strategies can businesses and governments implement to address workforce shortages?",
+        "How can companies and public sectors effectively recruit sufficient labor?",
+        "What measures should businesses and governments take to ensure an adequate supply of workers?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p54-c2",
+          "page": 54,
+          "score": 0.06403612252369524,
+          "firstLine": "Brazil, Republic of Korea and Singapore.",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 5,
+              "distance": 0.483736155904456
+            },
+            {
+              "query": 1,
+              "rank": 2,
+              "distance": 0.424225322535146
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.46437082059639
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.443201582689163
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p53-c1",
+          "page": 53,
+          "score": 0.06136439391133662,
+          "firstLine": "Removing degree requirements and conduct skills-based hiring",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 7,
+              "distance": 0.489992060479541
+            },
+            {
+              "query": 1,
+              "rank": 7,
+              "distance": 0.435407573500763
+            },
+            {
+              "query": 2,
+              "rank": 2,
+              "distance": 0.466128088687428
+            },
+            {
+              "query": 3,
+              "rank": 5,
+              "distance": 0.457657311468523
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p65-c2",
+          "page": 65,
+          "score": 0.061217078599080404,
+          "firstLine": "augment their workforce, while those operating in",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.471390167002541
+            },
+            {
+              "query": 1,
+              "rank": 4,
+              "distance": 0.429532318740676
+            },
+            {
+              "query": 2,
+              "rank": 9,
+              "distance": 0.48847112251609
+            },
+            {
+              "query": 3,
+              "rank": 8,
+              "distance": 0.467210536496251
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p54-c0",
+          "page": 54,
+          "score": 0.06104492640486939,
+          "firstLine": "Public policies",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 10,
+              "distance": 0.492655525998779
+            },
+            {
+              "query": 1,
+              "rank": 9,
+              "distance": 0.439690559405544
+            },
+            {
+              "query": 2,
+              "rank": 3,
+              "distance": 0.468698047508485
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.439809378436772
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p53-c0",
+          "page": 53,
+          "score": 0.04713064713064713,
+          "firstLine": "Business practices to increase talent availability, 2025-2030F IGURE 4 . 5",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 3,
+              "distance": 0.476608946339054
+            },
+            {
+              "query": 1,
+              "rank": 5,
+              "distance": 0.431236537742973
+            },
+            {
+              "query": 3,
+              "rank": 3,
+              "distance": 0.447075550997776
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 1825,
+      "metrics": {
+        "recall": 0.4,
+        "precision": 0.8,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "h04",
+      "type": "country-profile",
+      "question": "Which macrotrend do employers in Japan most often expect to transform their business?",
+      "filter": {
+        "profile": "Japan"
+      },
+      "expectedPages": [
+        158
+      ],
+      "queries": [
+        "Which macrotrend do employers in Japan most often expect to transform their business?",
+        "What macrotrend is anticipated by employers in Japan to significantly impact their business operations?",
+        "Which key macrotrend do Japanese employers foresee as a major driver of change in their business landscape?",
+        "What is the primary macrotrend identified by employers in Japan that is likely to reshape their business strategies?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p158-c1",
+          "page": 158,
+          "score": 0.06530936012691699,
+          "firstLine": "Share of organizations with DEI priorities",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.348939914697184
+            },
+            {
+              "query": 1,
+              "rank": 2,
+              "distance": 0.326143017375081
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.319911364631548
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.315037845137806
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p158-c0",
+          "page": 158,
+          "score": 0.06376447436898257,
+          "firstLine": "Contextual indicators",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 4,
+              "distance": 0.394021754499831
+            },
+            {
+              "query": 1,
+              "rank": 1,
+              "distance": 0.321770343971254
+            },
+            {
+              "query": 2,
+              "rank": 3,
+              "distance": 0.338158805020369
+            },
+            {
+              "query": 3,
+              "rank": 3,
+              "distance": 0.34164542536781
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p158-c2",
+          "page": 158,
+          "score": 0.0637560803891449,
+          "firstLine": "and industrial policy",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 2,
+              "distance": 0.354256867756332
+            },
+            {
+              "query": 1,
+              "rank": 3,
+              "distance": 0.344761250874593
+            },
+            {
+              "query": 2,
+              "rank": 4,
+              "distance": 0.341991957580713
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.334647135300433
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p159-c1",
+          "page": 159,
+          "score": 0.06325204813108039,
+          "firstLine": "53% 55%",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 3,
+              "distance": 0.380684453730377
+            },
+            {
+              "query": 1,
+              "rank": 4,
+              "distance": 0.349305140224518
+            },
+            {
+              "query": 2,
+              "rank": 2,
+              "distance": 0.33388963372051
+            },
+            {
+              "query": 3,
+              "rank": 4,
+              "distance": 0.348409675875434
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p158-c3",
+          "page": 158,
+          "score": 0.06153846153846154,
+          "firstLine": "Roles most selected by organizations surveyed, ordered by net role growth, and t",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 5,
+              "distance": 0.427246564449172
+            },
+            {
+              "query": 1,
+              "rank": 5,
+              "distance": 0.38052822228443
+            },
+            {
+              "query": 2,
+              "rank": 5,
+              "distance": 0.37002392581308
+            },
+            {
+              "query": 3,
+              "rank": 5,
+              "distance": 0.384115608389645
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 2000,
+      "metrics": {
+        "recall": 1,
+        "precision": 0.8,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    },
+    {
+      "id": "h05",
+      "type": "chart",
+      "question": "What share of employers see organizational culture and resistance to change as a barrier to transformation?",
+      "expectedPages": [
+        49
+      ],
+      "queries": [
+        "What share of employers see organizational culture and resistance to change as a barrier to transformation?",
+        "What percentage of employers identify organizational culture and resistance to change as obstacles to transformation?",
+        "How many employers consider organizational culture and resistance to change as hindrances to transformation?",
+        "What is the proportion of employers who view organizational culture and resistance to change as barriers to organizational transformation?"
+      ],
+      "hits": [
+        {
+          "id": "wef-fojr-2025-p49-c2",
+          "page": 49,
+          "score": 0.06557377049180328,
+          "firstLine": "7. Shortage of investment capital",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 1,
+              "distance": 0.355444464472297
+            },
+            {
+              "query": 1,
+              "rank": 1,
+              "distance": 0.36492718586178
+            },
+            {
+              "query": 2,
+              "rank": 1,
+              "distance": 0.403264840198308
+            },
+            {
+              "query": 3,
+              "rank": 1,
+              "distance": 0.357855741494187
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p49-c1",
+          "page": 49,
+          "score": 0.06451612903225806,
+          "firstLine": "report, where skills gaps in the local labour market",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 2,
+              "distance": 0.363516260162827
+            },
+            {
+              "query": 1,
+              "rank": 2,
+              "distance": 0.374101286949782
+            },
+            {
+              "query": 2,
+              "rank": 2,
+              "distance": 0.406547712292601
+            },
+            {
+              "query": 3,
+              "rank": 2,
+              "distance": 0.373858587657899
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p49-c0",
+          "page": 49,
+          "score": 0.06349206349206349,
+          "firstLine": "Workforce strategies",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 3,
+              "distance": 0.417209489331634
+            },
+            {
+              "query": 1,
+              "rank": 3,
+              "distance": 0.435845803021463
+            },
+            {
+              "query": 2,
+              "rank": 3,
+              "distance": 0.467052965254704
+            },
+            {
+              "query": 3,
+              "rank": 3,
+              "distance": 0.418269494221434
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p159-c1",
+          "page": 159,
+          "score": 0.06202651515151515,
+          "firstLine": "53% 55%",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 4,
+              "distance": 0.434770498304217
+            },
+            {
+              "query": 1,
+              "rank": 4,
+              "distance": 0.444647181738579
+            },
+            {
+              "query": 2,
+              "rank": 6,
+              "distance": 0.490417094875376
+            },
+            {
+              "query": 3,
+              "rank": 4,
+              "distance": 0.447632438304436
+            }
+          ]
+        },
+        {
+          "id": "wef-fojr-2025-p145-c1",
+          "page": 145,
+          "score": 0.06015377657168702,
+          "firstLine": "53% 52%",
+          "matches": [
+            {
+              "query": 0,
+              "rank": 7,
+              "distance": 0.4382417112488
+            },
+            {
+              "query": 1,
+              "rank": 6,
+              "distance": 0.448451535114509
+            },
+            {
+              "query": 2,
+              "rank": 7,
+              "distance": 0.491918877707468
+            },
+            {
+              "query": 3,
+              "rank": 6,
+              "distance": 0.451895827715957
+            }
+          ]
+        }
+      ],
+      "llmCalls": 1,
+      "embeddingCalls": 4,
+      "ms": 1917,
+      "metrics": {
+        "recall": 1,
+        "precision": 0.6,
+        "hit": true,
+        "firstHitRank": 1
+      }
+    }
+  ]
+}

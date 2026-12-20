@@ -1,0 +1,29 @@
+{
+  "comparedAt": "2026-12-16T13:31:43.675Z",
+  "criteria": "docs/SUPABASE_PLAN.md, Step 3: pass criteria",
+  "pass": false,
+  "failures": [
+    "multi main run 1: average mrr 0.8426 outside the \"before\" spread 0.9167-0.9167",
+    "multi main run 2: average recall 0.5894 outside the \"before\" spread 0.7005-0.7005",
+    "multi main run 2: average precision 0.4889 outside the \"before\" spread 0.5111-0.5111",
+    "multi main run 2: average hitRate 0.8889 outside the \"before\" spread 1.0000-1.0000",
+    "multi main run 2: average mrr 0.8056 outside the \"before\" spread 0.9167-0.9167"
+  ],
+  "notes": [
+    "multi main run 1 q03: new generated queries, not judged; pages 33,41,110,80,40 (before: 33,40,41,80,41 | 33,41,40,80,41); metrics {\"recall\":0.3333333333333333,\"precision\":0.2,\"hit\":true,\"firstHitRank\":1}",
+    "multi main run 1 q04: new generated queries, not judged; pages 6,40,37,37,41 (before: 6,40,37,37,36 | 6,40,37,37,36); metrics {\"recall\":0.4,\"precision\":0.6,\"hit\":true,\"firstHitRank\":1}",
+    "multi main run 1 q05: new generated queries, not judged; pages 126,148,37,154,63 (before: 37,126,64,148,154 | 37,126,64,148,154); metrics {\"recall\":1,\"precision\":0.2,\"hit\":true,\"firstHitRank\":3}",
+    "multi main run 1 q07: new generated queries, not judged; pages as in both before runs; metrics {\"recall\":1,\"precision\":0.6,\"hit\":true,\"firstHitRank\":1}",
+    "multi main run 1 q08: new generated queries, not judged; pages as in both before runs; metrics {\"recall\":1,\"precision\":0.6,\"hit\":true,\"firstHitRank\":1}",
+    "multi main run 2 q02: new generated queries, not judged; pages as in both before runs; metrics {\"recall\":0.6666666666666666,\"precision\":0.4,\"hit\":true,\"firstHitRank\":4}",
+    "multi main run 2 q04: new generated queries, not judged; pages 6,40,37,37,41 (before: 6,40,37,37,36 | 6,40,37,37,36); metrics {\"recall\":0.4,\"precision\":0.6,\"hit\":true,\"firstHitRank\":1}",
+    "multi main run 2 q05: new generated queries, not judged; pages 126,154,148,214,64 (before: 37,126,64,148,154 | 37,126,64,148,154); metrics {\"recall\":0,\"precision\":0,\"hit\":false,\"firstHitRank\":null}",
+    "multi main run 2 q08: new generated queries, not judged; pages as in both before runs; metrics {\"recall\":1,\"precision\":0.6,\"hit\":true,\"firstHitRank\":1}",
+    "multi heldout run 1 h01: new generated queries, not judged; pages 49,49,49,127,213 (before: 49,49,49,127,10 | 49,49,49,127,10); metrics {\"recall\":0.3333333333333333,\"precision\":0.6,\"hit\":true,\"firstHitRank\":1}",
+    "multi heldout run 1 h03: new generated queries, not judged; pages 54,53,65,54,53 (before: 54,53,65,54,53 | 54,53,53,54,65); metrics {\"recall\":0.4,\"precision\":0.8,\"hit\":true,\"firstHitRank\":1}",
+    "multi heldout run 1 h04: new generated queries, not judged; pages as in both before runs; metrics {\"recall\":1,\"precision\":0.8,\"hit\":true,\"firstHitRank\":1}",
+    "multi heldout run 2 h01: new generated queries, not judged; pages 49,49,49,127,213 (before: 49,49,49,127,10 | 49,49,49,127,10); metrics {\"recall\":0.3333333333333333,\"precision\":0.6,\"hit\":true,\"firstHitRank\":1}",
+    "multi heldout run 2 h02: new generated queries, not judged; pages as in both before runs; metrics {\"recall\":1,\"precision\":1,\"hit\":true,\"firstHitRank\":1}",
+    "multi heldout run 2 h03: new generated queries, not judged; pages 54,53,65,54,53 (before: 54,53,65,54,53 | 54,53,53,54,65); metrics {\"recall\":0.4,\"precision\":0.8,\"hit\":true,\"firstHitRank\":1}"
+  ]
+}

@@ -31,8 +31,9 @@ Back to the [README](../README.md#known-limitations).
 
 **Runtime and security**
 
-- **In-memory state.** Conversation memory (`MemorySaver`), pasted résumés and the rate limit live in the server process: they are lost on restart and not shared between instances. The résumé stays in memory until the conversation is reset.
-  - *Idea:* a persistent checkpointer (e.g. SQLite or Postgres) with expiry, and a shared rate limiter.
+- **State in Postgres.** Conversations (schema `agent_state`, since step 5b of `docs/SUPABASE_PLAN.md`) and the rate limit (schema `app`, 20 requests per minute per client, since step 6) are stored in Supabase Postgres and shared by all server instances. A conversation is deleted 24 hours after its last message or with "New conversation". An attached résumé is used for that message only and is not stored; the analysis result, including short quotes from the résumé, is kept with the conversation. Without the database the chat refuses every request (503) rather than run without a limit.
+  - The rate limit keys a client by the first address in `X-Forwarded-For`, which a client can set itself unless the host's proxy overwrites it. Only an HMAC of the address is stored.
+  - *Idea:* take the address from the header the host guarantees (hosting package).
 - **Regex-only injection checks.** Layer 1 catches explicit attack wording only; paraphrased, translated or encoded attacks reach the model. Layer 2 catches verbatim leaks of 8+ words only.
   - With layer 2, a leaked answer is visible for a moment before it is replaced, and the leak stays in the thread memory.
   - Indirect injection is tested with three mocked cases.
@@ -61,4 +62,5 @@ Back to the [README](../README.md#known-limitations).
 - **Quick parts of review point 4.**
   - A GitHub Actions workflow runs lint, typecheck and tests.
   - Models and the Chroma address can be set in the environment (`CHAT_MODEL`, `EMBEDDING_MODEL`, `CHROMA_HOST`, `CHROMA_PORT`).
+    - *Note (2026-12-20):* Chroma was removed when the store moved to Supabase Postgres (`docs/SUPABASE_PLAN.md`, step 7), and `CHROMA_HOST` and `CHROMA_PORT` with it. The models can still be set; the database comes from `DATABASE_URL`.
   - All dependencies are pinned to exact versions.

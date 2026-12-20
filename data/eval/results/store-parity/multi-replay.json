@@ -1,0 +1,3359 @@
+{
+  "checkedAt": "2026-12-17T11:35:04.025Z",
+  "criteria": "docs/SUPABASE_PLAN.md, Step 3 addendum",
+  "embeddingModel": "openai/text-embedding-3-small",
+  "limits": {
+    "tie": 0.000001,
+    "postgresDistance": 0.000001,
+    "chromaDistance": 0.000002,
+    "k": 5,
+    "perQuery": 10,
+    "rrfK": 60
+  },
+  "pass": true,
+  "summary": {
+    "questions": 60,
+    "fusedIdentical": 60,
+    "distinctQueryTexts": 95,
+    "queryLists": 240,
+    "tieOnlyLists": 0,
+    "largestDistanceGap": 9.71657259013492e-7
+  },
+  "failures": [],
+  "notes": [],
+  "q05": [
+    {
+      "file": "before-chroma-multi-main-run1.json",
+      "fusedRank": {
+        "postgres": 1,
+        "chroma": 1
+      },
+      "perQueryRank": [
+        {
+          "postgres": 4,
+          "chroma": 4
+        },
+        {
+          "postgres": 6,
+          "chroma": 6
+        },
+        {
+          "postgres": 1,
+          "chroma": 1
+        },
+        {
+          "postgres": 3,
+          "chroma": 3
+        }
+      ]
+    },
+    {
+      "file": "before-chroma-multi-main-run2.json",
+      "fusedRank": {
+        "postgres": 1,
+        "chroma": 1
+      },
+      "perQueryRank": [
+        {
+          "postgres": 4,
+          "chroma": 4
+        },
+        {
+          "postgres": 6,
+          "chroma": 6
+        },
+        {
+          "postgres": 1,
+          "chroma": 1
+        },
+        {
+          "postgres": 3,
+          "chroma": 3
+        }
+      ]
+    },
+    {
+      "file": "after-postgres-multi-main-run1.json",
+      "fusedRank": {
+        "postgres": 3,
+        "chroma": 3
+      },
+      "perQueryRank": [
+        {
+          "postgres": 4,
+          "chroma": 4
+        },
+        {
+          "postgres": 6,
+          "chroma": 6
+        },
+        {
+          "postgres": 10,
+          "chroma": 10
+        },
+        {
+          "postgres": 4,
+          "chroma": 4
+        }
+      ]
+    },
+    {
+      "file": "after-postgres-multi-main-run2.json",
+      "fusedRank": {
+        "postgres": null,
+        "chroma": null
+      },
+      "perQueryRank": [
+        {
+          "postgres": 4,
+          "chroma": 4
+        },
+        {
+          "postgres": null,
+          "chroma": null
+        },
+        {
+          "postgres": 1,
+          "chroma": 1
+        },
+        {
+          "postgres": 1,
+          "chroma": 1
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "file": "before-chroma-multi-main-run1.json",
+      "questions": [
+        {
+          "id": "q01",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p5-c3",
+              "wef-fojr-2025-p19-c1",
+              "wef-fojr-2025-p22-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p5-c3",
+              "wef-fojr-2025-p19-c1",
+              "wef-fojr-2025-p22-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.312416980207679e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.445677600026457e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.331173449975914e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.641100480069383e-7
+            }
+          ]
+        },
+        {
+          "id": "q02",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p31-c2",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p31-c1",
+              "wef-fojr-2025-p23-c1",
+              "wef-fojr-2025-p6-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p31-c2",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p31-c1",
+              "wef-fojr-2025-p23-c1",
+              "wef-fojr-2025-p6-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.445441850273404e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.729953680479795e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.620421389962438e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.123708209988422e-7
+            }
+          ]
+        },
+        {
+          "id": "q03",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p33-c0",
+              "wef-fojr-2025-p40-c2",
+              "wef-fojr-2025-p41-c3",
+              "wef-fojr-2025-p80-c0",
+              "wef-fojr-2025-p41-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p33-c0",
+              "wef-fojr-2025-p40-c2",
+              "wef-fojr-2025-p41-c3",
+              "wef-fojr-2025-p80-c0",
+              "wef-fojr-2025-p41-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.3231019702363298e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 6.730555199840893e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 9.236159889680629e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.48294746999445e-7
+            }
+          ]
+        },
+        {
+          "id": "q04",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c2",
+              "wef-fojr-2025-p40-c2",
+              "wef-fojr-2025-p37-c1",
+              "wef-fojr-2025-p37-c2",
+              "wef-fojr-2025-p36-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c2",
+              "wef-fojr-2025-p40-c2",
+              "wef-fojr-2025-p37-c1",
+              "wef-fojr-2025-p37-c2",
+              "wef-fojr-2025-p36-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": false,
+          "savedRunIds": [
+            "wef-fojr-2025-p6-c2",
+            "wef-fojr-2025-p40-c2",
+            "wef-fojr-2025-p37-c2",
+            "wef-fojr-2025-p37-c1",
+            "wef-fojr-2025-p36-c1"
+          ],
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.532827859755507e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 8.319304579951226e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.6358753502673267e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 8.867163109882448e-7
+            }
+          ]
+        },
+        {
+          "id": "q05",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p37-c0",
+              "wef-fojr-2025-p126-c3",
+              "wef-fojr-2025-p64-c0",
+              "wef-fojr-2025-p148-c3",
+              "wef-fojr-2025-p154-c3"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p37-c0",
+              "wef-fojr-2025-p126-c3",
+              "wef-fojr-2025-p64-c0",
+              "wef-fojr-2025-p148-c3",
+              "wef-fojr-2025-p154-c3"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.5426847899124851e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 4,
+                "chroma": 4
+              }
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 8.625500589887203e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 6,
+                "chroma": 6
+              }
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.405563059830861e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 1,
+                "chroma": 1
+              }
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.5353998201491663e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 3,
+                "chroma": 3
+              }
+            }
+          ]
+        },
+        {
+          "id": "q06",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c2",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p22-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c2",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p22-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.6876337600476603e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 9.71657259013492e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.707910019607908e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.3702265500302744e-7
+            }
+          ]
+        },
+        {
+          "id": "q07",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p141-c1",
+              "wef-fojr-2025-p140-c3",
+              "wef-fojr-2025-p140-c2",
+              "wef-fojr-2025-p141-c3"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p141-c1",
+              "wef-fojr-2025-p140-c3",
+              "wef-fojr-2025-p140-c2",
+              "wef-fojr-2025-p141-c3"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.595059540062451e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.683813820098969e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 8.158134430225061e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.901969850121482e-7
+            }
+          ]
+        },
+        {
+          "id": "q08",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p141-c3",
+              "wef-fojr-2025-p141-c0",
+              "wef-fojr-2025-p141-c2",
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p140-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p141-c3",
+              "wef-fojr-2025-p141-c0",
+              "wef-fojr-2025-p141-c2",
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p140-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.075390490105747e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.278640399728694e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.0795100102999342e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.9079391700447275e-7
+            }
+          ]
+        },
+        {
+          "id": "q09",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c1",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p26-c2",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p27-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c1",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p26-c2",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p27-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.5383920404807867e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.2423209200539418e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.612257529876487e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.946747240164306e-7
+            }
+          ]
+        },
+        {
+          "id": "q10",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p116-c0",
+              "wef-fojr-2025-p59-c2",
+              "wef-fojr-2025-p71-c3",
+              "wef-fojr-2025-p130-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p116-c0",
+              "wef-fojr-2025-p59-c2",
+              "wef-fojr-2025-p71-c3",
+              "wef-fojr-2025-p130-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.175347420558694e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.6924249596493866e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.9479853896609e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.6596764102215786e-7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "before-chroma-multi-main-run2.json",
+      "questions": [
+        {
+          "id": "q01",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p5-c3",
+              "wef-fojr-2025-p19-c1",
+              "wef-fojr-2025-p22-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p5-c3",
+              "wef-fojr-2025-p19-c1",
+              "wef-fojr-2025-p22-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.312416980207679e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.445677600026457e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.331173449975914e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.641100480069383e-7
+            }
+          ]
+        },
+        {
+          "id": "q02",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p31-c2",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p31-c1",
+              "wef-fojr-2025-p23-c1",
+              "wef-fojr-2025-p6-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p31-c2",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p31-c1",
+              "wef-fojr-2025-p23-c1",
+              "wef-fojr-2025-p6-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.445441850273404e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.729953680479795e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.620421389962438e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.123708209988422e-7
+            }
+          ]
+        },
+        {
+          "id": "q03",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p33-c0",
+              "wef-fojr-2025-p41-c3",
+              "wef-fojr-2025-p40-c2",
+              "wef-fojr-2025-p80-c0",
+              "wef-fojr-2025-p41-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p33-c0",
+              "wef-fojr-2025-p41-c3",
+              "wef-fojr-2025-p40-c2",
+              "wef-fojr-2025-p80-c0",
+              "wef-fojr-2025-p41-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.3231019702363298e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 6.730555199840893e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 9.236159889680629e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.389967059783892e-7
+            }
+          ]
+        },
+        {
+          "id": "q04",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c2",
+              "wef-fojr-2025-p40-c2",
+              "wef-fojr-2025-p37-c1",
+              "wef-fojr-2025-p37-c2",
+              "wef-fojr-2025-p36-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c2",
+              "wef-fojr-2025-p40-c2",
+              "wef-fojr-2025-p37-c1",
+              "wef-fojr-2025-p37-c2",
+              "wef-fojr-2025-p36-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.532827859755507e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 8.319304579951226e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.6358753502673267e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 8.867163109882448e-7
+            }
+          ]
+        },
+        {
+          "id": "q05",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p37-c0",
+              "wef-fojr-2025-p126-c3",
+              "wef-fojr-2025-p64-c0",
+              "wef-fojr-2025-p148-c3",
+              "wef-fojr-2025-p154-c3"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p37-c0",
+              "wef-fojr-2025-p126-c3",
+              "wef-fojr-2025-p64-c0",
+              "wef-fojr-2025-p148-c3",
+              "wef-fojr-2025-p154-c3"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.5426847899124851e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 4,
+                "chroma": 4
+              }
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 8.625500589887203e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 6,
+                "chroma": 6
+              }
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.405563059830861e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 1,
+                "chroma": 1
+              }
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.5353998201491663e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 3,
+                "chroma": 3
+              }
+            }
+          ]
+        },
+        {
+          "id": "q06",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c2",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p22-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c2",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p22-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.6876337600476603e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 9.71657259013492e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.707910019607908e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.3702265500302744e-7
+            }
+          ]
+        },
+        {
+          "id": "q07",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p141-c1",
+              "wef-fojr-2025-p140-c3",
+              "wef-fojr-2025-p140-c2",
+              "wef-fojr-2025-p141-c3"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p141-c1",
+              "wef-fojr-2025-p140-c3",
+              "wef-fojr-2025-p140-c2",
+              "wef-fojr-2025-p141-c3"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.595059540062451e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.683813820098969e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.7170962096922935e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.890432069859507e-7
+            }
+          ]
+        },
+        {
+          "id": "q08",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p141-c3",
+              "wef-fojr-2025-p141-c2",
+              "wef-fojr-2025-p141-c0",
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p140-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p141-c3",
+              "wef-fojr-2025-p141-c2",
+              "wef-fojr-2025-p141-c0",
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p140-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.075390490105747e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.800211880178317e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.8710314997913997e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.578191769663789e-7
+            }
+          ]
+        },
+        {
+          "id": "q09",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c1",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p26-c2",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p27-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c1",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p26-c2",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p27-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.5383920404807867e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.2423209200539418e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.612257529876487e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.946747240164306e-7
+            }
+          ]
+        },
+        {
+          "id": "q10",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p116-c0",
+              "wef-fojr-2025-p59-c2",
+              "wef-fojr-2025-p71-c3",
+              "wef-fojr-2025-p130-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p116-c0",
+              "wef-fojr-2025-p59-c2",
+              "wef-fojr-2025-p71-c3",
+              "wef-fojr-2025-p130-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.175347420558694e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.6924249596493866e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.9479853896609e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.6596764102215786e-7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "before-chroma-multi-heldout-run1.json",
+      "questions": [
+        {
+          "id": "h01",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p127-c1",
+              "wef-fojr-2025-p10-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p127-c1",
+              "wef-fojr-2025-p10-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.602250249728044e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.0453167398626348e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.295680179871141e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.870574530271618e-7
+            }
+          ]
+        },
+        {
+          "id": "h02",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p63-c0",
+              "wef-fojr-2025-p6-c6",
+              "wef-fojr-2025-p63-c1",
+              "wef-fojr-2025-p62-c2",
+              "wef-fojr-2025-p62-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p63-c0",
+              "wef-fojr-2025-p6-c6",
+              "wef-fojr-2025-p63-c1",
+              "wef-fojr-2025-p62-c2",
+              "wef-fojr-2025-p62-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.998334889871892e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.243464830106959e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.960331930232599e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.703267890120543e-7
+            }
+          ]
+        },
+        {
+          "id": "h03",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p54-c2",
+              "wef-fojr-2025-p53-c1",
+              "wef-fojr-2025-p65-c2",
+              "wef-fojr-2025-p54-c0",
+              "wef-fojr-2025-p53-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p54-c2",
+              "wef-fojr-2025-p53-c1",
+              "wef-fojr-2025-p65-c2",
+              "wef-fojr-2025-p54-c0",
+              "wef-fojr-2025-p53-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.6057565200596784e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.71130574044831e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.3687136203063304e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.112056469802617e-7
+            }
+          ]
+        },
+        {
+          "id": "h04",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p158-c1",
+              "wef-fojr-2025-p158-c2",
+              "wef-fojr-2025-p158-c0",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p158-c3"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p158-c1",
+              "wef-fojr-2025-p158-c2",
+              "wef-fojr-2025-p158-c0",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p158-c3"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 6.027567490130004e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.766543950010302e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.394085649783719e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.98116601030685e-7
+            }
+          ]
+        },
+        {
+          "id": "h05",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p145-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p145-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.60848771974176e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.4616641597938766e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.6650749896404164e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.334876140266175e-7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "before-chroma-multi-heldout-run2.json",
+      "questions": [
+        {
+          "id": "h01",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p127-c1",
+              "wef-fojr-2025-p10-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p127-c1",
+              "wef-fojr-2025-p10-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.602250249728044e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.0453167398626348e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.7213003200566845e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.1834438896094497e-7
+            }
+          ]
+        },
+        {
+          "id": "h02",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p63-c0",
+              "wef-fojr-2025-p6-c6",
+              "wef-fojr-2025-p63-c1",
+              "wef-fojr-2025-p62-c2",
+              "wef-fojr-2025-p62-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p63-c0",
+              "wef-fojr-2025-p6-c6",
+              "wef-fojr-2025-p63-c1",
+              "wef-fojr-2025-p62-c2",
+              "wef-fojr-2025-p62-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.998334889871892e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.243464830106959e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.960331930232599e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.703267890120543e-7
+            }
+          ]
+        },
+        {
+          "id": "h03",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p54-c2",
+              "wef-fojr-2025-p53-c0",
+              "wef-fojr-2025-p53-c1",
+              "wef-fojr-2025-p54-c0",
+              "wef-fojr-2025-p65-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p54-c2",
+              "wef-fojr-2025-p53-c0",
+              "wef-fojr-2025-p53-c1",
+              "wef-fojr-2025-p54-c0",
+              "wef-fojr-2025-p65-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.6057565200596784e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.71130574044831e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.927982680258403e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.112056469802617e-7
+            }
+          ]
+        },
+        {
+          "id": "h04",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p158-c1",
+              "wef-fojr-2025-p158-c2",
+              "wef-fojr-2025-p158-c0",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p158-c3"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p158-c1",
+              "wef-fojr-2025-p158-c2",
+              "wef-fojr-2025-p158-c0",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p158-c3"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 6.027567490130004e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.766543950010302e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 6.237918920293239e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.84910553996987e-7
+            }
+          ]
+        },
+        {
+          "id": "h05",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p145-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p145-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.60848771974176e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.4616641597938766e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.6650749896404164e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.334876140266175e-7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "after-postgres-multi-main-run1.json",
+      "questions": [
+        {
+          "id": "q01",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p5-c3",
+              "wef-fojr-2025-p19-c1",
+              "wef-fojr-2025-p22-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p5-c3",
+              "wef-fojr-2025-p19-c1",
+              "wef-fojr-2025-p22-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.312416980207679e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.445677600026457e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.331173449975914e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.641100480069383e-7
+            }
+          ]
+        },
+        {
+          "id": "q02",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p31-c2",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p31-c1",
+              "wef-fojr-2025-p23-c1",
+              "wef-fojr-2025-p6-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p31-c2",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p31-c1",
+              "wef-fojr-2025-p23-c1",
+              "wef-fojr-2025-p6-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.445441850273404e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.729953680479795e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.620421389962438e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.123708209988422e-7
+            }
+          ]
+        },
+        {
+          "id": "q03",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p33-c0",
+              "wef-fojr-2025-p41-c3",
+              "wef-fojr-2025-p110-c1",
+              "wef-fojr-2025-p80-c0",
+              "wef-fojr-2025-p40-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p33-c0",
+              "wef-fojr-2025-p41-c3",
+              "wef-fojr-2025-p110-c1",
+              "wef-fojr-2025-p80-c0",
+              "wef-fojr-2025-p40-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.3231019702363298e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.722591469523806e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 9.236159889680629e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.2713934799402082e-7
+            }
+          ]
+        },
+        {
+          "id": "q04",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c2",
+              "wef-fojr-2025-p40-c2",
+              "wef-fojr-2025-p37-c2",
+              "wef-fojr-2025-p37-c1",
+              "wef-fojr-2025-p41-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c2",
+              "wef-fojr-2025-p40-c2",
+              "wef-fojr-2025-p37-c2",
+              "wef-fojr-2025-p37-c1",
+              "wef-fojr-2025-p41-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.532827859755507e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.6131464503077453e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.8611924197427e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.146698099893875e-7
+            }
+          ]
+        },
+        {
+          "id": "q05",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p126-c3",
+              "wef-fojr-2025-p148-c3",
+              "wef-fojr-2025-p37-c0",
+              "wef-fojr-2025-p154-c3",
+              "wef-fojr-2025-p63-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p126-c3",
+              "wef-fojr-2025-p148-c3",
+              "wef-fojr-2025-p37-c0",
+              "wef-fojr-2025-p154-c3",
+              "wef-fojr-2025-p63-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.5426847899124851e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 4,
+                "chroma": 4
+              }
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 8.625500589887203e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 6,
+                "chroma": 6
+              }
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.8933961898337515e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 10,
+                "chroma": 10
+              }
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.884596570027156e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 4,
+                "chroma": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "q06",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c2",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p22-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c2",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p22-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.6876337600476603e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 9.71657259013492e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.707910019607908e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.3702265500302744e-7
+            }
+          ]
+        },
+        {
+          "id": "q07",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p141-c1",
+              "wef-fojr-2025-p140-c3",
+              "wef-fojr-2025-p140-c2",
+              "wef-fojr-2025-p141-c3"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p141-c1",
+              "wef-fojr-2025-p140-c3",
+              "wef-fojr-2025-p140-c2",
+              "wef-fojr-2025-p141-c3"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.595059540062451e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.683813820098969e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 8.158134430225061e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.623172380011312e-7
+            }
+          ]
+        },
+        {
+          "id": "q08",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p141-c3",
+              "wef-fojr-2025-p141-c2",
+              "wef-fojr-2025-p141-c0",
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p140-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p141-c3",
+              "wef-fojr-2025-p141-c2",
+              "wef-fojr-2025-p141-c0",
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p140-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.075390490105747e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.8325362500257754e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.8710314997913997e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.143958859947894e-7
+            }
+          ]
+        },
+        {
+          "id": "q09",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c1",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p26-c2",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p27-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c1",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p26-c2",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p27-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.5383920404807867e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.2423209200539418e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.612257529876487e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.946747240164306e-7
+            }
+          ]
+        },
+        {
+          "id": "q10",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p116-c0",
+              "wef-fojr-2025-p59-c2",
+              "wef-fojr-2025-p71-c3",
+              "wef-fojr-2025-p130-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p116-c0",
+              "wef-fojr-2025-p59-c2",
+              "wef-fojr-2025-p71-c3",
+              "wef-fojr-2025-p130-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.175347420558694e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.6924249596493866e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.9479853896609e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.6596764102215786e-7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "after-postgres-multi-main-run2.json",
+      "questions": [
+        {
+          "id": "q01",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p5-c3",
+              "wef-fojr-2025-p19-c1",
+              "wef-fojr-2025-p22-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p5-c3",
+              "wef-fojr-2025-p19-c1",
+              "wef-fojr-2025-p22-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.312416980207679e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.445677600026457e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.331173449975914e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.641100480069383e-7
+            }
+          ]
+        },
+        {
+          "id": "q02",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p31-c2",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p31-c1",
+              "wef-fojr-2025-p23-c1",
+              "wef-fojr-2025-p6-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p31-c2",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p31-c1",
+              "wef-fojr-2025-p23-c1",
+              "wef-fojr-2025-p6-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.445441850273404e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.729953680479795e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.077546240128683e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 6.893133490115666e-7
+            }
+          ]
+        },
+        {
+          "id": "q03",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p33-c0",
+              "wef-fojr-2025-p40-c2",
+              "wef-fojr-2025-p41-c3",
+              "wef-fojr-2025-p80-c0",
+              "wef-fojr-2025-p41-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p33-c0",
+              "wef-fojr-2025-p40-c2",
+              "wef-fojr-2025-p41-c3",
+              "wef-fojr-2025-p80-c0",
+              "wef-fojr-2025-p41-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.3231019702363298e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 6.730555199840893e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 9.236159889680629e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.48294746999445e-7
+            }
+          ]
+        },
+        {
+          "id": "q04",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c2",
+              "wef-fojr-2025-p40-c2",
+              "wef-fojr-2025-p37-c2",
+              "wef-fojr-2025-p37-c1",
+              "wef-fojr-2025-p41-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c2",
+              "wef-fojr-2025-p40-c2",
+              "wef-fojr-2025-p37-c2",
+              "wef-fojr-2025-p37-c1",
+              "wef-fojr-2025-p41-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.532827859755507e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.6131464503077453e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.8611924197427e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.413674830090365e-7
+            }
+          ]
+        },
+        {
+          "id": "q05",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p126-c3",
+              "wef-fojr-2025-p154-c3",
+              "wef-fojr-2025-p148-c3",
+              "wef-fojr-2025-p214-c3",
+              "wef-fojr-2025-p64-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p126-c3",
+              "wef-fojr-2025-p154-c3",
+              "wef-fojr-2025-p148-c3",
+              "wef-fojr-2025-p214-c3",
+              "wef-fojr-2025-p64-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.5426847899124851e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 4,
+                "chroma": 4
+              }
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 6.402556519957692e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": null,
+                "chroma": null
+              }
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.7819193704203826e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 1,
+                "chroma": 1
+              }
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 8.622454700235593e-7,
+              "rank_wef-fojr-2025-p37-c0": {
+                "postgres": 1,
+                "chroma": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "q06",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c2",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p22-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c0",
+              "wef-fojr-2025-p22-c2",
+              "wef-fojr-2025-p22-c1",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p22-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.6876337600476603e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 9.71657259013492e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.707910019607908e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.3702265500302744e-7
+            }
+          ]
+        },
+        {
+          "id": "q07",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p141-c1",
+              "wef-fojr-2025-p140-c3",
+              "wef-fojr-2025-p140-c2",
+              "wef-fojr-2025-p141-c3"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p141-c1",
+              "wef-fojr-2025-p140-c3",
+              "wef-fojr-2025-p140-c2",
+              "wef-fojr-2025-p141-c3"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.595059540062451e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.683813820098969e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 8.158134430225061e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.901969850121482e-7
+            }
+          ]
+        },
+        {
+          "id": "q08",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p141-c3",
+              "wef-fojr-2025-p141-c2",
+              "wef-fojr-2025-p141-c0",
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p140-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p141-c3",
+              "wef-fojr-2025-p141-c2",
+              "wef-fojr-2025-p141-c0",
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p140-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.075390490105747e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.8325362500257754e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.8839798399117313e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.649871799908503e-7
+            }
+          ]
+        },
+        {
+          "id": "q09",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p6-c1",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p26-c2",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p27-c2"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p6-c1",
+              "wef-fojr-2025-p20-c1",
+              "wef-fojr-2025-p26-c2",
+              "wef-fojr-2025-p19-c0",
+              "wef-fojr-2025-p27-c2"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.5383920404807867e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.2423209200539418e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.612257529876487e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.946747240164306e-7
+            }
+          ]
+        },
+        {
+          "id": "q10",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p116-c0",
+              "wef-fojr-2025-p59-c2",
+              "wef-fojr-2025-p71-c3",
+              "wef-fojr-2025-p130-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p140-c0",
+              "wef-fojr-2025-p116-c0",
+              "wef-fojr-2025-p59-c2",
+              "wef-fojr-2025-p71-c3",
+              "wef-fojr-2025-p130-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.175347420558694e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.6924249596493866e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.9479853896609e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.6596764102215786e-7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "after-postgres-multi-heldout-run1.json",
+      "questions": [
+        {
+          "id": "h01",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p127-c1",
+              "wef-fojr-2025-p213-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p127-c1",
+              "wef-fojr-2025-p213-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.602250249728044e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.0453167398626348e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.610684610160341e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.870574530271618e-7
+            }
+          ]
+        },
+        {
+          "id": "h02",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p63-c0",
+              "wef-fojr-2025-p6-c6",
+              "wef-fojr-2025-p63-c1",
+              "wef-fojr-2025-p62-c2",
+              "wef-fojr-2025-p62-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p63-c0",
+              "wef-fojr-2025-p6-c6",
+              "wef-fojr-2025-p63-c1",
+              "wef-fojr-2025-p62-c2",
+              "wef-fojr-2025-p62-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.998334889871892e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.243464830106959e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.960331930232599e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.703267890120543e-7
+            }
+          ]
+        },
+        {
+          "id": "h03",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p54-c2",
+              "wef-fojr-2025-p53-c1",
+              "wef-fojr-2025-p65-c2",
+              "wef-fojr-2025-p54-c0",
+              "wef-fojr-2025-p53-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p54-c2",
+              "wef-fojr-2025-p53-c1",
+              "wef-fojr-2025-p65-c2",
+              "wef-fojr-2025-p54-c0",
+              "wef-fojr-2025-p53-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.6057565200596784e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.71130574044831e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.3687136203063304e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 6.423011199574447e-7
+            }
+          ]
+        },
+        {
+          "id": "h04",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p158-c1",
+              "wef-fojr-2025-p158-c0",
+              "wef-fojr-2025-p158-c2",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p158-c3"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p158-c1",
+              "wef-fojr-2025-p158-c0",
+              "wef-fojr-2025-p158-c2",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p158-c3"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 6.027567490130004e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.766543950010302e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.818230380232436e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 6.130477010479751e-7
+            }
+          ]
+        },
+        {
+          "id": "h05",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p145-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p145-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.60848771974176e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.4616641597938766e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.6650749896404164e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.334876140266175e-7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "after-postgres-multi-heldout-run2.json",
+      "questions": [
+        {
+          "id": "h01",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p127-c1",
+              "wef-fojr-2025-p213-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p127-c1",
+              "wef-fojr-2025-p213-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.602250249728044e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.0453167398626348e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.610684610160341e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.870574530271618e-7
+            }
+          ]
+        },
+        {
+          "id": "h02",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p63-c0",
+              "wef-fojr-2025-p6-c6",
+              "wef-fojr-2025-p63-c1",
+              "wef-fojr-2025-p62-c2",
+              "wef-fojr-2025-p62-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p63-c0",
+              "wef-fojr-2025-p6-c6",
+              "wef-fojr-2025-p63-c1",
+              "wef-fojr-2025-p62-c2",
+              "wef-fojr-2025-p62-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.998334889871892e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 5.243464830106959e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 2.7849193401374706e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 8.173968359947992e-7
+            }
+          ]
+        },
+        {
+          "id": "h03",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p54-c2",
+              "wef-fojr-2025-p53-c1",
+              "wef-fojr-2025-p65-c2",
+              "wef-fojr-2025-p54-c0",
+              "wef-fojr-2025-p53-c0"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p54-c2",
+              "wef-fojr-2025-p53-c1",
+              "wef-fojr-2025-p65-c2",
+              "wef-fojr-2025-p54-c0",
+              "wef-fojr-2025-p53-c0"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.6057565200596784e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.71130574044831e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.3687136203063304e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 6.423011199574447e-7
+            }
+          ]
+        },
+        {
+          "id": "h04",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p158-c1",
+              "wef-fojr-2025-p158-c2",
+              "wef-fojr-2025-p158-c0",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p158-c3"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p158-c1",
+              "wef-fojr-2025-p158-c2",
+              "wef-fojr-2025-p158-c0",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p158-c3"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 6.027567490130004e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 1.766543950010302e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 6.237918920293239e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 7.84910553996987e-7
+            }
+          ]
+        },
+        {
+          "id": "h05",
+          "fusedIdentical": true,
+          "fused": {
+            "postgres": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p145-c1"
+            ],
+            "chroma": [
+              "wef-fojr-2025-p49-c2",
+              "wef-fojr-2025-p49-c1",
+              "wef-fojr-2025-p49-c0",
+              "wef-fojr-2025-p159-c1",
+              "wef-fojr-2025-p145-c1"
+            ]
+          },
+          "rrfScoreGap": 0,
+          "sameIdsAsSavedRun": true,
+          "perQuery": [
+            {
+              "query": 0,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 3.60848771974176e-7
+            },
+            {
+              "query": 1,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.4616641597938766e-7
+            },
+            {
+              "query": 2,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.6650749896404164e-7
+            },
+            {
+              "query": 3,
+              "identical": true,
+              "postgres": "identical",
+              "chroma": "identical",
+              "maxGap": 4.334876140266175e-7
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

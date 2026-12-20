@@ -1,15 +1,22 @@
-// Ingest the WEF Future of Jobs Report 2025 into Chroma.
-//   npm run chroma                       (in a second terminal, exactly one server)
-//   npm run ingest -- --dry-run          (load + split only, print stats and sample chunks)
-//   npm run ingest -- --reset            (drop the collection first, then ingest everything)
-import { execFileSync } from "node:child_process";
+// Ingest the WEF Future of Jobs Report 2025 into Postgres (rag.*, docs/SUPABASE_PLAN.md step 4).
+//   npm run ingest -- --dry-run   (free: load and split the PDF, print stats and sample chunks, and compare ids, text and
+//                                  metadata with the active version in the database; reads as career_app, writes nothing)
+//   npm run ingest                (paid, about half a cent: embeds every chunk, then writes them as a new version in one
+//                                  transaction as role postgres (INGEST_DATABASE_URL) and switches to it atomically; the
+//                                  previous version is deleted in the same transaction)
+// The embeddings are made before the first write, so a failed embedding call writes nothing.
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { parseArgs } from "node:util";
 import { getDocumentProxy, extractText } from "unpdf";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { Document } from "@langchain/core/documents";
 import { config } from "@/lib/config";
-import { addDocuments, countDocuments, deleteCollection, type ChunkMetadata } from "@/lib/rag/vectorstore";
+import { createScriptPool } from "@/lib/db";
+import { getEmbeddings } from "@/lib/llm";
+import { compareChunks, readActiveVersion, writeVersion, type ChunkComparison, type DocumentInfo, type PlannedChunk } from "@/lib/rag/ingest-store";
+import type { ChunkMetadata } from "@/lib/rag/vectorstore";
 
 const PDF_PATH = "data/raw/WEF_Future_of_Jobs_Report_2025.pdf";
 const REPORT = "Future of Jobs Report 2025";
@@ -100,24 +107,6 @@ function cleanPageText(text: string): string {
     .trim();
 }
 
-function assertSingleChromaServer(): void {
-  let pids: string[] = [];
-  try {
-    pids = execFileSync("lsof", ["-nP", `-iTCP:${config.chroma.port}`, "-sTCP:LISTEN", "-t"], { encoding: "utf8" })
-      .split("\n")
-      .filter(Boolean);
-  } catch {
-    // lsof exits with 1 when nothing is listening
-  }
-  const unique = [...new Set(pids)];
-  if (unique.length !== 1) {
-    throw new Error(
-      `Expected exactly one process listening on port ${config.chroma.port}, found ${unique.length} (${unique.join(", ") || "none"}). ` +
-        `Start one server with "npm run chroma" or stop the extra ones.`,
-    );
-  }
-}
-
 type IngestStats = { profileValuesRewritten: number; profileLinesUnchanged: number };
 
 async function loadChunks(): Promise<{ docs: Document<ChunkMetadata>[]; ids: string[]; pages: number; stats: IngestStats }> {
@@ -155,9 +144,21 @@ async function loadChunks(): Promise<{ docs: Document<ChunkMetadata>[]; ids: str
   return { docs, ids, pages: pageTexts.length, stats };
 }
 
+const EMBED_BATCH = 100;
+
+function describeComparison(c: ChunkComparison): string {
+  const list = (ids: string[]) => (ids.length > 5 ? `${ids.slice(0, 5).join(", ")} …` : ids.join(", "));
+  const parts = [`${c.identical} identical`];
+  if (c.changed.length) parts.push(`${c.changed.length} changed (${list(c.changed.map((x) => `${x.id}: ${x.fields.join("+")}`))})`);
+  if (c.missing.length) parts.push(`${c.missing.length} new (${list(c.missing)})`);
+  if (c.extra.length) parts.push(`${c.extra.length} no longer produced (${list(c.extra)})`);
+  return parts.join(", ");
+}
+
+const isUnchanged = (c: ChunkComparison) => c.changed.length === 0 && c.missing.length === 0 && c.extra.length === 0;
+
 async function main() {
-  const dryRun = process.argv.includes("--dry-run");
-  const reset = process.argv.includes("--reset");
+  const { values } = parseArgs({ options: { "dry-run": { type: "boolean", default: false } } });
 
   const { docs, ids, pages, stats } = await loadChunks();
   const lengths = docs.map((d) => d.pageContent.length);
@@ -169,7 +170,18 @@ async function main() {
     `profile value lines rewritten: ${stats.profileValuesRewritten}, profile lines with "Global" left unchanged (no match): ${stats.profileLinesUnchanged}`,
   );
 
-  if (dryRun) {
+  const planned: PlannedChunk[] = docs.map((d, i) => ({ id: ids[i], content: d.pageContent, metadata: d.metadata }));
+  const info: DocumentInfo = {
+    sourceFile: path.basename(PDF_PATH),
+    report: REPORT,
+    year: YEAR,
+    checksumSha256: createHash("sha256").update(await readFile(PDF_PATH)).digest("hex"),
+    embeddingModel: config.embeddingModel,
+    note: "ingested from the PDF by scripts/ingest.ts",
+  };
+  console.log(`source: ${info.sourceFile}, SHA-256 ${info.checksumSha256}, embedding model ${info.embeddingModel}`);
+
+  if (values["dry-run"]) {
     const samplePages = [6, 33, 140];
     for (const p of samplePages) {
       const i = docs.findIndex((d) => d.metadata.page === p);
@@ -177,17 +189,76 @@ async function main() {
       console.log(`\n=== ${ids[i]} ${JSON.stringify(docs[i].metadata)} ===\n${docs[i].pageContent}`);
       if (docs[i + 1]?.metadata.page === p) console.log(`\n--- next chunk ${ids[i + 1]} (overlap check) ---\n${docs[i + 1].pageContent}`);
     }
+    // career_app can only read rag.*, so the dry run cannot write even by mistake.
+    const pool = createScriptPool("DATABASE_URL");
+    try {
+      const active = await readActiveVersion(pool, info.sourceFile);
+      console.log("\n=== against the database ===");
+      if (!active) {
+        console.log(`No active version of ${info.sourceFile} in rag.source_documents; an ingest would write version 1.`);
+        return;
+      }
+      const d = active.document;
+      console.log(`active version ${d.version} (id ${d.id}): ${d.chunkCount} chunks, embedding model ${d.embeddingModel}, SHA-256 ${d.checksumSha256}`);
+      const docDiffs = [
+        d.report !== info.report && `report "${d.report}" -> "${info.report}"`,
+        d.year !== info.year && `year ${d.year} -> ${info.year}`,
+        d.checksumSha256 !== info.checksumSha256 && "the PDF's SHA-256 differs from the stored one",
+        d.embeddingModel !== info.embeddingModel && `embedding model ${d.embeddingModel} -> ${info.embeddingModel} (stored vectors would not match new query embeddings until a re-ingest)`,
+      ].filter(Boolean);
+      const comparison = compareChunks(planned, active.chunks);
+      console.log(`document: ${docDiffs.length ? docDiffs.join("; ") : "identical (report, year, checksum, embedding model)"}`);
+      console.log(`chunks (ids, text, page, section, subsection, profile): ${describeComparison(comparison)}`);
+      console.log(
+        isUnchanged(comparison) && docDiffs.length === 0
+          ? `Dry run: an ingest would write version ${d.version + 1} with the same ${planned.length} chunks and new embeddings. Nothing was written.`
+          : `Dry run: an ingest would write version ${d.version + 1} with the differences above. Nothing was written.`,
+      );
+    } finally {
+      await pool.end();
+    }
     return;
   }
 
-  assertSingleChromaServer();
-  if (reset) await deleteCollection();
-  await addDocuments(docs, ids, {
-    onProgress: (done, total) => console.log(`embedded and stored ${done}/${total}`),
-  });
-  const stored = await countDocuments();
-  console.log(`Done. Chunks prepared: ${docs.length}, collection "${config.collectionName}" count: ${stored}.`);
-  if (stored !== docs.length) throw new Error("Collection count does not match the number of chunks.");
+  // Both settings are checked before the paid part; no connection is opened yet.
+  const embeddings = getEmbeddings();
+  const pool = createScriptPool("INGEST_DATABASE_URL");
+  try {
+    // Paid: every chunk is embedded before anything is written.
+    const vectors: number[][] = [];
+    for (let start = 0; start < planned.length; start += EMBED_BATCH) {
+      vectors.push(...(await embeddings.embedDocuments(planned.slice(start, start + EMBED_BATCH).map((c) => c.content))));
+      console.log(`embedded ${Math.min(start + EMBED_BATCH, planned.length)}/${planned.length}`);
+    }
+
+    const client = await pool.connect();
+    let result;
+    try {
+      result = await writeVersion(client, info, planned, vectors, { onProgress: (done, total) => process.stdout.write(`\r  inserted ${done}/${total}`) });
+      process.stdout.write("\n");
+    } finally {
+      client.release();
+    }
+    console.log(
+      `Activated version ${result.version} (id ${result.documentId})${result.previousVersion ? `, replacing version ${result.previousVersion}` : ""}; deleted document rows: ${result.deletedDocumentIds.join(", ") || "none"}.`,
+    );
+
+    // Read back after the commit: ids, text and metadata, and every vector at float32 (pgvector stores float4).
+    const active = await readActiveVersion(pool, info.sourceFile);
+    if (!active || active.document.id !== result.documentId) throw new Error("The new version is not the active one after the commit.");
+    const comparison = compareChunks(planned, active.chunks);
+    const { rows } = await pool.query<{ chunk_id: string; embedding: string }>("select chunk_id, embedding::text as embedding from rag.chunks where document_id = $1", [result.documentId]);
+    const expected = new Map(planned.map((c, i) => [c.id, vectors[i]]));
+    const vectorMismatches = rows.filter((r) => {
+      const stored = r.embedding.slice(1, -1).split(",").map(Number);
+      const v = expected.get(r.chunk_id);
+      return !v || stored.length !== v.length || stored.some((x, i) => Math.fround(x) !== Math.fround(v[i]));
+    }).length;
+    console.log(`Read back: ${active.document.chunkCount} chunks; ${describeComparison(comparison)}; vectors differing: ${vectorMismatches}`);
+    if (!isUnchanged(comparison) || vectorMismatches || active.document.chunkCount !== planned.length) throw new Error("The read-back check failed (see above).");
+  } finally {
+    await pool.end();
+  }
 }
 
 main().catch((error) => {

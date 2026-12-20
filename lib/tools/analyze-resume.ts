@@ -1,5 +1,8 @@
 // Tool: compare a résumé's skills with the skills data of the WEF Future of Jobs Report 2025 (data/skills/wef_skills_2025.json).
 // The résumé is untrusted input: it is delimited as data in the prompt and never logged or stored by this module.
+// The agent's model never sees it (decision D1, option d, docs/SUPABASE_PLAN.md): the API attaches it to one run as
+// runtime context (not `configurable`, whose string values LangGraph copies into tracing metadata), the tool reads it
+// from there, and the stored conversation keeps only a placeholder and this tool's result (with its short quotes).
 // Keep LangSmith tracing (LANGSMITH_TRACING) off, otherwise LangChain would send the résumé to the tracing service.
 import { ChatPromptTemplate } from "@langchain/core/prompts";
 import { tool } from "@langchain/core/tools";
@@ -13,10 +16,22 @@ const MAX_EVIDENCE_CHARS = 120;
 
 const SKILL_NAMES = SKILLS.map((s) => s.name) as [string, ...string[]];
 
+const targetRoleSchema = z.string().trim().max(100).optional().describe("the role the user is aiming for, if they named one");
+
+// The input of the analysis itself (also used by scripts/eval-resume.ts and the tests).
 export const analyzeResumeSchema = z.object({
   resumeText: z.string().trim().min(50).max(MAX_RESUME_CHARS).describe(`the résumé or CV as plain text, at most ${MAX_RESUME_CHARS} characters`),
-  targetRole: z.string().trim().max(100).optional().describe("the role the user is aiming for, if they named one"),
+  targetRole: targetRoleSchema,
 });
+
+// What the agent's model can pass: only the target role. The résumé comes from the run's context.
+export const analyzeResumeToolSchema = z.object({ targetRole: targetRoleSchema });
+
+// The runtime context of one agent run (lib/agent/agent.ts): the résumé attached to this request, if any.
+export type ResumeContext = { resumeText?: string };
+
+export const NO_RESUME_ATTACHED =
+  "No résumé is attached to this message. Ask the user to attach it with “Attach résumé” and send it again; résumé text written into a chat message is not analysed, and an earlier attachment is not kept.";
 
 // Legacy approach (Phase 2b): the model lists matching skills freely. Kept for the comparison in scripts/eval-resume.ts.
 export const extractionSchema = z.object({
@@ -213,7 +228,8 @@ export async function analyzeResume(
   if (!parsed.success) {
     // Never echo the résumé back in the error.
     const tooLong = (input.resumeText?.length ?? 0) > MAX_RESUME_CHARS;
-    return fail(tooLong ? `The résumé is longer than ${MAX_RESUME_CHARS} characters; shorten it to the main experience and skills.` : "The résumé text is missing or too short (at least 50 characters).");
+    if (!input.resumeText?.trim()) return fail(NO_RESUME_ATTACHED);
+    return fail(tooLong ? `The résumé is longer than ${MAX_RESUME_CHARS} characters; shorten it to the main experience and skills.` : "The attached résumé is too short (at least 50 characters).");
   }
   const { resumeText, targetRole } = parsed.data;
   let extraction: Extraction;
@@ -232,15 +248,26 @@ export async function analyzeResume(
   return ok(analysis, { sources: [SOURCE], caveats });
 }
 
-export const analyzeResumeTool = tool((input) => runTool("analyze_resume", () => analyzeResume(input)), {
-  name: "analyze_resume",
-  description:
-    "Analyse a résumé or CV the user pasted: map its skills to the World Economic Forum skills taxonomy and show which skills on the rise (2025-2030) it covers or misses, " +
-    "and which of its skills employers expect to decline, with page citations from the Future of Jobs Report 2025. " +
-    `Use it only when the user provides résumé text (max. ${MAX_RESUME_CHARS} characters) and wants it assessed. ` +
-    "Do NOT use it for general questions about growing skills without a résumé (use search_knowledge_base), for job openings (use search_jobs) or for pay (use compare_earnings).",
-  schema: analyzeResumeSchema,
-});
+// The extractor is injectable so tests and the injection eval can run the real tool code on a recorded or poisoned extraction.
+export function createAnalyzeResumeTool(extract: Extract = assessExtract) {
+  return tool(
+    (input, config) => {
+      const { resumeText } = ((config as { context?: ResumeContext } | undefined)?.context ?? {}) as ResumeContext;
+      return runTool("analyze_resume", () => analyzeResume({ resumeText: resumeText ?? "", targetRole: input.targetRole }, extract));
+    },
+    {
+      name: "analyze_resume",
+      description:
+        "Analyse the résumé or CV the user attached to this message: map its skills to the World Economic Forum skills taxonomy and show which skills on the rise (2025-2030) it covers or misses, " +
+        "and which of its skills employers expect to decline, with page citations from the Future of Jobs Report 2025. " +
+        "You cannot see the résumé; this tool reads it. Use it only when the user's message says a résumé is attached and the user wants it assessed; pass targetRole if the user named one. " +
+        "Do NOT use it for general questions about growing skills without a résumé (use search_knowledge_base), for job openings (use search_jobs) or for pay (use compare_earnings).",
+      schema: analyzeResumeToolSchema,
+    },
+  );
+}
+
+export const analyzeResumeTool = createAnalyzeResumeTool();
 
 export const analyzeResumePresentation: ToolPresentation = {
   label: "Résumé analysis",
@@ -265,6 +292,6 @@ export const analyzeResumePresentation: ToolPresentation = {
       otherMatchedSkills: slim("otherMatchedSkills"),
     };
   },
-  // The résumé is user data: tool-call records show only its length.
+  // The model cannot pass the résumé any more; should it invent a resumeText argument, the record shows only its length.
   redactArgs: (args) => (typeof args.resumeText === "string" ? { ...args, resumeText: `[résumé, ${args.resumeText.length} characters]` } : args),
 };

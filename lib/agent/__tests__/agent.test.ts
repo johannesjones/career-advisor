@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { FakeToolCallingModel } from "langchain";
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
+import { BaseCallbackHandler } from "@langchain/core/callbacks/base";
+import { MemorySaver } from "@langchain/langgraph";
+import type { BaseMessage } from "@langchain/core/messages";
 import { createCareerAgent, LIMITS, LIMIT_REACHED_ANSWER, redactArgs, runTurn, streamTurn, summarizeToolResult } from "@/lib/agent/agent";
+import { composeMessage } from "@/lib/api/chat";
+import { createAnalyzeResumeTool, NO_RESUME_ATTACHED } from "@/lib/tools/analyze-resume";
 import type { AgentEvent } from "@/lib/contract";
 import { REPLACED_ANSWER } from "@/lib/security/output-guard";
 
@@ -114,4 +119,70 @@ test("layer 2: an answer that repeats the system prompt is replaced before the r
     events.map((e) => e.type).filter((t) => t !== "token"),
     ["answer_replaced", "done"],
   );
+});
+
+// Records everything any callback receives (inputs, outputs, extra parameters, metadata), as a tracing service would.
+class RecordEverything extends BaseCallbackHandler {
+  name = "record-everything";
+  seen: { method: string; arg: number; json: string }[] = [];
+  constructor() {
+    super();
+    const methods = ["handleChainStart", "handleChainEnd", "handleLLMStart", "handleChatModelStart", "handleLLMEnd", "handleToolStart", "handleToolEnd"] as const;
+    for (const method of methods) {
+      (this as unknown as Record<string, unknown>)[method] = (...args: unknown[]) => {
+        args.forEach((a, arg) => this.seen.push({ method, arg, json: JSON.stringify(a, (_k, v) => (typeof v === "bigint" ? String(v) : v)) ?? "" }));
+      };
+    }
+  }
+}
+
+test("an attached résumé reaches analyze_resume only: not the model, not the stored thread, not callbacks, not the next turn", async () => {
+  const MARKER = "UNIQUE-RESUME-MARKER-4711";
+  const resumeText = `Office assistant 2021-2025, invoices and scheduling in Excel. ${MARKER} Languages: German, English.`;
+  const extracted: string[] = [];
+  const analyzeTool = createAnalyzeResumeTool(async (text) => {
+    extracted.push(text);
+    return { skills: [{ skill: "Technological literacy", evidence: "scheduling in Excel" }] };
+  });
+  const checkpointer = new MemorySaver();
+  const call = (id: string) => ({ name: "analyze_resume", args: {}, id });
+  // turn 1: the model calls the tool, then answers; turn 2 (no attachment): the same again
+  const agent = createCareerAgent({ model: new FakeToolCallingModel({ toolCalls: [[call("r1")], [], [call("r2")], []] }), tools: [analyzeTool], checkpointer });
+  const recorder = new RecordEverything();
+
+  const first = await runTurn("cv", composeMessage("Please check my résumé.", resumeText), agent, allowAll, { resumeText });
+  assert.equal(first.toolCalls[0].ok, true);
+  assert.deepEqual(extracted, [resumeText]);
+  // the fake model echoes what it received: the placeholder, never the résumé
+  assert.match(first.answer, /\[Résumé attached to this message: \d+ characters\]/);
+  assert.ok(!first.answer.includes(MARKER));
+
+  const second = await runTurn("cv", "And for a data analyst role?", agent, allowAll);
+  assert.equal(second.toolCalls[0].ok, false);
+  assert.equal(second.toolCalls[0].error, NO_RESUME_ATTACHED);
+  assert.equal(extracted.length, 1, "the attachment of turn 1 is not available in turn 2");
+
+  // a run with a callback that sees everything, as a tracing service would
+  const third = createCareerAgent({ model: new FakeToolCallingModel({ toolCalls: [[call("r3")], []] }), tools: [analyzeTool], checkpointer: new MemorySaver() });
+  await third.invoke({ messages: [{ role: "user", content: composeMessage("Check it.", resumeText) }] }, { configurable: { thread_id: "traced" }, context: { resumeText }, callbacks: [recorder] });
+  // Callbacks get the résumé only where LangChain passes a run's call options to the agent model's start event
+  // (extraParams.options.context), never in messages, inputs, outputs or metadata. The tool's own model call sends the
+  // résumé in its prompt anyway, which is why LangSmith tracing must stay off (lib/tools/analyze-resume.ts).
+  assert.ok(recorder.seen.length > 0);
+  const withResume = recorder.seen.filter((r) => r.json.includes(MARKER));
+  assert.ok(withResume.length > 0);
+  for (const r of withResume) {
+    assert.equal(`${r.method} ${r.arg}`, "handleChatModelStart 4");
+    const extra = JSON.parse(r.json) as { options?: { context?: { resumeText?: string } } };
+    assert.equal(extra.options?.context?.resumeText, resumeText);
+    assert.ok(!JSON.stringify({ ...extra, options: { ...extra.options, context: undefined } }).includes(MARKER));
+  }
+
+  // what the conversation stores: every checkpoint of the thread
+  const stored: string[] = [];
+  for await (const tuple of checkpointer.list({ configurable: { thread_id: "cv" } })) stored.push(JSON.stringify(tuple));
+  assert.ok(stored.length > 0);
+  assert.ok(!stored.some((s) => s.includes(MARKER)), "no checkpoint holds the résumé");
+  const messages = ((await agent.getState({ configurable: { thread_id: "cv" } })) as unknown as { values: { messages: BaseMessage[] } }).values.messages;
+  assert.ok(messages.some((m) => String(m.content).includes("scheduling in Excel")), "the analysis result with its short quote is kept");
 });

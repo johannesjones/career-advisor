@@ -1,0 +1,259 @@
+{
+  "checkedAt": "2026-12-17T11:47:28.462Z",
+  "criteria": "docs/SUPABASE_PLAN.md, Step 4: checks for the re-ingest",
+  "expectVersion": 2,
+  "pass": true,
+  "failures": [],
+  "notes": [],
+  "versions": [
+    {
+      "version": 2,
+      "status": "active"
+    }
+  ],
+  "document": {
+    "id": 2,
+    "version": 2,
+    "sourceFile": "WEF_Future_of_Jobs_Report_2025.pdf",
+    "report": "Future of Jobs Report 2025",
+    "year": 2025,
+    "checksumSha256": "f25987c0dee6eba2d832f80924b0e926a4705605cbd6a5c5f10323897da31271",
+    "embeddingModel": "openai/text-embedding-3-small",
+    "chunkCount": 895
+  },
+  "vectors": {
+    "chunks": 895,
+    "median": 1.5543122344752192e-15,
+    "p90": 0.0000018727680205499198,
+    "max": 0.004213657722389019,
+    "maxChunk": "wef-fojr-2025-p60-c0",
+    "min": 0
+  },
+  "single": [
+    {
+      "set": "main",
+      "id": "q01",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 7.972180499082882e-8,
+      "ids": [
+        "wef-fojr-2025-p6-c0",
+        "wef-fojr-2025-p5-c3",
+        "wef-fojr-2025-p19-c0",
+        "wef-fojr-2025-p19-c1",
+        "wef-fojr-2025-p22-c1"
+      ]
+    },
+    {
+      "set": "main",
+      "id": "q02",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 0.00026317054692204245,
+      "ids": [
+        "wef-fojr-2025-p31-c2",
+        "wef-fojr-2025-p20-c1",
+        "wef-fojr-2025-p31-c1",
+        "wef-fojr-2025-p22-c3",
+        "wef-fojr-2025-p23-c1"
+      ]
+    },
+    {
+      "set": "main",
+      "id": "q03",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 0.00003008241293095404,
+      "ids": [
+        "wef-fojr-2025-p33-c0",
+        "wef-fojr-2025-p40-c2",
+        "wef-fojr-2025-p41-c3",
+        "wef-fojr-2025-p110-c1",
+        "wef-fojr-2025-p41-c2"
+      ]
+    },
+    {
+      "set": "main",
+      "id": "q04",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 0.00015302633159097745,
+      "ids": [
+        "wef-fojr-2025-p6-c2",
+        "wef-fojr-2025-p40-c2",
+        "wef-fojr-2025-p37-c2",
+        "wef-fojr-2025-p37-c1",
+        "wef-fojr-2025-p41-c2"
+      ]
+    },
+    {
+      "set": "main",
+      "id": "q05",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 0.00005589308230302681,
+      "ids": [
+        "wef-fojr-2025-p64-c0",
+        "wef-fojr-2025-p64-c1",
+        "wef-fojr-2025-p126-c3",
+        "wef-fojr-2025-p37-c0",
+        "wef-fojr-2025-p148-c3"
+      ]
+    },
+    {
+      "set": "main",
+      "id": "q06",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 7.7824020006112e-8,
+      "ids": [
+        "wef-fojr-2025-p6-c0",
+        "wef-fojr-2025-p22-c2",
+        "wef-fojr-2025-p22-c1",
+        "wef-fojr-2025-p19-c0",
+        "wef-fojr-2025-p22-c0"
+      ]
+    },
+    {
+      "set": "main",
+      "id": "q07",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 0.00008700331266403571,
+      "ids": [
+        "wef-fojr-2025-p140-c0",
+        "wef-fojr-2025-p141-c1",
+        "wef-fojr-2025-p140-c3",
+        "wef-fojr-2025-p140-c2",
+        "wef-fojr-2025-p141-c3"
+      ]
+    },
+    {
+      "set": "main",
+      "id": "q08",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 0.000011990315298970877,
+      "ids": [
+        "wef-fojr-2025-p141-c3",
+        "wef-fojr-2025-p141-c0",
+        "wef-fojr-2025-p141-c2",
+        "wef-fojr-2025-p140-c0",
+        "wef-fojr-2025-p140-c1"
+      ]
+    },
+    {
+      "set": "main",
+      "id": "q09",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 0.00010566544063300709,
+      "ids": [
+        "wef-fojr-2025-p6-c1",
+        "wef-fojr-2025-p20-c1",
+        "wef-fojr-2025-p26-c2",
+        "wef-fojr-2025-p19-c0",
+        "wef-fojr-2025-p27-c2"
+      ]
+    },
+    {
+      "set": "main",
+      "id": "q10",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 0.00007263500586796034,
+      "ids": [
+        "wef-fojr-2025-p140-c0",
+        "wef-fojr-2025-p116-c0",
+        "wef-fojr-2025-p140-c4",
+        "wef-fojr-2025-p71-c3",
+        "wef-fojr-2025-p59-c2"
+      ]
+    },
+    {
+      "set": "heldout",
+      "id": "h01",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 0.000023190361039981955,
+      "ids": [
+        "wef-fojr-2025-p49-c2",
+        "wef-fojr-2025-p49-c1",
+        "wef-fojr-2025-p49-c0",
+        "wef-fojr-2025-p10-c1",
+        "wef-fojr-2025-p127-c1"
+      ]
+    },
+    {
+      "set": "heldout",
+      "id": "h02",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 0.00007047803853998946,
+      "ids": [
+        "wef-fojr-2025-p63-c0",
+        "wef-fojr-2025-p6-c6",
+        "wef-fojr-2025-p63-c1",
+        "wef-fojr-2025-p62-c2",
+        "wef-fojr-2025-p62-c1"
+      ]
+    },
+    {
+      "set": "heldout",
+      "id": "h03",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 0.00003707654771001323,
+      "ids": [
+        "wef-fojr-2025-p65-c2",
+        "wef-fojr-2025-p72-c0",
+        "wef-fojr-2025-p53-c0",
+        "wef-fojr-2025-p73-c6",
+        "wef-fojr-2025-p54-c2"
+      ]
+    },
+    {
+      "set": "heldout",
+      "id": "h04",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 0.00006557558500697169,
+      "ids": [
+        "wef-fojr-2025-p158-c1",
+        "wef-fojr-2025-p158-c2",
+        "wef-fojr-2025-p159-c1",
+        "wef-fojr-2025-p158-c0",
+        "wef-fojr-2025-p158-c3"
+      ]
+    },
+    {
+      "set": "heldout",
+      "id": "h05",
+      "pagesIdentical": true,
+      "idsIdentical": true,
+      "swaps": [],
+      "largestDistanceShiftOfSameChunk": 0.00004314630604901337,
+      "ids": [
+        "wef-fojr-2025-p49-c2",
+        "wef-fojr-2025-p49-c1",
+        "wef-fojr-2025-p49-c0",
+        "wef-fojr-2025-p159-c1",
+        "wef-fojr-2025-p133-c1"
+      ]
+    }
+  ]
+}

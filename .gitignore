@@ -41,9 +41,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local vector store data
-/data/chroma/
+# the report PDF (licence, see data/SOURCES.md)
 /data/raw/
+# the former local Chroma store (removed in step 7 of docs/SUPABASE_PLAN.md); ignored while old checkouts still have it
+/data/chroma/
 
 # course notebooks (kept outside the submission)
 /notebooks/

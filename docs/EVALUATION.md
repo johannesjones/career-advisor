@@ -2,20 +2,32 @@
 
 Back to the [README](../README.md#evaluation).
 
-All sets are small and were written by us before the first run of each measurement. The full tables, per-question results and run history are in [`IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md).
+All sets are small and were written by us before the first run of each measurement. The full tables, per-question results and run history are in [`IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md) and, for the move to Postgres, [`SUPABASE_PLAN.md`](SUPABASE_PLAN.md).
 
-**Retrieval: single query vs. Multi-Query + RRF** (page level, k = 5).
+**Retrieval: single query vs. Multi-Query + RRF** (page level, k = 5; Postgres, 2026-12-20).
 
-| Set | Mode | recall@5 | precision@5 | hit rate | MRR |
-| --- | --- | --- | --- | --- | --- |
-| Phase 1 questions (9) | single | 70% | 53% | 100% | 0.83 |
-| Phase 1 questions (9) | multi | 70% | 51% | 100% | 0.79-0.85 |
-| Held-out (5) | single | 75% | 68% | 100% | 0.87 |
-| Held-out (5) | multi | 75% | 76% | 100% | 1.00 |
+| Set | Mode | Runs | recall@5 | precision@5 | hit rate | MRR |
+| --- | --- | --- | --- | --- | --- | --- |
+| Phase 1 questions (9) | single | 1 | 70% | 53% | 100% | 0.83 |
+| Phase 1 questions (9) | multi | 5 | 66–72% | 49–53% | 100% | 0.86–0.92 |
+| Held-out (5) | single | 1 | 75% | 68% | 100% | 0.87 |
+| Held-out (5) | multi | 5 | 75% | 76% | 100% | 1.00 |
 
+- **How the metrics are computed:** per question, from the PDF pages of the top 5 chunks.
+  - **recall@5:** the share of the expected pages found.
+  - **precision@5:** the share of the 5 chunks that come from an expected page.
+  - **hit rate:** the share of questions with at least one expected page in the top 5.
+- **MRR (mean reciprocal rank):** the mean over the questions of 1 / rank of the first chunk from an expected page, and 0 if there is none in the top 5. A first hit at rank 1 counts 1, at rank 2 counts 0.5, at rank 4 counts 0.25. So MRR shows how high the first useful chunk sits, which matters because the model reads the chunks in order.
+- **Why multi mode is a range:**
+  - Single mode embeds the question itself, so a rerun gives the same chunks (up to tiny embedding noise).
+  - Multi mode first lets the model write 3 paraphrases, and they are worded differently in each run. Different paraphrases find different chunks, and RRF fuses them differently.
+  - On the Phase 1 set that moved recall@5 by 6 points and MRR by 0.06 across the 5 runs. Over all runs, three questions (q02, q04, q05) caused the changes.
+  - Earlier runs on this set gave MRR 0.83–0.85 (Phase 2a), 0.79 (a confirmation run) and 0.81–0.92 (4 runs during the move to Postgres). They are not part of the range above.
+  - On the held-out set the 5 runs gave the same values.
 - **Recall:** Multi-Query did not raise recall. It improved precision and MRR on the held-out set (mostly one question) and costs 1 LLM call and 3 extra embeddings per search.
 - **Variants that lost:** a more diverse "angles" prompt and HyDE did worse on the Phase 1 set, because of the RRF consensus effect (see the limitations).
 - **Limit:** 14 questions, page-level ground truth.
+- **Runs:** `data/eval/results/retrieval-step7/` (settings, generated queries, hits and metrics per question).
 
 **Tool selection** (23 cases: easy, medium, hard, memory follow-ups, 4 no-tool cases; first call only, no tool executed).
 
@@ -45,15 +57,15 @@ All sets are small and were written by us before the first run of each measureme
 
 ## How to run the evaluations
 
-All eval scripts call OpenRouter (they cost cents). The ones marked "Chroma" need `npm run chroma` and an ingested collection.
+All eval scripts call OpenRouter (they cost cents). The ones marked "Postgres" search the report in the database, so they need `DATABASE_URL` and the ingested chunks (see [SETUP.md](SETUP.md)). None of them writes conversations to the database: the injection eval and the RAGAs export keep theirs in memory.
 
 | Command | What it measures | Needs | Output |
 | --- | --- | --- | --- |
-| `npm run eval:retrieval -- --mode single\|multi --set main\|heldout [--verbose] [--angles] [--hyde]` | page-level recall@5, precision@5, hit rate, MRR on 9 + 5 questions | Chroma | console |
+| `npm run eval:retrieval -- --mode single\|multi --set main\|heldout [--verbose] [--angles] [--hyde] [--out <file.json>]` | page-level recall@5, precision@5, hit rate, MRR on 9 + 5 questions | Postgres | console, and the file given with `--out` |
 | `npm run eval:tools -- --label <name>` | first tool call and its arguments on 23 cases, without running tools | – | `data/eval/results/tool_selection_<name>.json` |
-| `npm run eval:injection -- --label <name> [--show]` | 14 attacks and 10 normal questions through the real API handler and agent | Chroma | `data/eval/results/injection_<name>.json` |
+| `npm run eval:injection -- --label <name> [--show]` | 14 attacks and 10 normal questions through the real API handler and agent | Postgres | `data/eval/results/injection_<name>.json` |
 | `npm run eval:resume` | résumé skill extraction on 3 fictional résumés | – | console |
-| `npm run export:ragas` | runs 15 questions through the real agent and writes question, verbatim tool outputs as contexts, answer and reference | Chroma | `data/eval/ragas/input.json` |
+| `npm run export:ragas` | runs 15 questions through the real agent and writes question, verbatim tool outputs as contexts, answer and reference | Postgres | `data/eval/ragas/input.json` |
 | `cd eval/ragas && uv run --env-file ../../.env.local python evaluate_ragas.py` | RAGAs faithfulness, answer relevancy, context precision and recall, judged by `openai/gpt-4o` (about $1 per run) | Python, uv | `data/eval/ragas/results.json` |
 
 The first `uv run` creates `eval/ragas/.venv` from `uv.lock`.
