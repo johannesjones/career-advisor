@@ -188,8 +188,8 @@ test("errors during the turn become readable error events without stack traces",
       throw error;
     });
 
-  const chroma = failing(new Error(DATABASE_UNREACHABLE_MESSAGE));
-  const events = await readEvents(await chroma.POST(post({ threadId: THREAD, message: "Skills?" })));
+  const kb = failing(new Error(DATABASE_UNREACHABLE_MESSAGE));
+  const events = await readEvents(await kb.POST(post({ threadId: THREAD, message: "Skills?" })));
   assert.deepEqual(
     events.map((e) => e.type),
     ["tool_start", "error"],
@@ -197,14 +197,14 @@ test("errors during the turn become readable error events without stack traces",
   const error = events[1] as Extract<WireEvent, { type: "error" }>;
   assert.equal(error.code, "knowledge_base_unavailable");
   assert.ok(!/at |\.ts:/.test(error.message), "no stack trace");
-  assert.deepEqual(chroma.logs.at(-1), { event: "chat_turn", status: "error", code: "knowledge_base_unavailable", ms: chroma.logs.at(-1)!.ms });
+  assert.deepEqual(kb.logs.at(-1), { event: "chat_turn", status: "error", code: "knowledge_base_unavailable", ms: kb.logs.at(-1)!.ms });
 
   // a database error that mentions ECONNREFUSED is still the knowledge base, not the language model
   const db = failing(new Error(`${DATABASE_UNREACHABLE_MESSAGE} (connect ECONNREFUSED 127.0.0.1:6543)`));
   const dbEvents = await readEvents(await db.POST(post({ threadId: THREAD, message: "Skills?" })));
   const dbError = dbEvents.at(-1) as Extract<WireEvent, { type: "error" }>;
   assert.equal(dbError.code, "knowledge_base_unavailable");
-  assert.doesNotMatch(dbError.message, /chroma|6543|ECONNREFUSED/i);
+  assert.doesNotMatch(dbError.message, /6543|ECONNREFUSED/i);
 
   const llm = Object.assign(new Error("429 Rate limit exceeded: free-models-per-day"), { status: 429 });
   const llmEvents = await readEvents(await failing(llm).POST(post({ threadId: THREAD, message: "Skills?" })));

@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import type { PGlite } from "@electric-sql/pglite";
 import { DATABASE_UNREACHABLE_MESSAGE, driverErrorDetails, isUnreachable, MATCH_CHUNKS_SQL, searchByVector, toFilterJson, type Queryable } from "@/lib/rag/pg-store";
 import { KNOWLEDGE_BASE_UNREACHABLE } from "@/lib/contract";
-import { getVectorStore } from "@/lib/config";
 import { asRole, migratedDatabase } from "@/lib/__tests__/helpers/supabase-pglite";
 
 const vec = (...lead: number[]) => [...lead, ...Array(1536 - lead.length).fill(0)];
@@ -15,7 +14,7 @@ test("toFilterJson keeps only match_chunks' keys and drops undefined values", ()
   assert.equal(toFilterJson({ extra: "x" } as never), "{}");
 });
 
-test("searchByVector sends the vector literal, k and the filter, and maps rows like the Chroma path", async () => {
+test("searchByVector sends the vector literal, k and the filter, and maps rows to Documents (optional fields left out, not null)", async () => {
   const calls: { text: string; params?: unknown[] }[] = [];
   const fake: Queryable = {
     query: async (text, params) => {
@@ -36,21 +35,6 @@ test("searchByVector sends the vector literal, k and the filter, and maps rows l
   assert.deepEqual(result.document.metadata, { source: "f.pdf", report: "R", year: 2025, page: 3, section: "S" });
   assert.equal(result.distance, 0.25);
   await assert.rejects(searchByVector(fake, [1, 2], 5), /1536 dimensions/);
-});
-
-test("VECTOR_STORE defaults to postgres and accepts only postgres or chroma", () => {
-  const saved = process.env.VECTOR_STORE;
-  try {
-    delete process.env.VECTOR_STORE;
-    assert.equal(getVectorStore(), "postgres");
-    process.env.VECTOR_STORE = " chroma ";
-    assert.equal(getVectorStore(), "chroma");
-    process.env.VECTOR_STORE = "pgvector";
-    assert.throws(() => getVectorStore(), /must be "chroma" or "postgres"/);
-  } finally {
-    if (saved === undefined) delete process.env.VECTOR_STORE;
-    else process.env.VECTOR_STORE = saved;
-  }
 });
 
 test("an unreachable database becomes the knowledge-base message without details and is logged once; our own SQL errors pass through", async () => {

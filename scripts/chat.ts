@@ -1,5 +1,5 @@
 // Multi-turn CLI chat with the career advisor agent.
-//   search_knowledge_base uses Postgres (DATABASE_URL in .env.local); VECTOR_STORE=chroma needs npm run chroma
+//   search_knowledge_base and the conversation use Postgres (DATABASE_URL in .env.local)
 //   The conversation is stored like the web app's: in Supabase (agent_state, as career_app through DATABASE_URL), and
 //   deleted 24 hours after its last message. Pass the printed id to continue it later:
 //   npm run chat [-- --thread <uuid>]

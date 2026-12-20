@@ -1185,3 +1185,37 @@ You applied `20261218130000_rate_limit.sql` and `20261218130100_rate_limit_cron.
 **Gate:** lint, typecheck, 179/179 tests, and the build (second run, the known Next.js notice).
 
 **Not done here:** the docs (README, ARCHITECTURE, SETUP, `IMPLEMENTATION_PLAN.md`), which are step 7.
+
+## Step 7: retrieval runs and screenshot 07, fixed before the paid runs (2026-12-20)
+
+Chroma is stopped (by you). The runs below use the code after the Chroma removal (the first commit of step 7), on Postgres, through `npm run eval:retrieval -- --out`.
+
+**Runs**
+- **Single mode, once per set** (main, held-out): 2 runs. Single mode is deterministic up to embedding noise, which step 3 measured at most 9.0e-4 in distance, with no page or metric change.
+- **Multi mode, 5 runs per set:** 10 runs. Query generation varies between runs (step 3: q05 alone moved main-set MRR by up to 0.11), so multi-mode figures are given as the range over these 5 runs.
+- **Saved in** `data/eval/results/retrieval-step7/`: `single-{main,heldout}.json`, `multi-{main,heldout}-run{1..5}.json`.
+- **Nothing is selected or dropped afterwards:** every run counts, and a failed run is repeated only if it failed before any result (for example, a network error). Any such repeat is reported.
+
+**Figures for the README and `docs/EVALUATION.md`**
+- **The table keeps its four metrics:** recall@5, precision@5, hit rate, MRR. It also keeps its two sets: main with 9 answerable questions, held-out with 5.
+- **Single rows:** the one run's values.
+- **Multi rows:** min–max over the 5 runs for each metric, written as one value if all 5 agree. The table says "5 runs, 2026-12-20".
+- **The earlier figures stay in history only.** That is Phase 2a's MRR 0.79–0.85 and step 3's 0.81–0.92; `docs/EVALUATION.md` mentions them in the MRR note as earlier runs, not as part of the range.
+- **The MRR explanation for `docs/EVALUATION.md`:**
+  - MRR is the mean over the questions of 1 / rank of the first chunk from an expected page (0 if none in the top 5).
+  - Why multi-mode MRR moves between runs: the paraphrases change, and with them the RRF fusion. q05 is the measured example.
+- **Not re-run, so the docs keep them with their dates:** tool selection, injection, résumé extraction and RAGAs.
+
+**Screenshot 07** (`docs/screenshots/07-error-knowledge-base-down.png`, file name kept so the older references stay valid)
+- **What can be shown honestly now:** the old screenshot showed `search_knowledge_base` failing while the other tools worked, with Chroma stopped. With Postgres, the knowledge base, the conversations and the rate limit share one database. If it is unreachable, the rate limit fails closed (A4) and every request gets 503 "The service is temporarily unavailable. Please try again in a minute." That is what a user sees when the database is down.
+- **How:**
+  - `npm run build`, then `next start` with `DATABASE_URL` overridden on the command line to an address where nothing listens (`127.0.0.1:1`). `.env.local` is unchanged.
+  - Send "How much labour-market churn do employers in Germany expect?" in the browser and take the screenshot at 1280 px, like the others.
+  - The request is refused before any model call, so this costs nothing.
+- **Not shown:** a failure of the report search alone, with the rest working. It still exists (an unreachable error during `rag.match_chunks` becomes the tool's "cannot reach the knowledge base" result), but it cannot be produced on purpose without changing code. The unit tests cover it.
+
+**Cost estimate** (OpenRouter, the key's usage endpoint before and after, read until stable)
+- **Step 3 measured:** 2 single and 4 multi runs for $0.00228. Single mode costs almost nothing (one embedding per question), so a multi run costs about $0.0006 on average across the two sets. Main has 10 questions and held-out 5, so main runs cost more.
+- **These runs:** 10 multi runs come to about $0.006, and the 2 single runs to under $0.0001.
+- **Screenshot 07:** $0.
+- **Total:** about $0.006, at most $0.01 expected, against your limit of $0.03. If the reading after the first five multi runs is over $0.012, I stop and report.

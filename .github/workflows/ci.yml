@@ -1,5 +1,5 @@
-# Lint, typecheck and unit tests on every push and pull request. The tests use recorded fixtures and fakes:
-# no network, no Chroma and no OPENROUTER_API_KEY are needed.
+# Lint, typecheck and unit tests on every push and pull request. The tests use recorded fixtures, fakes and PGlite
+# (Postgres in the test process): no network, no database server and no secrets (OPENROUTER_API_KEY, DATABASE_URL) are needed.
 name: CI
 
 on:

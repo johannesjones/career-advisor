@@ -1,20 +1,18 @@
 // Checks after a re-ingest (docs/SUPABASE_PLAN.md, "Step 4: checks for the re-ingest"). Free: no embedding or model
-// call. Reads Chroma (the vectors of version 1, which was copied from it) and Postgres as career_app.
-//   npm run chroma
-//   npm run db:check-reingest [-- --expect-version 2] [-- --out data/eval/results/store-parity/reingest-check.json]
-// 1. Expected: the active version is --expect-version, no other version of the file is left, chunk_count 895, and
-//    chunk ids, texts and metadata are identical to Chroma's (= version 1).
-// 2. Reported, not judged: per chunk, the cosine distance between the Chroma vector and the stored one (max, median).
-// 3. Single mode on the saved step 3 query vectors (after-postgres-single-*.vectors.json): identical pages and metrics
+// call. Reads Postgres as career_app.
+//   npm run db:check-reingest [-- --expect-version 3] [-- --out <file.json>]
+// 1. Expected: the active version is --expect-version, no other version of the file is left, and chunk_count is 895.
+// 2. Single mode on the saved step 3 query vectors (after-postgres-single-*.vectors.json): identical pages and metrics
 //    per question; ids may differ only where the distances lie within 1e-3 of each other (the measured noise).
+// Before step 7 it also compared every chunk and vector with the Chroma copy (version 1); Chroma is gone. The chunk
+// texts and metadata of a new ingest are compared with the stored ones by `npm run ingest -- --dry-run` instead.
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { createScriptPool } from "@/lib/db";
-import { compareChunks, readActiveVersion } from "@/lib/rag/ingest-store";
-import { cosineDistance } from "@/lib/rag/parity";
+import { readActiveVersion } from "@/lib/rag/ingest-store";
 import { searchByVector } from "@/lib/rag/pg-store";
-import { readAllChunks, type MetadataFilter } from "@/lib/rag/vectorstore";
+import type { MetadataFilter } from "@/lib/rag/vectorstore";
 
 const DIR = "data/eval/results/store-parity";
 const SOURCE = "WEF_Future_of_Jobs_Report_2025.pdf";
@@ -52,7 +50,6 @@ function metrics(pages: number[], expected: number[]) {
 async function main() {
   const { values } = parseArgs({ options: { "expect-version": { type: "string", default: "2" }, out: { type: "string" } } });
   const expectVersion = Number(values["expect-version"]);
-  const chroma = await readAllChunks();
   const pool = createScriptPool("DATABASE_URL"); // career_app: read only
   try {
     // 1. Expected state
@@ -64,29 +61,8 @@ async function main() {
     if (active.document.version !== expectVersion) fail(`active version is ${active.document.version}, expected ${expectVersion}`);
     if (versions.length !== 1) fail(`${versions.length} versions of ${SOURCE} exist, expected only the active one`);
     if (active.document.chunkCount !== EXPECTED_CHUNKS || active.chunks.length !== EXPECTED_CHUNKS) fail(`chunk_count ${active.document.chunkCount}, rows ${active.chunks.length}, expected ${EXPECTED_CHUNKS}`);
-    const comparison = compareChunks(chroma.map((c) => ({ id: c.id, content: c.content, metadata: c.metadata })), active.chunks);
-    console.log(`  against Chroma (version 1): ${comparison.identical} identical, ${comparison.changed.length} changed, ${comparison.missing.length} missing, ${comparison.extra.length} extra`);
-    if (comparison.identical !== EXPECTED_CHUNKS) fail(`chunk ids, texts or metadata differ from version 1: ${JSON.stringify({ changed: comparison.changed.slice(0, 5), missing: comparison.missing.slice(0, 5), extra: comparison.extra.slice(0, 5) })}`);
 
-    // 2. Old vector (Chroma) against the stored one
-    console.log("== vectors, Chroma against Postgres (reported, not judged)");
-    const { rows } = await pool.query<{ chunk_id: string; embedding: string }>(
-      "select c.chunk_id, c.embedding::text as embedding from rag.chunks c join rag.source_documents d on d.id = c.document_id and d.status = 'active'",
-    );
-    const stored = new Map(rows.map((r) => [r.chunk_id, r.embedding.slice(1, -1).split(",").map(Number)]));
-    const distances = chroma.filter((c) => stored.has(c.id)).map((c) => ({ id: c.id, distance: cosineDistance(c.embedding, stored.get(c.id)!) })).sort((a, b) => a.distance - b.distance);
-    const at = (q: number) => distances[Math.min(distances.length - 1, Math.floor(q * (distances.length - 1)))].distance;
-    const vectorReport = {
-      chunks: distances.length,
-      median: (distances[Math.floor((distances.length - 1) / 2)].distance + distances[Math.ceil((distances.length - 1) / 2)].distance) / 2,
-      p90: at(0.9),
-      max: distances.at(-1)!.distance,
-      maxChunk: distances.at(-1)!.id,
-      min: distances[0].distance,
-    };
-    console.log(`  cosine distance per chunk: median ${vectorReport.median.toExponential(2)}, 90th percentile ${vectorReport.p90.toExponential(2)}, max ${vectorReport.max.toExponential(2)} (${vectorReport.maxChunk}), min ${vectorReport.min.toExponential(2)}`);
-
-    // 3. Single mode on the saved step 3 query vectors
+    // 2. Single mode on the saved step 3 query vectors
     console.log("== single mode on the saved step 3 query vectors");
     const single = [];
     for (const set of ["main", "heldout"]) {
@@ -116,7 +92,7 @@ async function main() {
 
     console.log(`\n${failures.length === 0 ? "PASS" : `FAIL (${failures.length})`}; ${notes.length} note(s).`);
     if (values.out) {
-      const report = { checkedAt: new Date().toISOString(), criteria: "docs/SUPABASE_PLAN.md, Step 4: checks for the re-ingest", expectVersion, pass: failures.length === 0, failures, notes, versions, document: active.document, vectors: vectorReport, single };
+      const report = { checkedAt: new Date().toISOString(), criteria: "docs/SUPABASE_PLAN.md, Step 4: checks for the re-ingest", expectVersion, pass: failures.length === 0, failures, notes, versions, document: active.document, single };
       writeFileSync(values.out, `${JSON.stringify(report, null, 2)}\n`);
       console.log(`Saved to ${values.out}`);
     }

@@ -22,13 +22,13 @@ type MatchRow = {
 
 export const MATCH_CHUNKS_SQL = "select * from rag.match_chunks($1, $2, $3)";
 
-// Only the keys match_chunks knows, without undefined values; the same filter Chroma got as `where`.
+// Only the keys match_chunks knows, without undefined values.
 export function toFilterJson(filter?: MetadataFilter): string {
   const keys = ["source", "year", "page", "section", "subsection", "profile"] as const;
   return JSON.stringify(Object.fromEntries(keys.filter((k) => filter?.[k] !== undefined).map((k) => [k, filter![k]])));
 }
 
-// Same shape as the Chroma path: optional fields are left out instead of null.
+// Optional fields are left out instead of null, so a result looks the same whether a field is empty or absent.
 export function toSearchResult(row: MatchRow): SearchResult {
   const metadata: ChunkMetadata = { source: row.source, report: row.report, year: row.year, page: row.page };
   if (row.section !== null) metadata.section = row.section;

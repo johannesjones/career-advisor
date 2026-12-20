@@ -1,5 +1,5 @@
 // Page-level retrieval evaluation, following the retrieval-evaluation lab (recall@k / precision@k).
-//   search uses Postgres (DATABASE_URL in .env.local); VECTOR_STORE=chroma runs against Chroma (npm run chroma)
+//   search uses Postgres (rag.match_chunks as career_app, DATABASE_URL in .env.local)
 //   npm run eval:retrieval                                   (single-query baseline, Phase 1 questions)
 //   npm run eval:retrieval -- --mode multi                   (Multi-Query + RRF)
 //   npm run eval:retrieval -- --mode multi --angles --hyde   (Phase 2a experiments: angle prompt, HyDE passage; off by default)
@@ -7,12 +7,12 @@
 //   add --verbose to print the generated queries and which query found each chunk
 //   add --out <file.json> to save the run: settings, store, models, and per question the generated queries, the hits
 //   with their ids, pages and scores (and in multi mode which query found them at which rank), and the metrics
-//   add --vectors-out <file.json> (single mode) to save each question's query vector, so another store can be queried
-//   with exactly the same vectors without a new embedding call (scripts/compare-store-runs.ts)
+//   add --vectors-out <file.json> (single mode) to save each question's query vector, so a later check can search with
+//   exactly the same vectors without a new embedding call (scripts/check-reingest.ts)
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { config, getVectorStore } from "@/lib/config";
+import { config } from "@/lib/config";
 import { getEmbeddings } from "@/lib/llm";
 import { searchByQueryVector, type MetadataFilter } from "@/lib/rag/vectorstore";
 import { multiQueryRetrieve, type QueryStyle } from "@/lib/rag/query-translation";
@@ -111,7 +111,7 @@ async function main() {
   if (!file) throw new Error(`--set must be one of ${Object.keys(QUESTION_SETS).join(", ")}, got "${values.set}"`);
 
   const questions: EvalQuestion[] = JSON.parse(await readFile(file, "utf8"));
-  const store = getVectorStore();
+  const store = "postgres"; // recorded in the result file; Chroma runs before step 7 say "chroma"
   console.log(`store: ${store}, mode: ${mode}${mode === "multi" ? ` (${style} prompt)` : ""}${values.hyde ? " + HyDE" : ""}, set: ${values.set} (${file}), k = ${K}${mode === "multi" ? `, ${PER_QUERY} chunks per query, RRF k = 60` : ""}`);
   const rows: Row[] = [];
   const saved: Record<string, unknown>[] = [];
