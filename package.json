@@ -27,7 +27,8 @@
     "db:check-reingest": "tsx --env-file=.env.local scripts/check-reingest.ts",
     "test": "tsx --test \"lib/**/*.test.ts\" \"app/**/*.test.ts\"",
     "db:check-agent-state": "tsx --env-file=.env.local scripts/check-agent-state.ts",
-    "db:thread": "tsx --env-file=.env.local scripts/thread-db.ts"
+    "db:thread": "tsx --env-file=.env.local scripts/thread-db.ts",
+    "db:check-rate-limit": "tsx --env-file=.env.local scripts/check-rate-limit.ts"
   },
   "dependencies": {
     "@langchain/core": "1.2.17",

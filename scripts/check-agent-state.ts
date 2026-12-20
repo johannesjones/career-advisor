@@ -7,6 +7,7 @@
 //   migration list (built in PGlite from that list and compared column by column).
 // As career_app (DATABASE_URL, pooler in transaction mode): the same matrix seen from the role itself, and what it can and
 //   cannot do. Prints no connection string and no password.
+import { readdirSync } from "node:fs";
 import { parseArgs } from "node:util";
 import type { Pool, PoolClient } from "pg";
 import { PGlite } from "@electric-sql/pglite";
@@ -24,7 +25,8 @@ import {
   TABLE_SHAPE_SQL,
 } from "@/lib/agent/agent-state-access";
 
-const EXPECTED_MIGRATIONS = ["20261212120000", "20261218120000", "20261218120100"];
+// The project's history must list exactly the migration files in the repo (five since step 6).
+const EXPECTED_MIGRATIONS = readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort().map((f) => f.slice(0, 14));
 const TEST_THREAD = "00000000-0000-4000-8000-00000000c0de"; // used only inside rolled-back transactions
 
 let failures = 0;

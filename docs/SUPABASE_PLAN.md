@@ -1146,3 +1146,42 @@ No paid call, no `db push`, nothing written to Supabase.
   - **Sent all at once, not one after another,** so the advisory lock is tested with real parallel connections.
   - **After a server restart,** one more request gets 429.
   - **Checks:** the server log has no `chat_turn`, OpenRouter usage is unchanged, and the table holds 20 rows under one 64-character key.
+
+## Step 6, part 2: checks on the project (2026-12-20)
+
+You applied `20261218130000_rate_limit.sql` and `20261218130100_rate_limit_cron.sql` with `db push --remote`; the dry run listed exactly those two files. Everything below is free: no model call, and OpenRouter usage stayed at $12.740413945 before and after.
+
+**Project checks** (`npm run db:check-rate-limit`, new; all passed)
+- **Migration history:** the five migrations, the same as the files in `supabase/migrations/`. `db:check-agent-state` now reads its expected list from those files too, and still passes.
+- **Schema `app`:**
+  - One table, `app.rate_limit_hits`, with RLS on, no policy, and the 64-hex-character check on `key_hash`.
+  - Exactly two functions. Both set `search_path`.
+  - `check_rate_limit` is `security definer` and executable by `postgres` and `career_app` only. `purge_old_rate_limit_hits` is `security invoker` and executable by `postgres` only.
+- **`career_app`:** in `app` it holds `EXECUTE` on `check_rate_limit` and `USAGE` on the schema, and nothing else. The script lists every privilege on every table, sequence and function in `app`, so a new object would show up.
+  - The same list is seen from `postgres` and from the role itself through `DATABASE_URL`.
+  - As the role, `check_rate_limit` works (inside a rolled-back transaction).
+  - Reading, inserting into or deleting from the table, calling the cleanup and creating a table are refused with "permission denied".
+- **`anon`, `authenticated`, `service_role`:** hold nothing in `app`. Switched to each role, reading the table and calling `check_rate_limit` fail with "permission denied for schema app".
+- **pg_cron:** `app-purge-old-rate-limit-hits` is active, runs every 15 minutes as `postgres`, and runs the cleanup. `agent-state-purge-expired-threads` is still active, with 5 successful runs listed. The first run of the new job: see below.
+
+**21 requests at once, twice** (`next start` on this machine; each POST had the body `{}`, which fails validation after the limiter)
+
+| Run | Result | Rows in `app.rate_limit_hits` |
+| --- | --- | --- |
+| First start | 20 × 400 `invalid_request`, 1 × 429 `rate_limited` (`Retry-After: 60`), in 470 ms | 20, all under one key (`534b8ab4…`) |
+| After a restart, about 3 seconds later | 21 × 429 (`Retry-After` 57–58) | still 20: refused requests are not recorded |
+
+- **Parallel:** all 21 requests were in flight at once, over the pool's three connections. Exactly one got through as the 21st, so the advisory lock held under real concurrency, which PGlite could not show.
+- **Nothing reached the model:**
+  - Neither server log has a `chat_turn` line or an error.
+  - The logs have 1 and 21 `rate_limited` lines, with `retryAfterSeconds` only.
+  - The only IP address in the logs is Next's own "Network:" startup line.
+  - OpenRouter usage did not change.
+- **Normal start:** both starts used `.env.local` with your `RATE_LIMIT_SECRET`, and `GET /` answered 200 both times.
+- **Cleanup:** afterwards the 20 test hits were deleted as `postgres` (`npm run db:check-rate-limit -- --delete-key 534b8ab4`, which deletes only if exactly one key matches). The table is empty again, so your next chat is not limited.
+
+**First cron run:** at 16:00:00 CET (`2026-12-20T15:00:00.105Z`) `app-purge-old-rate-limit-hits` ran with status `succeeded` ("1 row", the function's one result). Nothing was older than an hour, so nothing was deleted. Re-checked with `npm run db:check-rate-limit -- --require-cron-run` at 16:01: all checks passed.
+
+**Gate:** lint, typecheck, 179/179 tests, and the build (second run, the known Next.js notice).
+
+**Not done here:** the docs (README, ARCHITECTURE, SETUP, `IMPLEMENTATION_PLAN.md`), which are step 7.
