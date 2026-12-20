@@ -116,7 +116,7 @@ flowchart LR
   - **An attached résumé** reaches `analyze_resume` for that message only; the stored message holds a placeholder.
   - **The rate limit** stores an HMAC of the IP, never the IP.
   - **Access:** the server connects as a role with only the rights it needs, and RLS is on for every table.
-  - **When the database does not answer,** every chat request gets 503 ([screenshot 07](docs/screenshots/07-error-knowledge-base-down.png)).
+  - **When the database does not answer,** every chat request gets 503 ([screenshot 07](docs/screenshots/07-error-database-down.png)).
 - **Economy filter:** if the model sets `economy`, or the query names exactly one of the 55 economies with a country profile, a second, profile-filtered retrieval is fused with the first.
 - **Structured tools:** every tool returns `{ ok, data, sources, caveats, error }` and never throws; rankings of jobs and skills come from hand-checked figure data, not from retrieval.
 - Detailed request flow, retrieval options and code map: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). An interactive version of the module map is in `docs/code-map.html` (open it in a browser after cloning).

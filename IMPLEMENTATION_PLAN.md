@@ -215,7 +215,7 @@ The only topic not covered by any lesson is query translation (see section 3).
 | 5 | Display tool call results | expandable tool cards with arguments, status, results; bar charts for rankings and earnings (optional task Medium 6) | screenshots 01-06, 08 | met |
 | 5 | Progress indicators for long operations | streaming tokens plus "Searching the WEF report…" etc. | observed during the browser run | met |
 
-Screenshots: `01-skills-ranking-sources` (renamed from `01-knowledge-base-sources` on 2026-10-28; it shows the skills ranking since Phase 4), `02-country-filter`, `03-job-search`, `04-earnings-caveat`, `05-resume-analysis`, `06-memory-follow-up`, `07-error-knowledge-base-down`, `08-jobs-ranking-chart`, `09-start-page`.
+Screenshots: `01-skills-ranking-sources` (renamed from `01-knowledge-base-sources` on 2026-10-28; it shows the skills ranking since Phase 4), `02-country-filter`, `03-job-search`, `04-earnings-caveat`, `05-resume-analysis`, `06-memory-follow-up`, `07-error-database-down` (renamed from `07-error-knowledge-base-down` on 2026-12-20; since step 7 of `docs/SUPABASE_PLAN.md` it shows the 503 when the database does not answer), `08-jobs-ranking-chart`, `09-start-page`.
 
 **Note (2026-12-20):** two rows of the matrix changed with the move to Postgres.
 

@@ -1261,6 +1261,7 @@ Chroma is stopped (by you). The runs below use the code after the Chroma removal
 - **What the request got:** 503 `service_unavailable`. The server logged `rate_limit_unreachable` (ECONNREFUSED) and `rate_limit_check` with `service_unavailable`; no model was called.
 - **In the browser:** the only console error was the browser's own line for the 503 response.
 - **The screenshot** (1280 × 800) shows the question and the red notice "The service is temporarily unavailable. Please try again in a minute."
+- **Renamed after step 7 (2026-12-20)** to `docs/screenshots/07-error-database-down.png`, because it no longer shows the knowledge base failing alone. The old name above and in the Chroma inventory at the top is kept as history.
 
 **Docs** (second commit of step 7)
 - **README, `docs/SETUP.md`, `docs/ARCHITECTURE.md`, `docs/EVALUATION.md`, `data/SOURCES.md`:** rewritten for Postgres. SETUP goes from an empty Supabase account to a running app, and states that the tests need no database.
